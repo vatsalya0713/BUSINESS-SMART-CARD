@@ -19,7 +19,7 @@ import {
 } from "lucide-react";
 import Image from "next/image";
 import Link from "next/link";
-import { useState } from "react";
+import { useState, useSyncExternalStore } from "react";
 import { useForm } from "react-hook-form";
 import { toast } from "sonner";
 import { z } from "zod";
@@ -246,7 +246,10 @@ const enquirySchema = z.object({
 
 type EnquiryValues = z.infer<typeof enquirySchema>;
 
+const noopSubscribe = () => () => {};
+
 function EnquirySection({ card, tokens, interactive }: { card: BusinessCard; tokens: TemplateDesignTokens; interactive: boolean }) {
+  const hydrated = useSyncExternalStore(noopSubscribe, () => true, () => false);
   const [submitted, setSubmitted] = useState(false);
   const {
     register,
@@ -366,7 +369,7 @@ function EnquirySection({ card, tokens, interactive }: { card: BusinessCard; tok
       </div>
       <button
         type="submit"
-        disabled={isSubmitting}
+        disabled={!hydrated || isSubmitting}
         style={actionButtonStyle(tokens, true)}
         className="flex min-h-11 w-full items-center justify-center gap-2 px-4 text-sm font-semibold disabled:opacity-60"
       >

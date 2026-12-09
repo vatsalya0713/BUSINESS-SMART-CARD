@@ -125,12 +125,12 @@ export function DemoDataNotice({ children, className }: { children?: ReactNode; 
   return (
     <p
       className={cn(
-        "inline-flex items-center gap-2 rounded-full border border-warning/30 bg-warning/10 px-3 py-1 text-xs font-medium text-warning",
+        "inline-flex max-w-full items-center gap-2 rounded-lg border border-warning/30 bg-warning/10 px-3 py-1.5 text-xs font-medium text-warning sm:rounded-full sm:py-1",
         className,
       )}
     >
-      <span className="size-1.5 rounded-full bg-warning" aria-hidden />
-      {children ?? "Demo data — not real analytics. Live data arrives in a later phase."}
+      <span className="size-1.5 shrink-0 rounded-full bg-warning" aria-hidden />
+      <span>{children ?? "Demo data — not real analytics. Live data arrives in a later phase."}</span>
     </p>
   );
 }
@@ -152,7 +152,7 @@ export function SectionCard({
   contentClassName?: string;
 }) {
   return (
-    <section className={cn("rounded-xl border bg-card text-card-foreground shadow-xs", className)}>
+    <section className={cn("min-w-0 rounded-xl border bg-card text-card-foreground shadow-xs", className)}>
       {(title || actions) && (
         <header className="flex flex-wrap items-start justify-between gap-3 border-b px-5 py-4">
           <div className="min-w-0">
