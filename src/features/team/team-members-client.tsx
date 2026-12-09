@@ -17,9 +17,17 @@ import { initials } from "@/lib/format";
 import { services } from "@/services";
 import type { TeamMember, TeamRole } from "@/types";
 
-const ROLES: TeamRole[] = ["owner", "admin", "manager", "employee"];
+const ROLES: TeamRole[] = ["owner", "admin", "manager", "editor", "viewer", "employee"];
 
-export function TeamMembersClient({ initialMembers, departments }: { initialMembers: TeamMember[]; departments: string[] }) {
+export function TeamMembersClient({
+  organizationId,
+  initialMembers,
+  departments,
+}: {
+  organizationId: string;
+  initialMembers: TeamMember[];
+  departments: string[];
+}) {
   const [members, setMembers] = useState(initialMembers);
   const [search, setSearch] = useState("");
   const [dept, setDept] = useState("all");
@@ -64,7 +72,7 @@ export function TeamMembersClient({ initialMembers, departments }: { initialMemb
   }
 
   async function changeRole(id: string, role: TeamRole) {
-    const res = await services.team.updateMemberRole(id, role);
+    const res = await services.team.updateMember(organizationId, id, { role });
     if (res.ok && res.data) {
       setMembers((prev) => prev.map((m) => (m.id === id ? res.data! : m)));
       toast.success(`Role updated to ${role}`);
@@ -72,7 +80,11 @@ export function TeamMembersClient({ initialMembers, departments }: { initialMemb
   }
 
   async function remove(id: string) {
-    await services.team.removeMember(id);
+    const res = await services.team.removeMember(organizationId, id);
+    if (!res.ok) {
+      toast.error(res.error ?? "Unable to remove team member");
+      return;
+    }
     setMembers((prev) => prev.filter((m) => m.id !== id));
     toast.success("Member removed (demo)");
   }

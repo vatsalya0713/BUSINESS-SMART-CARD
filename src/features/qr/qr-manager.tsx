@@ -14,9 +14,8 @@ import { Label } from "@/components/ui/label";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { publicCardUrl } from "@/config/site";
 import { formatDate } from "@/lib/format";
-import type { QrRecord } from "@/mocks/qr";
 import { services } from "@/services";
-import type { BusinessCard } from "@/types";
+import type { BusinessCard, QrRecord } from "@/types";
 
 export function QrManagerClient({
   cards,
@@ -93,12 +92,9 @@ export function QrManagerClient({
 
   async function saveToHistory() {
     if (!selectedCard) return;
-    const res = await services.qr.saveRecord({
+    const res = await services.qr.create({
       label: label.trim() || `${selectedCard.name} QR`,
       cardId: selectedCard.id,
-      cardName: selectedCard.name,
-      slug: selectedCard.slug,
-      targetUrl,
       fgColor,
       bgColor,
       hasLogo: !!logoUrl,
@@ -106,6 +102,8 @@ export function QrManagerClient({
     if (res.ok && res.data) {
       setHistory((prev) => [res.data!, ...prev]);
       toast.success("QR configuration saved to history (demo)");
+    } else {
+      toast.error(res.error ?? "Unable to save QR configuration");
     }
   }
 

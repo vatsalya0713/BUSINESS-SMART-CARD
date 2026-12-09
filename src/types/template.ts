@@ -61,13 +61,15 @@ export interface TemplatePreviewConfig {
   tags: string[];
 }
 
-/** Metadata-only template definition. Renderer components are loaded separately. */
+/** Metadata-only template definition. Renderer components are loaded separately via `baseRendererKey`. */
 export interface TemplateDefinition {
   id: string;
   slug: string;
   name: string;
   category: TemplateCategory;
   version: string;
+  /** Key in trusted local renderer map (`TEMPLATE_RENDERERS`). Never user-executable code. */
+  baseRendererKey?: string;
   tier: TemplateTier;
   layout: TemplateLayout;
   recommendedFor: BusinessCategory[];
@@ -77,4 +79,9 @@ export interface TemplateDefinition {
   popularity: number;
   createdAt: string;
   status: "published" | "draft";
+}
+
+export interface TemplateCategoryOption {
+  value: TemplateCategory;
+  label: string;
 }

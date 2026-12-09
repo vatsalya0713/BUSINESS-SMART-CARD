@@ -33,6 +33,7 @@ import { downloadVCard } from "@/lib/vcard";
 import { services } from "@/services";
 import type {
   BusinessCard,
+  CardPublicView,
   CardSectionConfig,
   CardSectionType,
   TemplateDesignTokens,
@@ -72,7 +73,7 @@ export function CardAvatar({
   size = 84,
   className = "",
 }: {
-  card: BusinessCard;
+  card: BusinessCard | CardPublicView;
   tokens: TemplateDesignTokens;
   size?: number;
   className?: string;
@@ -106,7 +107,7 @@ export function CardActionStrip({
   interactive = true,
   compact = false,
 }: {
-  card: BusinessCard;
+  card: BusinessCard | CardPublicView;
   tokens: TemplateDesignTokens;
   interactive?: boolean;
   compact?: boolean;
@@ -248,7 +249,7 @@ type EnquiryValues = z.infer<typeof enquirySchema>;
 
 const noopSubscribe = () => () => {};
 
-function EnquirySection({ card, tokens, interactive }: { card: BusinessCard; tokens: TemplateDesignTokens; interactive: boolean }) {
+function EnquirySection({ card, tokens, interactive }: { card: BusinessCard | CardPublicView; tokens: TemplateDesignTokens; interactive: boolean }) {
   const hydrated = useSyncExternalStore(noopSubscribe, () => true, () => false);
   const [submitted, setSubmitted] = useState(false);
   const {
@@ -387,7 +388,7 @@ export function CardSectionsList({
   exclude = [],
   compact = false,
 }: {
-  card: BusinessCard;
+  card: BusinessCard | CardPublicView;
   tokens: TemplateDesignTokens;
   interactive?: boolean;
   exclude?: CardSectionType[];
@@ -412,7 +413,7 @@ export function CardSectionBlock({
   compact = false,
 }: {
   section: CardSectionConfig;
-  card: BusinessCard;
+  card: BusinessCard | CardPublicView;
   tokens: TemplateDesignTokens;
   interactive?: boolean;
   compact?: boolean;

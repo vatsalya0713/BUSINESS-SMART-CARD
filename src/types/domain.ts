@@ -124,7 +124,7 @@ export interface ActivityItem {
 }
 
 /* ------------------------------------------------------------------- Team */
-export type TeamRole = "owner" | "admin" | "manager" | "employee";
+export type TeamRole = "owner" | "admin" | "manager" | "editor" | "viewer" | "employee";
 export type MemberCardStatus = "active" | "pending" | "not_created" | "disabled";
 
 export interface Organization {
@@ -327,4 +327,220 @@ export interface AuditLogEntry {
   ip: string;
   severity: "info" | "warning" | "critical";
   createdAt: string;
+}
+
+/* ------------------------------------------- Multi-org, Context & Offboarding */
+
+export interface OrganizationMembership {
+  id: string;
+  organizationId: string;
+  organizationName: string;
+  organizationSlug: string;
+  role: TeamRole;
+  departmentId?: string;
+  status: "active" | "invited" | "suspended";
+  joinedAt: string;
+}
+
+export interface Department {
+  id: string;
+  organizationId: string;
+  name: string;
+  memberCount?: number;
+}
+
+export interface OrganizationInvitation extends TeamInvitation {
+  organizationId: string;
+}
+
+export type CardDisposition = "unpublish" | "archive" | "reassign";
+
+export interface MemberOffboardingInput {
+  cardDisposition: CardDisposition;
+  reassignToMemberId?: string;
+  createPersonalCopyForDepartingUser?: boolean;
+  reason?: string;
+}
+
+export interface MemberOffboardingResult {
+  removedMemberId: string;
+  affectedCardIds: string[];
+  disposition: CardDisposition;
+  createdPersonalCopies: number;
+}
+
+export interface CurrentUserContext {
+  user: User;
+  memberships: OrganizationMembership[];
+  activeOrganization: Organization | null;
+  activeMembership: OrganizationMembership | null;
+  activeTeamRole: TeamRole | null;
+  platformRole: UserRole;
+  entitlements: PlanEntitlements;
+}
+
+/* ------------------------------------------- QR, Domains, Integrations, Media */
+
+export interface QrRecord {
+  id: string;
+  label: string;
+  cardId: string;
+  cardName: string;
+  slug: string;
+  /** Canonical public URL resolved from card slug. Never a preview URL. */
+  targetUrl: string;
+  ownerId?: string;
+  organizationId?: string;
+  fgColor: string;
+  bgColor: string;
+  hasLogo: boolean;
+  logoAssetId?: string;
+  scans: number;
+  createdAt: string;
+}
+
+export type DomainStatus = "pending" | "verified" | "failed";
+
+export interface DomainRecord {
+  id: string;
+  domain: string;
+  ownerId: string;
+  organizationId?: string;
+  cardId?: string;
+  cardName?: string;
+  status: DomainStatus;
+  dnsTxtRecord: string;
+  verifiedAt?: string;
+  createdAt: string;
+}
+
+export type IntegrationCategory = "crm" | "messaging" | "analytics" | "calendar";
+
+export interface IntegrationRecord {
+  id: string;
+  key: string;
+  name: string;
+  category: IntegrationCategory;
+  description: string;
+  enabled: boolean;
+  configured: boolean;
+  /** Masked summary only — secrets are never returned to client components. */
+  endpointSummary?: string;
+  updatedAt?: string;
+}
+
+export interface NotificationRecord {
+  id: string;
+  title: string;
+  body: string;
+  category: "lead" | "system" | "team" | "billing" | "admin";
+  href?: string;
+  read: boolean;
+  createdAt: string;
+}
+
+export type AllowedUploadMime = "image/png" | "image/jpeg" | "image/webp";
+
+export type MediaPurpose = "avatar" | "logo" | "cover" | "gallery" | "portfolio" | "qr_logo";
+
+export interface MediaAsset {
+  id: string;
+  ownerId: string;
+  organizationId?: string;
+  purpose: MediaPurpose;
+  fileName: string;
+  mimeType: AllowedUploadMime;
+  sizeBytes: number;
+  previewUrl: string;
+  status: "pending" | "confirmed";
+  isTemporaryDemoAsset: boolean;
+  createdAt: string;
+}
+
+/* -------------------------------------------------- Analytics Events & Support */
+
+export type AnalyticsEventType =
+  | "card_view"
+  | "qr_scan"
+  | "nfc_tap"
+  | "whatsapp_click"
+  | "call_click"
+  | "email_click"
+  | "vcard_save"
+  | "lead_submit"
+  | "share";
+
+export interface AnalyticsEventInput {
+  cardId: string;
+  organizationId?: string;
+  eventType: AnalyticsEventType;
+  source?: "direct" | "qr" | "nfc" | "whatsapp" | "social" | "search";
+  metadata?: Record<string, string>;
+  occurredAt?: string;
+}
+
+export interface SupportTicketReply {
+  id: string;
+  ticketId: string;
+  authorName: string;
+  message: string;
+  createdAt: string;
+}
+
+/* ------------------------------------------- Account, Billing & Admin Additions */
+
+export interface AccountPreferences {
+  theme: "light" | "dark" | "system";
+  defaultCurrency: CurrencyCode;
+  language: string;
+  timezone: string;
+  emailNotifications: boolean;
+  leadAlerts: boolean;
+  weeklyDigest: boolean;
+}
+
+export interface AccountPrivacySettings {
+  showPoweredByBadge: boolean;
+  allowSearchIndexingByDefault: boolean;
+  shareAnalyticsWithOrgAdmins: boolean;
+}
+
+export interface BillingAmount {
+  /** Monetary amount in minor units (e.g. paise for INR, cents for USD). */
+  amountMinor: number;
+  currency: CurrencyCode;
+}
+
+export interface CheckoutSessionResult {
+  mode: "mock";
+  sessionId: string;
+  url: string;
+  planId: PlanId;
+  interval: BillingInterval;
+  amount: BillingAmount;
+  notice: string;
+}
+
+export interface PortalSessionResult {
+  mode: "mock";
+  url: string;
+  notice: string;
+}
+
+export interface PlatformSettings {
+  platformName: string;
+  supportEmail: string;
+  aiAssistantEnabled: boolean;
+  nfcCatalogEnabled: boolean;
+  maintenanceMode: boolean;
+  updatedAt: string;
+}
+
+export interface PlatformReportSummary {
+  mrrTrend: TimeSeriesPoint[];
+  signupsByCategory: BreakdownItem[];
+  totalUsers: number;
+  totalCards: number;
+  conversionRate: number;
+  generatedAt: string;
 }

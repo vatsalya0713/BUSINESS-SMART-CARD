@@ -14,7 +14,7 @@ import {
   Trash2,
 } from "lucide-react";
 import Link from "next/link";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { toast } from "sonner";
 
 import { ColorPicker } from "@/components/shared/color-picker";
@@ -27,28 +27,68 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { Switch } from "@/components/ui/switch";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Textarea } from "@/components/ui/textarea";
+import { ALL_SECTION_TYPES, DEFAULT_STOCK_MEDIA } from "@/config/card-defaults";
 import { BusinessCardRenderer } from "@/features/templates/components/card-renderer";
-import { TEMPLATE_REGISTRY, getTemplateById } from "@/features/templates/registry";
-import { ALL_SECTION_TYPES } from "@/mocks/cards";
-import { IMG, unsplash } from "@/mocks/images";
+import { DEFAULT_TEMPLATE_TOKENS } from "@/features/templates/tokens";
 import { services } from "@/services";
-import type { BusinessCard, CardSectionType, SocialPlatform } from "@/types";
+import type { BusinessCard, CardSectionType, SocialPlatform, TemplateDefinition } from "@/types";
 
-export function SimpleCardEditor({ initialCard }: { initialCard: BusinessCard }) {
+export function SimpleCardEditor({
+  initialCard,
+  initialTemplates,
+}: {
+  initialCard: BusinessCard;
+  initialTemplates?: TemplateDefinition[];
+}) {
   const [card, setCard] = useState<BusinessCard>(initialCard);
+  const [templates, setTemplates] = useState<TemplateDefinition[]>(initialTemplates ?? []);
   const [saving, setSaving] = useState(false);
   const [mobileView, setMobileView] = useState<"edit" | "preview">("edit");
 
-  const tpl = getTemplateById(card.templateId) ?? TEMPLATE_REGISTRY[0];
-  const primaryColor = card.theme.primaryColor ?? tpl.tokens.primaryColor;
+  useEffect(() => {
+    if (initialTemplates && initialTemplates.length > 0) return;
+    let active = true;
+    services.templates.list().then((items) => {
+      if (active) setTemplates(items);
+    });
+    return () => {
+      active = false;
+    };
+  }, [initialTemplates]);
+
+  const tpl = templates.find((t) => t.id === card.templateId) ?? templates[0];
+  const primaryColor = card.theme.primaryColor ?? tpl?.tokens.primaryColor ?? DEFAULT_TEMPLATE_TOKENS.primaryColor;
 
   async function handleSave() {
     setSaving(true);
-    const res = await services.cards.update(card.id, card);
+    const res = await services.cards.saveDraft(
+      card.id,
+      {
+        name: card.name,
+        slug: card.slug,
+        templateId: card.templateId,
+        templateVersion: card.templateVersion,
+        visibility: card.visibility,
+        profile: card.profile,
+        business: card.business,
+        contact: card.contact,
+        socials: card.socials,
+        sections: card.sections,
+        services: card.services,
+        products: card.products,
+        gallery: card.gallery,
+        portfolio: card.portfolio,
+        testimonials: card.testimonials,
+        hours: card.hours,
+        theme: card.theme,
+      },
+      card.revision,
+    );
     setSaving(false);
-    if (res.ok) {
-      toast.success("Card changes saved (demo)", {
-        description: "Phase 1 stores edits in memory for the current session.",
+    if (res.ok && res.data) {
+      setCard((prev) => ({ ...prev, revision: res.data!.revision, updatedAt: res.data!.updatedAt }));
+      toast.success("Card draft saved (demo)", {
+        description: "Draft edits remain isolated until published. Stored in memory for this session.",
       });
     } else {
       toast.error(res.error ?? "Failed to save changes");
@@ -404,7 +444,7 @@ export function SimpleCardEditor({ initialCard }: { initialCard: BusinessCard })
                         ...c,
                         products: [
                           ...c.products,
-                          { id: `prd_${Date.now()}`, name: "Featured Product", description: "Highlight a product or package.", price: "₹1,499", imageUrl: unsplash(IMG.design1, 600, 400) },
+                          { id: `prd_${Date.now()}`, name: "Featured Product", description: "Highlight a product or package.", price: "₹1,499", imageUrl: DEFAULT_STOCK_MEDIA.product },
                         ],
                       }))
                     }
@@ -474,7 +514,7 @@ export function SimpleCardEditor({ initialCard }: { initialCard: BusinessCard })
                       onClick={() =>
                         setCard((c) => ({
                           ...c,
-                          gallery: [...c.gallery, { id: `gal_${Date.now()}`, imageUrl: unsplash(IMG.office, 800, 600), alt: "Workspace" }],
+                          gallery: [...c.gallery, { id: `gal_${Date.now()}`, imageUrl: DEFAULT_STOCK_MEDIA.gallery, alt: "Workspace" }],
                         }))
                       }
                     >
@@ -524,7 +564,7 @@ export function SimpleCardEditor({ initialCard }: { initialCard: BusinessCard })
                         <SelectValue />
                       </SelectTrigger>
                       <SelectContent>
-                        {TEMPLATE_REGISTRY.map((t) => (
+                        {templates.map((t) => (
                           <SelectItem key={t.id} value={t.id}>
                             {t.name}
                           </SelectItem>
@@ -623,7 +663,7 @@ export function SimpleCardEditor({ initialCard }: { initialCard: BusinessCard })
             </div>
             <div className="mx-auto max-w-[380px] overflow-hidden rounded-[2rem] border-4 border-foreground/85 bg-background shadow-lg">
               <div className="max-h-[640px] overflow-y-auto scrollbar-none">
-                <BusinessCardRenderer card={card} interactive={false} compact />
+                <BusinessCardRenderer card={card} template={tpl} interactive={false} compact />
               </div>
             </div>
           </div>

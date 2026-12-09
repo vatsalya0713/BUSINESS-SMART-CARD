@@ -10,13 +10,13 @@ import {
   QrCode,
   Users,
 } from "lucide-react";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 
 import { AreaChart, BarChart, DonutChart } from "@/components/charts";
 import { DateRangeSelector, rangeFromPreset } from "@/components/shared/date-range-selector";
 import { StatCard } from "@/components/shared/stat-card";
 import { DemoDataNotice, PageHeader, SectionCard } from "@/components/shared/states";
-import { buildMockAnalyticsReport } from "@/mocks/analytics";
+import { services } from "@/services";
 import type { AnalyticsReport, DateRange } from "@/types";
 
 const METRIC_ICONS = {
@@ -32,7 +32,17 @@ const METRIC_ICONS = {
 
 export function AnalyticsClient({ initialReport }: { initialReport: AnalyticsReport }) {
   const [range, setRange] = useState<DateRange>(initialReport.range);
-  const report = range.preset === initialReport.range.preset ? initialReport : buildMockAnalyticsReport(range);
+  const [report, setReport] = useState<AnalyticsReport>(initialReport);
+
+  useEffect(() => {
+    let active = true;
+    services.analytics.getReport(range).then((next) => {
+      if (active) setReport(next);
+    });
+    return () => {
+      active = false;
+    };
+  }, [range]);
 
   return (
     <div className="space-y-6">

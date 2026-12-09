@@ -69,7 +69,11 @@ export default function VerifyEmailPage() {
             type="button"
             variant="ghost"
             className="w-full"
-            onClick={() => toast.info("Verification code resent (demo)")}
+            onClick={async () => {
+              const res = await services.auth.resendVerificationEmail();
+              if (res.ok) toast.info("Verification instructions sent");
+              else toast.error(res.error ?? "Unable to resend verification email");
+            }}
           >
             Resend code
           </Button>

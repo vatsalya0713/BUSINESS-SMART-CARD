@@ -1,34 +1,21 @@
+import { getConfiguredServiceProvider, isSupabaseProviderEnabled } from "@/lib/supabase/env";
+
+import { mockServicesBundle, type ServiceProvider, type ServiceRegistry } from "./providers/mock-provider";
+import { supabaseBrowserServicesBundle } from "./providers/supabase-browser-provider";
+
 /**
- * Service locator.
- *
- * Phase 1 binds every service to its mock implementation. Phase 2 replaces the
- * bindings below with Supabase-backed implementations of the same contracts.
+ * Active service provider selector (`NEXT_PUBLIC_SERVICE_PROVIDER`).
+ * Strictly client-safe: Server Components and Server Actions use `getServerServices()`.
  */
-import { mockAdminService } from "./mock/admin.mock";
-import { mockAnalyticsService } from "./mock/analytics.mock";
-import { mockAuthService } from "./mock/auth.mock";
-import { mockBillingService } from "./mock/billing.mock";
-import { mockCardService } from "./mock/card.mock";
-import { mockContactService, mockLeadService } from "./mock/leads.mock";
-import { mockEnquiryService, mockSessionService, mockTemplateService } from "./mock/misc.mock";
-import { mockQrService } from "./mock/qr.mock";
-import { mockTeamService } from "./mock/team.mock";
+export const ACTIVE_SERVICE_PROVIDER: ServiceProvider = getConfiguredServiceProvider();
 
-export const services = {
-  cards: mockCardService,
-  templates: mockTemplateService,
-  enquiries: mockEnquiryService,
-  session: mockSessionService,
-  leads: mockLeadService,
-  contacts: mockContactService,
-  analytics: mockAnalyticsService,
-  team: mockTeamService,
-  billing: mockBillingService,
-  qr: mockQrService,
-  auth: mockAuthService,
-  admin: mockAdminService,
-} as const;
+/** Client-safe typed service locator consumed by UI components and shared modules. */
+export const services: ServiceRegistry = isSupabaseProviderEnabled()
+  ? supabaseBrowserServicesBundle
+  : mockServicesBundle;
 
-export const IS_MOCK_DATA = true;
+export const IS_MOCK_DATA = ACTIVE_SERVICE_PROVIDER === "mock";
 
-export type * from "./contracts";
+export type { ServiceProvider, ServiceRegistry };
+export type * from "./contracts/index";
+export * from "./errors";

@@ -1,7 +1,7 @@
 "use client";
 
 import { CheckCircle2, Globe, Plus, RefreshCw, Trash2 } from "lucide-react";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { toast } from "sonner";
 
 import { ConfirmDialog } from "@/components/shared/confirm-dialog";
@@ -10,35 +10,57 @@ import { StatusBadge } from "@/components/shared/status-badge";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-
-interface DomainRow {
-  id: string;
-  domain: string;
-  targetCard: string;
-  status: "active" | "pending";
-}
+import { services } from "@/services";
+import type { DomainRecord } from "@/types";
 
 export default function CustomDomainsPage() {
-  const [domains, setDomains] = useState<DomainRow[]>([
-    { id: "dom_1", domain: "cards.northstargrowth.in", targetCard: "Aditi Sharma — Consulting", status: "active" },
-    { id: "dom_2", domain: "connect.aditisharma.in", targetCard: "Speaker Profile", status: "pending" },
-  ]);
+  const [domains, setDomains] = useState<DomainRecord[]>([]);
   const [newDomain, setNewDomain] = useState("");
   const [removeId, setRemoveId] = useState<string | null>(null);
 
-  function addDomain(e: React.FormEvent) {
+  useEffect(() => {
+    let active = true;
+    services.domains.list().then((items) => {
+      if (active) setDomains(items);
+    });
+    return () => {
+      active = false;
+    };
+  }, []);
+
+  async function addDomain(e: React.FormEvent) {
     e.preventDefault();
     const cleaned = newDomain.trim().toLowerCase().replace(/^https?:\/\//, "");
-    if (!cleaned.includes(".")) {
-      toast.error("Enter a valid domain such as cards.yourcompany.in");
+    const res = await services.domains.add({ domain: cleaned });
+    if (!res.ok || !res.data) {
+      toast.error(res.error ?? "Enter a valid domain such as cards.yourcompany.in");
       return;
     }
-    setDomains((prev) => [
-      { id: `dom_${Date.now()}`, domain: cleaned, targetCard: "Aditi Sharma — Consulting", status: "pending" },
-      ...prev,
-    ]);
+    setDomains((prev) => [res.data!, ...prev]);
     setNewDomain("");
-    toast.success("Domain added (demo) — configure DNS CNAME below");
+    toast.success("Domain added (demo) — configure DNS TXT/CNAME below");
+  }
+
+  async function verifyDomain(id: string) {
+    const res = await services.domains.verifyDns(id);
+    if (res.ok && res.data) {
+      setDomains((prev) => prev.map((x) => (x.id === id ? res.data! : x)));
+      toast.success("DNS verified (demo)");
+    } else {
+      toast.error(res.error ?? "Verification failed");
+    }
+  }
+
+  async function confirmRemove() {
+    if (!removeId) return;
+    const res = await services.domains.remove(removeId);
+    if (res.ok) {
+      setDomains((prev) => prev.filter((x) => x.id !== removeId));
+      toast.success("Domain removed (demo)");
+    } else {
+      toast.error(res.error ?? "Unable to remove domain");
+    }
+    setRemoveId(null);
   }
 
   return (
@@ -49,7 +71,7 @@ export default function CustomDomainsPage() {
         description="Serve your digital business cards on your own brand domain with automatic SSL."
       />
 
-      <SectionCard title="Connect a Domain" description="Available on Business and Enterprise plans (Phase 1 demo UI).">
+      <SectionCard title="Connect a Domain" description="Available on Business and Enterprise plans (demo service mode).">
         <form onSubmit={addDomain} className="flex flex-col gap-3 sm:flex-row">
           <div className="flex-1">
             <Label htmlFor="dom-input" className="sr-only">
@@ -76,22 +98,15 @@ export default function CustomDomainsPage() {
                 <div className="flex items-center gap-2">
                   <Globe className="size-4 text-primary" />
                   <span className="font-mono text-sm font-semibold">{d.domain}</span>
-                  <StatusBadge status={d.status} />
+                  <StatusBadge status={d.status === "verified" ? "active" : d.status} />
                 </div>
                 <p className="mt-1 text-xs text-muted-foreground">
-                  CNAME → <span className="font-mono">cname.businesssmartcard.in</span> · Linked to {d.targetCard}
+                  TXT: <span className="font-mono">{d.dnsTxtRecord}</span> · Linked to {d.cardName ?? "Unassigned"}
                 </p>
               </div>
               <div className="flex items-center gap-2">
-                {d.status === "pending" ? (
-                  <Button
-                    size="sm"
-                    variant="outline"
-                    onClick={() => {
-                      setDomains((prev) => prev.map((x) => (x.id === d.id ? { ...x, status: "active" } : x)));
-                      toast.success("DNS verified (demo)");
-                    }}
-                  >
+                {d.status !== "verified" ? (
+                  <Button size="sm" variant="outline" onClick={() => verifyDomain(d.id)}>
                     <RefreshCw /> Verify DNS
                   </Button>
                 ) : (
@@ -115,11 +130,7 @@ export default function CustomDomainsPage() {
         description="Visitors to this domain will no longer resolve to your digital card."
         confirmLabel="Remove domain"
         destructive
-        onConfirm={() => {
-          setDomains((prev) => prev.filter((x) => x.id !== removeId));
-          setRemoveId(null);
-          toast.success("Domain removed (demo)");
-        }}
+        onConfirm={confirmRemove}
       />
     </div>
   );

@@ -2,7 +2,7 @@
 
 import { ArrowLeft, ArrowRight, Building2, Check, Loader2, Monitor, Save, Smartphone, User as UserIcon } from "lucide-react";
 import { useRouter } from "next/navigation";
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { toast } from "sonner";
 
 import { FileUploader } from "@/components/shared/file-uploader";
@@ -14,15 +14,21 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Progress } from "@/components/ui/progress";
 import { Textarea } from "@/components/ui/textarea";
+import { ALL_SECTION_TYPES, buildSections, weekdayHours } from "@/config/card-defaults";
+import { categoryLabel } from "@/config/template-categories";
 import { BusinessCardRenderer } from "@/features/templates/components/card-renderer";
 import { TemplateThumbnail } from "@/features/templates/components/template-thumbnail";
-import { TEMPLATE_REGISTRY, categoryLabel } from "@/features/templates/registry";
 import { slugify } from "@/lib/format";
 import { isValidEmail, normalisePhone, toSafeWebUrl } from "@/lib/safe-url";
-import { ALL_SECTION_TYPES, buildSections, weekdayHours } from "@/mocks/cards";
-import { DEMO_USER_ID } from "@/mocks/cards";
 import { services } from "@/services";
-import type { AccountType, BusinessCard, BusinessCategory, CardSectionType, SocialPlatform } from "@/types";
+import type {
+  AccountType,
+  BusinessCard,
+  BusinessCategory,
+  CardSectionType,
+  SocialPlatform,
+  TemplateDefinition,
+} from "@/types";
 import { cn } from "@/lib/utils";
 
 const WIZARD_STEPS = [
@@ -51,11 +57,31 @@ const CATEGORIES: { value: BusinessCategory; label: string }[] = [
   { value: "other", label: "Other" },
 ];
 
-export function CardWizard({ initialTemplateId }: { initialTemplateId?: string }) {
+export function CardWizard({
+  initialTemplateId,
+  initialTemplates,
+  activeOrganizationId,
+}: {
+  initialTemplateId?: string;
+  initialTemplates?: TemplateDefinition[];
+  activeOrganizationId?: string;
+}) {
   const router = useRouter();
-  const validInitialTemplate = TEMPLATE_REGISTRY.some((t) => t.id === initialTemplateId)
+  const [templates, setTemplates] = useState<TemplateDefinition[]>(initialTemplates ?? []);
+  const validInitialTemplate = templates.some((t) => t.id === initialTemplateId)
     ? initialTemplateId!
-    : TEMPLATE_REGISTRY[0].id;
+    : templates[0]?.id ?? "aurora";
+
+  useEffect(() => {
+    if (initialTemplates && initialTemplates.length > 0) return;
+    let active = true;
+    services.templates.list().then((items) => {
+      if (active) setTemplates(items);
+    });
+    return () => {
+      active = false;
+    };
+  }, [initialTemplates]);
 
   const [step, setStep] = useState(0);
   const [accountType, setAccountType] = useState<AccountType>("individual");
@@ -94,7 +120,9 @@ export function CardWizard({ initialTemplateId }: { initialTemplateId?: string }
     () => ({
       id: "draft_preview",
       slug: slug || slugify(fullName) || "new-card",
-      ownerId: DEMO_USER_ID,
+      ownerId: "",
+      ownershipType: accountType === "organization" ? "organization" : "individual",
+      organizationId: accountType === "organization" ? activeOrganizationId : undefined,
       name: `${fullName} — ${companyName || "Card"}`,
       templateId,
       status: "draft",
@@ -121,7 +149,7 @@ export function CardWizard({ initialTemplateId }: { initialTemplateId?: string }
       createdAt: "2026-12-09T10:00:00+05:30",
       updatedAt: "2026-12-09T10:00:00+05:30",
     }),
-    [accountType, address, bio, category, companyName, designation, email, enabledSections, fullName, phone, photoUrl, slug, socials, tagline, templateId, website, whatsapp],
+    [accountType, activeOrganizationId, address, bio, category, companyName, designation, email, enabledSections, fullName, phone, photoUrl, slug, socials, tagline, templateId, website, whatsapp],
   );
 
   function validateCurrentStep() {
@@ -158,11 +186,15 @@ export function CardWizard({ initialTemplateId }: { initialTemplateId?: string }
 
   async function saveDraft(publish = false) {
     setSaving(true);
+    const selectedTpl = templates.find((t) => t.id === templateId);
     const res = await services.cards.create({
       slug: draftCard.slug,
-      ownerId: DEMO_USER_ID,
+      ownerId: "",
+      ownershipType: accountType === "organization" ? "organization" : "individual",
+      organizationId: accountType === "organization" ? activeOrganizationId : undefined,
       name: draftCard.name,
       templateId,
+      templateVersion: selectedTpl?.version ?? "1.0.0",
       status: publish ? "published" : "draft",
       visibility: "public",
       accountType,
@@ -267,7 +299,7 @@ export function CardWizard({ initialTemplateId }: { initialTemplateId?: string }
             <div className="space-y-4">
               <h2 className="type-h3">3. Choose a template</h2>
               <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-                {TEMPLATE_REGISTRY.map((tpl) => {
+                {templates.map((tpl) => {
                   const selected = templateId === tpl.id;
                   return (
                     <button
@@ -442,7 +474,7 @@ export function CardWizard({ initialTemplateId }: { initialTemplateId?: string }
               </div>
               <div className="max-h-[520px] overflow-y-auto rounded-xl border bg-subtle p-4">
                 <div className={`mx-auto overflow-hidden rounded-2xl border shadow-md ${previewDevice === "mobile" ? "max-w-[380px]" : "max-w-2xl"}`}>
-                  <BusinessCardRenderer card={draftCard} interactive={false} compact={previewDevice === "mobile"} />
+                  <BusinessCardRenderer card={draftCard} template={templates.find((t) => t.id === templateId)} interactive={false} compact={previewDevice === "mobile"} />
                 </div>
               </div>
             </div>

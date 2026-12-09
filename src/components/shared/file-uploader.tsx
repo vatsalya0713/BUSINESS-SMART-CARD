@@ -7,18 +7,21 @@ import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
 
+export const ALLOWED_RASTER_MIME_TYPES = ["image/png", "image/jpeg", "image/webp"] as const;
+
 /**
- * File uploader (Phase 1: local preview only — files are never uploaded).
- * Returns an object URL via `onChange` so previews/templates can display it.
- * Phase 2 will replace `onChange` handling with Supabase Storage uploads.
+ * File uploader (Phase 2A: strict raster validation + optional MediaService upload hook).
+ * SVG uploads are explicitly disallowed to prevent inline script execution risks.
+ * Returns a temporary preview URL via `onChange` unless an `onUpload` handler persists it.
  */
 export function FileUploader({
   label,
-  description = "PNG, JPG or SVG up to 2 MB",
-  accept = "image/png,image/jpeg,image/svg+xml,image/webp",
+  description = "PNG, JPG or WebP up to 2 MB",
+  accept = "image/png,image/jpeg,image/webp",
   maxSizeMb = 2,
   value,
   onChange,
+  onUpload,
   variant = "dropzone",
   className,
 }: {
@@ -27,7 +30,8 @@ export function FileUploader({
   accept?: string;
   maxSizeMb?: number;
   value?: string;
-  onChange?: (objectUrl: string | undefined, file?: File) => void;
+  onChange?: (previewUrl: string | undefined, file?: File) => void;
+  onUpload?: (file: File) => Promise<void>;
   variant?: "dropzone" | "avatar";
   className?: string;
 }) {
@@ -42,11 +46,23 @@ export function FileUploader({
   useEffect(() => () => void (ownedUrl.current && URL.revokeObjectURL(ownedUrl.current)), []);
 
   const handleFile = useCallback(
-    (file?: File) => {
+    async (file?: File) => {
       if (!file) return;
-      const allowed = accept.split(",").map((s) => s.trim());
-      if (!allowed.includes(file.type)) {
-        toast.error("Unsupported file type", { description: description });
+      const requested = accept
+        .split(",")
+        .map((s) => s.trim())
+        .filter((mime) => mime !== "image/svg+xml");
+      const allowed = requested.filter((mime) =>
+        (ALLOWED_RASTER_MIME_TYPES as readonly string[]).includes(mime),
+      );
+      if (
+        file.type === "image/svg+xml" ||
+        !(ALLOWED_RASTER_MIME_TYPES as readonly string[]).includes(file.type) ||
+        !allowed.includes(file.type)
+      ) {
+        toast.error("Unsupported file type", {
+          description: "Only PNG, JPEG, and WebP images are supported (SVG is not allowed).",
+        });
         return;
       }
       if (file.size > maxSizeMb * 1024 * 1024) {
@@ -58,8 +74,11 @@ export function FileUploader({
       ownedUrl.current = url;
       setLocalUpload({ baseValue: value, url });
       onChange?.(url, file);
+      if (onUpload) {
+        await onUpload(file);
+      }
     },
-    [accept, description, maxSizeMb, onChange, value],
+    [accept, maxSizeMb, onChange, onUpload, value],
   );
 
   const clear = () => {

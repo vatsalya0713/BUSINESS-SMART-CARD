@@ -45,7 +45,7 @@ export default function LoginPage() {
       return;
     }
     setSuccess(true);
-    setTimeout(() => router.push(res.data?.redirectTo ?? "/dashboard"), 450);
+    router.push(res.data?.redirectTo ?? "/dashboard");
   }
 
   return (

@@ -1,7 +1,7 @@
 "use client";
 
 import { Save } from "lucide-react";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { toast } from "sonner";
 
 import { ConfirmDialog } from "@/components/shared/confirm-dialog";
@@ -11,6 +11,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Switch } from "@/components/ui/switch";
+import { services } from "@/services";
 
 export default function AdminSettingsPage() {
   const [platformName, setPlatformName] = useState("Business Smart Card");
@@ -18,6 +19,36 @@ export default function AdminSettingsPage() {
   const [aiAssistantFlag, setAiAssistantFlag] = useState(false);
   const [nfcCheckoutFlag, setNfcCheckoutFlag] = useState(true);
   const [maintenanceMode, setMaintenanceMode] = useState(false);
+
+  useEffect(() => {
+    let active = true;
+    services.admin.getPlatformSettings().then((s) => {
+      if (!active) return;
+      setPlatformName(s.platformName);
+      setSupportEmail(s.supportEmail);
+      setAiAssistantFlag(s.aiAssistantEnabled);
+      setNfcCheckoutFlag(s.nfcCatalogEnabled);
+      setMaintenanceMode(s.maintenanceMode);
+    });
+    return () => {
+      active = false;
+    };
+  }, []);
+
+  async function saveSettings(nextMaintenance = maintenanceMode) {
+    const res = await services.admin.updatePlatformSettings({
+      platformName,
+      supportEmail,
+      aiAssistantEnabled: aiAssistantFlag,
+      nfcCatalogEnabled: nfcCheckoutFlag,
+      maintenanceMode: nextMaintenance,
+    });
+    if (res.ok) {
+      toast.success("Platform settings saved (demo)");
+    } else {
+      toast.error(res.error ?? "Unable to update platform settings");
+    }
+  }
 
   return (
     <div className="space-y-6">
@@ -33,7 +64,7 @@ export default function AdminSettingsPage() {
             <Label htmlFor="adm-email">Support Email</Label>
             <Input id="adm-email" value={supportEmail} onChange={(e) => setSupportEmail(e.target.value)} />
           </div>
-          <Button onClick={() => toast.success("Platform settings saved (demo)")}>
+          <Button onClick={() => saveSettings()}>
             <Save /> Save Settings
           </Button>
         </div>
@@ -71,10 +102,11 @@ export default function AdminSettingsPage() {
                 </Button>
               }
               title={maintenanceMode ? "Disable maintenance mode?" : "Enable maintenance mode?"}
-              description="Simulated toggle in Phase 1 demo state."
-              onConfirm={() => {
-                setMaintenanceMode((v) => !v);
-                toast.success(`Maintenance mode ${!maintenanceMode ? "enabled" : "disabled"} (demo)`);
+              description="Simulated toggle in demo service state."
+              onConfirm={async () => {
+                const next = !maintenanceMode;
+                setMaintenanceMode(next);
+                await saveSettings(next);
               }}
             />
           </div>

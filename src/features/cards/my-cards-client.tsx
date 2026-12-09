@@ -33,10 +33,9 @@ import {
 } from "@/components/ui/dropdown-menu";
 import { CardShareDialog } from "@/features/templates/components/card-share-dialog";
 import { TemplateThumbnail } from "@/features/templates/components/template-thumbnail";
-import { TEMPLATE_REGISTRY, getTemplateById } from "@/features/templates/registry";
 import { formatRelative } from "@/lib/format";
 import { services } from "@/services";
-import type { BusinessCard, CardStatus } from "@/types";
+import type { BusinessCard, CardStatus, TemplateDefinition } from "@/types";
 
 const STATUS_FILTERS: { value: CardStatus | "all"; label: string }[] = [
   { value: "all", label: "All" },
@@ -46,7 +45,15 @@ const STATUS_FILTERS: { value: CardStatus | "all"; label: string }[] = [
   { value: "archived", label: "Archived" },
 ];
 
-export function MyCardsClient({ initialCards }: { initialCards: BusinessCard[] }) {
+export function MyCardsClient({
+  initialCards,
+  templates = [],
+}: {
+  initialCards: BusinessCard[];
+  templates?: TemplateDefinition[];
+}) {
+  const resolveTpl = (templateId: string) =>
+    templates.find((t) => t.id === templateId) ?? templates[0];
   const [cards, setCards] = useState<BusinessCard[]>(initialCards);
   const [search, setSearch] = useState("");
   const [status, setStatus] = useState<CardStatus | "all">("all");
@@ -162,11 +169,11 @@ export function MyCardsClient({ initialCards }: { initialCards: BusinessCard[] }
       ) : view === "grid" ? (
         <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
           {filtered.map((card) => {
-            const tpl = getTemplateById(card.templateId) ?? TEMPLATE_REGISTRY[0];
+            const tpl = resolveTpl(card.templateId);
             return (
               <article key={card.id} className="flex flex-col overflow-hidden rounded-xl border bg-card shadow-xs">
                 <div className="relative">
-                  <TemplateThumbnail template={tpl} />
+                  {tpl && <TemplateThumbnail template={tpl} />}
                   <div className="absolute top-2.5 left-2.5">
                     <StatusBadge status={card.status} />
                   </div>
@@ -177,7 +184,7 @@ export function MyCardsClient({ initialCards }: { initialCards: BusinessCard[] }
                     <div className="min-w-0">
                       <h2 className="type-h4 truncate">{card.name}</h2>
                       <p className="type-caption truncate text-muted-foreground">
-                        /{card.slug} · {tpl.name}
+                        /{card.slug} · {tpl?.name ?? card.templateId}
                       </p>
                     </div>
                     <DropdownMenu>
@@ -281,14 +288,14 @@ export function MyCardsClient({ initialCards }: { initialCards: BusinessCard[] }
             </thead>
             <tbody className="divide-y">
               {filtered.map((card) => {
-                const tpl = getTemplateById(card.templateId) ?? TEMPLATE_REGISTRY[0];
+                const tpl = resolveTpl(card.templateId);
                 return (
                   <tr key={card.id} className="hover:bg-subtle/60">
                     <td className="px-4 py-3">
                       <p className="font-medium">{card.name}</p>
                       <p className="text-xs text-muted-foreground">/{card.slug}</p>
                     </td>
-                    <td className="px-4 py-3 text-xs">{tpl.name}</td>
+                    <td className="px-4 py-3 text-xs">{tpl?.name ?? card.templateId}</td>
                     <td className="px-4 py-3">
                       <StatusBadge status={card.status} />
                     </td>

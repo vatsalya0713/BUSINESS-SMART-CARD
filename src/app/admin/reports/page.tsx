@@ -1,37 +1,35 @@
 "use client";
 
 import { Download } from "lucide-react";
+import { useEffect, useState } from "react";
 import { toast } from "sonner";
 
 import { AreaChart, BarChart } from "@/components/charts";
 import { DemoDataNotice, PageHeader, SectionCard } from "@/components/shared/states";
 import { Button } from "@/components/ui/button";
-
-const MRR_TREND = [
-  { label: "Jul", value: 820000 },
-  { label: "Aug", value: 940000 },
-  { label: "Sep", value: 1080000 },
-  { label: "Oct", value: 1210000 },
-  { label: "Nov", value: 1340000 },
-  { label: "Dec", value: 1486000 },
-];
-
-const SIGNUPS_BY_CATEGORY = [
-  { label: "Consulting", value: 3420 },
-  { label: "Real Estate", value: 2890 },
-  { label: "Healthcare", value: 2410 },
-  { label: "Freelancers", value: 2180 },
-  { label: "Corporate", value: 1940 },
-];
+import { buildCsvString } from "@/lib/csv";
+import { services } from "@/services";
+import type { PlatformReportSummary } from "@/types";
 
 export default function AdminReportsPage() {
+  const [report, setReport] = useState<PlatformReportSummary | null>(null);
+
+  useEffect(() => {
+    let active = true;
+    services.admin.getReports().then((res) => {
+      if (active) setReport(res);
+    });
+    return () => {
+      active = false;
+    };
+  }, []);
+
   function exportReport() {
-    const csv = [
+    if (!report) return;
+    const csv = buildCsvString([
       ["Month", "Demo MRR (INR)"],
-      ...MRR_TREND.map((m) => [m.label, m.value]),
-    ]
-      .map((r) => r.join(","))
-      .join("\n");
+      ...report.mrrTrend.map((m) => [m.date, m.value]),
+    ]);
     const blob = new Blob([csv], { type: "text/csv;charset=utf-8" });
     const url = URL.createObjectURL(blob);
     const a = document.createElement("a");
@@ -49,7 +47,7 @@ export default function AdminReportsPage() {
         title="Platform Reports"
         description="Cohort signups, revenue estimates and category adoption."
         actions={
-          <Button variant="outline" onClick={exportReport}>
+          <Button variant="outline" onClick={exportReport} disabled={!report}>
             <Download /> Export CSV
           </Button>
         }
@@ -59,11 +57,15 @@ export default function AdminReportsPage() {
 
       <div className="grid gap-6 lg:grid-cols-2">
         <SectionCard title="Monthly Recurring Revenue (Demo INR)">
-          <AreaChart data={MRR_TREND} caption="Demo MRR trend" valueLabel="MRR (INR)" />
+          <AreaChart
+            data={(report?.mrrTrend ?? []).map((p) => ({ label: p.date, value: p.value }))}
+            caption="Demo MRR trend"
+            valueLabel="MRR (INR)"
+          />
         </SectionCard>
 
         <SectionCard title="Cards by Profession Category">
-          <BarChart horizontal data={SIGNUPS_BY_CATEGORY} caption="Cards by category" />
+          <BarChart horizontal data={report?.signupsByCategory ?? []} caption="Cards by category" />
         </SectionCard>
       </div>
     </div>

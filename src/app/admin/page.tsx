@@ -1,17 +1,18 @@
 import type { Metadata } from "next";
 
 import { AdminOverviewClient } from "@/features/admin/admin-overview-client";
-import { services } from "@/services";
+import { getServerServices } from "@/services/server";
 
 export const metadata: Metadata = {
   title: "Admin Dashboard",
 };
 
 export default async function AdminOverviewPage() {
+  const serverServices = getServerServices();
   const [metrics, users, orders] = await Promise.all([
-    services.admin.getMetrics(),
-    services.admin.listUsers(),
-    services.admin.listNfcOrders(),
+    serverServices.admin.getMetrics(),
+    serverServices.admin.listUsers(),
+    serverServices.admin.listNfcOrders(),
   ]);
 
   return <AdminOverviewClient metrics={metrics} users={users} orders={orders} />;

@@ -2,7 +2,7 @@
 
 import { Save, ShieldAlert } from "lucide-react";
 import { useTheme } from "next-themes";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { toast } from "sonner";
 
 import { ConfirmDialog } from "@/components/shared/confirm-dialog";
@@ -14,20 +14,64 @@ import { Label } from "@/components/ui/label";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Switch } from "@/components/ui/switch";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
-import { COUNTRIES, DEMO_USER, LANGUAGES } from "@/mocks/users";
+import { COUNTRIES, LANGUAGES } from "@/config/locale";
+import { services } from "@/services";
 
 export default function SettingsPage() {
   const { theme, setTheme } = useTheme();
-  const [name, setName] = useState(DEMO_USER.name);
-  const [email, setEmail] = useState(DEMO_USER.email);
-  const [avatarUrl, setAvatarUrl] = useState(DEMO_USER.avatarUrl);
-  const [country, setCountry] = useState(DEMO_USER.country);
-  const [language, setLanguage] = useState(DEMO_USER.language);
+  const [name, setName] = useState("");
+  const [email, setEmail] = useState("");
+  const [avatarUrl, setAvatarUrl] = useState<string | undefined>(undefined);
+  const [country, setCountry] = useState("IN");
+  const [language, setLanguage] = useState("en");
   const [twoFactor, setTwoFactor] = useState(false);
   const [notifLeads, setNotifLeads] = useState(true);
   const [notifDigest, setNotifDigest] = useState(true);
   const [indexPublic, setIndexPublic] = useState(true);
   const [showPhoneMask, setShowPhoneMask] = useState(false);
+
+  useEffect(() => {
+    let active = true;
+    Promise.all([
+      services.account.getProfile(),
+      services.account.getPreferences(),
+      services.account.getPrivacy(),
+    ]).then(([profile, prefs, privacy]) => {
+      if (!active) return;
+      if (profile) {
+        setName(profile.name);
+        setEmail(profile.email);
+        setAvatarUrl(profile.avatarUrl);
+        setCountry(profile.country);
+        setLanguage(profile.language);
+      }
+      setNotifLeads(prefs.leadAlerts);
+      setNotifDigest(prefs.weeklyDigest);
+      setIndexPublic(privacy.allowSearchIndexingByDefault);
+      setShowPhoneMask(!privacy.showPoweredByBadge);
+    });
+    return () => {
+      active = false;
+    };
+  }, []);
+
+  async function saveProfile() {
+    const res = await services.account.updateProfile({ name, email, country, language, avatarUrl });
+    if (res.ok) toast.success("Profile updated (demo)");
+    else toast.error(res.error ?? "Unable to update profile");
+  }
+
+  async function savePreferences() {
+    const res = await services.account.updatePreferences({ language });
+    if (res.ok) toast.success("Preferences saved (demo)");
+    else toast.error(res.error ?? "Unable to save preferences");
+  }
+
+  async function handleAccountDelete() {
+    const res = await services.account.requestAccountDeletion({ confirmationText: "DELETE" });
+    if (res.ok) toast.success("Account deletion preview confirmed (no data removed in Phase 2A)");
+    else toast.error(res.error ?? "Confirmation failed");
+  }
 
   return (
     <div className="space-y-6">
@@ -59,7 +103,7 @@ export default function SettingsPage() {
                   <Input id="set-email" type="email" value={email} onChange={(e) => setEmail(e.target.value)} />
                 </div>
               </div>
-              <Button onClick={() => toast.success("Profile updated (demo)")}>
+              <Button onClick={saveProfile}>
                 <Save /> Save Profile
               </Button>
             </div>
@@ -82,9 +126,7 @@ export default function SettingsPage() {
                 confirmText="DELETE"
                 confirmLabel="Permanently Delete"
                 destructive
-                onConfirm={() => {
-                  toast.success("Account deletion preview confirmed (no data removed in Phase 1)");
-                }}
+                onConfirm={handleAccountDelete}
               />
             </div>
           </SectionCard>
@@ -184,7 +226,7 @@ export default function SettingsPage() {
                   </Select>
                 </div>
               </div>
-              <Button onClick={() => toast.success("Preferences saved (demo)")}>Save Preferences</Button>
+              <Button onClick={savePreferences}>Save Preferences</Button>
             </div>
           </SectionCard>
         </TabsContent>

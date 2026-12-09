@@ -12,7 +12,9 @@ import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/u
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
-import { TEMPLATE_CATEGORIES, TEMPLATE_REGISTRY, categoryLabel } from "@/features/templates/registry";
+import { ALL_SECTION_TYPES } from "@/config/card-defaults";
+import { TEMPLATE_CATEGORIES, categoryLabel } from "@/config/template-categories";
+import { DEFAULT_TEMPLATE_TOKENS } from "@/features/templates/tokens";
 import { slugify } from "@/lib/format";
 import { services } from "@/services";
 import type { TemplateCategory, TemplateDefinition, TemplateTier } from "@/types";
@@ -75,17 +77,26 @@ export default function AdminTemplatesPage() {
       }
     } else {
       const slug = slugify(name) || `tpl-${Date.now()}`;
-      const base = TEMPLATE_REGISTRY[0];
+      const base = templates[0];
       const res = await services.admin.createTemplate({
-        ...base,
         id: slug,
         slug,
         name,
         category,
         tier,
         version,
+        baseRendererKey: base?.baseRendererKey ?? "aurora",
+        layout: base?.layout ?? "cover-centered",
+        recommendedFor: base?.recommendedFor ?? ["consultant"],
+        supportedSections: base?.supportedSections ?? ALL_SECTION_TYPES,
+        tokens: base?.tokens ?? DEFAULT_TEMPLATE_TOKENS,
         status: "draft",
-        preview: { ...base.preview, description: description || "Custom admin template definition." },
+        preview: {
+          sampleCardId: base?.preview.sampleCardId ?? "card_demo_1",
+          thumbnailAccent: DEFAULT_TEMPLATE_TOKENS.primaryColor,
+          tags: [categoryLabel(category)],
+          description: description || "Custom admin template definition.",
+        },
       });
       if (res.ok && res.data) {
         setTemplates((prev) => [res.data!, ...prev]);

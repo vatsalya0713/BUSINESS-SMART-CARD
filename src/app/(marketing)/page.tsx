@@ -19,13 +19,14 @@ import { Reveal } from "@/components/shared/motion";
 import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from "@/components/ui/accordion";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
+import { categoryLabel } from "@/config/template-categories";
 import { EditorComparison } from "@/features/marketing/editor-comparison";
 import { HeroProductPreview } from "@/features/marketing/hero-product-preview";
 import { NfcShowcase } from "@/features/marketing/nfc-showcase";
 import { PricingSection } from "@/features/marketing/pricing-section";
 import { TemplateThumbnail } from "@/features/templates/components/template-thumbnail";
-import { TEMPLATE_REGISTRY, categoryLabel } from "@/features/templates/registry";
 import { MARKETING_FAQS, MARKETING_TESTIMONIALS, TRUST_LOGOS } from "@/mocks/marketing";
+import { getServerServices } from "@/services/server";
 
 export const metadata: Metadata = {
   title: "Business Smart Card — Your Business Identity. One Smart Card.",
@@ -70,8 +71,12 @@ const SAMPLE_CHART = [
   { label: "Sun", value: 294, secondary: 204 },
 ];
 
-export default function HomePage() {
-  const featuredTemplates = TEMPLATE_REGISTRY.slice(0, 6);
+export default async function HomePage() {
+  const serverServices = getServerServices();
+  const [featuredTemplates, sampleCards] = await Promise.all([
+    serverServices.templates.getFeatured(6),
+    serverServices.cards.listSamplePreviewCards(),
+  ]);
 
   return (
     <>
@@ -106,7 +111,7 @@ export default function HomePage() {
 
           {/* 4. Main Product Preview */}
           <div className="mt-12 sm:mt-16">
-            <HeroProductPreview />
+            <HeroProductPreview sampleCards={sampleCards} templates={featuredTemplates} />
           </div>
         </div>
       </section>

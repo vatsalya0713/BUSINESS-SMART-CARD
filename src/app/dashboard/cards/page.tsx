@@ -1,14 +1,18 @@
 import type { Metadata } from "next";
 
 import { MyCardsClient } from "@/features/cards/my-cards-client";
-import { services } from "@/services";
+import { getServerServices } from "@/services/server";
 
 export const metadata: Metadata = {
   title: "My Cards",
 };
 
 export default async function DashboardCardsPage() {
-  const user = await services.session.getCurrentUser();
-  const cards = await services.cards.list({ ownerId: user.id });
-  return <MyCardsClient initialCards={cards} />;
+  const serverServices = getServerServices();
+  const user = await serverServices.session.getCurrentUser();
+  const [cards, templates] = await Promise.all([
+    user ? serverServices.cards.list({ ownerId: user.id }) : Promise.resolve([]),
+    serverServices.templates.list(),
+  ]);
+  return <MyCardsClient initialCards={cards} templates={templates} />;
 }

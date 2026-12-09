@@ -21,7 +21,7 @@ export function DashboardOverviewClient({
   recentLeads,
   activity,
 }: {
-  user: User;
+  user: User | null;
   cards: BusinessCard[];
   report: AnalyticsReport;
   recentLeads: Lead[];
@@ -41,7 +41,7 @@ export function DashboardOverviewClient({
     <div className="space-y-6">
       <PageHeader
         eyebrow="Workspace Overview"
-        title={`Welcome back, ${user.name.split(" ")[0]}`}
+        title={user ? `Welcome back, ${user.name.split(" ")[0]}` : "Welcome to Business Smart Card"}
         description="Monitor card performance, manage enquiries and publish updates across your business profiles."
         actions={
           <div className="flex flex-wrap items-center gap-3">

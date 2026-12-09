@@ -1,18 +1,7 @@
 import { publicCardUrl } from "@/config/site";
+import type { QrRecord } from "@/types";
 
-export interface QrRecord {
-  id: string;
-  label: string;
-  cardId: string;
-  cardName: string;
-  slug: string;
-  targetUrl: string;
-  fgColor: string;
-  bgColor: string;
-  hasLogo: boolean;
-  scans: number;
-  createdAt: string;
-}
+export type { QrRecord };
 
 export const MOCK_QR_HISTORY: QrRecord[] = [
   {

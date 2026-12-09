@@ -1,7 +1,7 @@
 "use client";
 
 import { Blocks, Check, Settings2 } from "lucide-react";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { toast } from "sonner";
 
 import { PageHeader } from "@/components/shared/states";
@@ -11,38 +11,48 @@ import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } f
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Switch } from "@/components/ui/switch";
-
-interface IntegrationItem {
-  id: string;
-  name: string;
-  category: string;
-  description: string;
-  connected: boolean;
-}
-
-const INITIAL_INTEGRATIONS: IntegrationItem[] = [
-  { id: "hubspot", name: "HubSpot CRM", category: "CRM", description: "Sync captured card enquiries directly into HubSpot contacts.", connected: true },
-  { id: "zoho", name: "Zoho CRM", category: "CRM", description: "Push Indian & global leads to Zoho CRM modules automatically.", connected: false },
-  { id: "whatsapp", name: "WhatsApp Business API", category: "Messaging", description: "Trigger instant welcome templates when someone scans your card.", connected: true },
-  { id: "zapier", name: "Zapier & Webhooks", category: "Automation", description: "Connect enquiries and contact saves to 5,000+ apps.", connected: false },
-  { id: "ga4", name: "Google Analytics 4", category: "Analytics", description: "Stream card view events to your GA4 measurement property.", connected: false },
-  { id: "slack", name: "Slack Alerts", category: "Notifications", description: "Notify your sales channel whenever a high-intent lead arrives.", connected: false },
-];
+import { services } from "@/services";
+import type { IntegrationRecord } from "@/types";
 
 export default function IntegrationsPage() {
-  const [items, setItems] = useState(INITIAL_INTEGRATIONS);
-  const [configuring, setConfiguring] = useState<IntegrationItem | null>(null);
-  const [apiKey, setApiKey] = useState("");
+  const [items, setItems] = useState<IntegrationRecord[]>([]);
+  const [configuring, setConfiguring] = useState<IntegrationRecord | null>(null);
+  const [endpointUrl, setEndpointUrl] = useState("");
 
-  function toggle(id: string) {
-    setItems((prev) =>
-      prev.map((item) => {
-        if (item.id !== id) return item;
-        const next = !item.connected;
-        toast.success(`${item.name} ${next ? "enabled" : "paused"} (demo)`);
-        return { ...item, connected: next };
-      }),
-    );
+  useEffect(() => {
+    let active = true;
+    services.integrations.list().then((rows) => {
+      if (active) setItems(rows);
+    });
+    return () => {
+      active = false;
+    };
+  }, []);
+
+  async function toggle(item: IntegrationRecord) {
+    const res = await services.integrations.toggle(item.id, !item.enabled);
+    if (res.ok && res.data) {
+      setItems((prev) => prev.map((x) => (x.id === item.id ? res.data! : x)));
+      toast.success(`${item.name} ${res.data.enabled ? "enabled" : "paused"} (demo)`);
+    } else {
+      toast.error(res.error ?? "Unable to update integration");
+    }
+  }
+
+  async function saveConfig(e: React.FormEvent) {
+    e.preventDefault();
+    if (!configuring) return;
+    const res = await services.integrations.configure(configuring.id, {
+      endpointUrl: endpointUrl.trim() || undefined,
+    });
+    if (!res.ok || !res.data) {
+      toast.error(res.error ?? "Enter a valid HTTPS webhook endpoint");
+      return;
+    }
+    setItems((prev) => prev.map((x) => (x.id === configuring.id ? res.data! : x)));
+    toast.success(`${configuring.name} configured (demo)`);
+    setConfiguring(null);
+    setEndpointUrl("");
   }
 
   return (
@@ -50,7 +60,7 @@ export default function IntegrationsPage() {
       <PageHeader
         eyebrow="Ecosystem"
         title="Integrations"
-        description="Connect your enquiries, analytics and CRM workflows. Live webhook delivery arrives in Phase 2."
+        description="Connect your enquiries, analytics and CRM workflows. Secrets never leave the server."
       />
 
       <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
@@ -62,14 +72,14 @@ export default function IntegrationsPage() {
                   <Blocks className="size-5" />
                 </span>
                 <Switch
-                  checked={item.connected}
+                  checked={item.enabled}
                   aria-label={`Toggle ${item.name}`}
-                  onCheckedChange={() => toggle(item.id)}
+                  onCheckedChange={() => toggle(item)}
                 />
               </div>
               <div className="mt-4 flex items-center gap-2">
                 <h2 className="type-h4">{item.name}</h2>
-                <Badge variant="outline" className="text-[10px]">
+                <Badge variant="outline" className="text-[10px] uppercase">
                   {item.category}
                 </Badge>
               </div>
@@ -77,9 +87,9 @@ export default function IntegrationsPage() {
             </div>
 
             <div className="mt-5 flex items-center justify-between border-t pt-3">
-              <span className={`inline-flex items-center gap-1 text-xs font-medium ${item.connected ? "text-success" : "text-muted-foreground"}`}>
-                {item.connected && <Check className="size-3.5" />}
-                {item.connected ? "Connected (Demo)" : "Not connected"}
+              <span className={`inline-flex items-center gap-1 text-xs font-medium ${item.enabled ? "text-success" : "text-muted-foreground"}`}>
+                {item.enabled && <Check className="size-3.5" />}
+                {item.enabled ? "Connected (Demo)" : "Not connected"}
               </span>
               <Button size="sm" variant="outline" onClick={() => setConfiguring(item)}>
                 <Settings2 /> Configure
@@ -95,21 +105,17 @@ export default function IntegrationsPage() {
             <>
               <DialogHeader>
                 <DialogTitle>Configure {configuring.name}</DialogTitle>
-                <DialogDescription>Phase 1 stores no external secrets — test configuration UI only.</DialogDescription>
+                <DialogDescription>Phase 2A stores no external secrets — test configuration UI only.</DialogDescription>
               </DialogHeader>
-              <form
-                onSubmit={(e) => {
-                  e.preventDefault();
-                  setItems((prev) => prev.map((x) => (x.id === configuring.id ? { ...x, connected: true } : x)));
-                  setConfiguring(null);
-                  setApiKey("");
-                  toast.success(`${configuring.name} configured (demo)`);
-                }}
-                className="space-y-4"
-              >
+              <form onSubmit={saveConfig} className="space-y-4">
                 <div className="space-y-1.5">
-                  <Label htmlFor="int-key">Webhook URL / API Token</Label>
-                  <Input id="int-key" value={apiKey} onChange={(e) => setApiKey(e.target.value)} placeholder="https://hooks.example.com/..." />
+                  <Label htmlFor="int-key">Webhook Endpoint URL</Label>
+                  <Input
+                    id="int-key"
+                    value={endpointUrl}
+                    onChange={(e) => setEndpointUrl(e.target.value)}
+                    placeholder="https://hooks.example.com/..."
+                  />
                 </div>
                 <Button type="submit" className="w-full">
                   Save Configuration

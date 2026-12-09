@@ -1,7 +1,7 @@
-import type { BusinessCard, TemplateDesignTokens } from "@/types";
+import type { BusinessCard, CardPublicView, TemplateDesignTokens } from "@/types";
 
 export interface TemplateRendererProps {
-  card: BusinessCard;
+  card: BusinessCard | CardPublicView;
   tokens: TemplateDesignTokens;
   interactive?: boolean;
   compact?: boolean;

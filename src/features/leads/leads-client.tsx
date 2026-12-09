@@ -13,6 +13,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle } from "@/components/ui/sheet";
 import { formatDateTime } from "@/lib/format";
 import { mailtoHref, telHref, whatsappHref } from "@/lib/safe-url";
+import { buildCsvString } from "@/lib/csv";
 import { services } from "@/services";
 import type { BusinessCard, Lead, LeadStatus } from "@/types";
 
@@ -54,17 +55,19 @@ export function LeadsClient({ initialLeads, cards }: { initialLeads: Lead[]; car
 
   async function addNote() {
     if (!selected || !noteInput.trim()) return;
-    const res = await services.leads.addNote(selected.id, noteInput);
+    const res = await services.leads.addNote(selected.id, { body: noteInput });
     if (res.ok && res.data) {
       setLeads((prev) => prev.map((l) => (l.id === selected.id ? res.data! : l)));
       setSelected(res.data);
       setNoteInput("");
       toast.success("Note added (demo)");
+    } else {
+      toast.error(res.error ?? "Unable to add note");
     }
   }
 
   async function deleteLead(id: string) {
-    await services.leads.remove(id);
+    await services.leads.delete(id);
     setLeads((prev) => prev.filter((l) => l.id !== id));
     if (selected?.id === id) setSelected(null);
     toast.success("Lead removed (demo)");
@@ -75,7 +78,7 @@ export function LeadsClient({ initialLeads, cards }: { initialLeads: Lead[]; car
       ["Name", "Company", "Email", "Phone", "Status", "Source", "Date"],
       ...filtered.map((l) => [l.name, l.company ?? "", l.email ?? "", l.phone ?? "", l.status, l.source, l.createdAt]),
     ];
-    const csv = rows.map((r) => r.map((v) => `"${String(v).replace(/"/g, '""')}"`).join(",")).join("\n");
+    const csv = buildCsvString(rows);
     const blob = new Blob([csv], { type: "text/csv;charset=utf-8" });
     const url = URL.createObjectURL(blob);
     const a = document.createElement("a");

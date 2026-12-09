@@ -48,13 +48,18 @@ import { Label } from "@/components/ui/label";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Switch } from "@/components/ui/switch";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { ALL_SECTION_TYPES } from "@/config/card-defaults";
 import { BusinessCardRenderer } from "@/features/templates/components/card-renderer";
-import { TEMPLATE_REGISTRY, getTemplateById } from "@/features/templates/registry";
-import { resolveTokens } from "@/features/templates/tokens";
+import { DEFAULT_TEMPLATE_TOKENS, resolveTokens } from "@/features/templates/tokens";
 import { TEMPLATE_FONTS, type TemplateFontKey } from "@/lib/fonts";
-import { ALL_SECTION_TYPES } from "@/mocks/cards";
 import { services } from "@/services";
-import type { BusinessCard, CardSectionConfig, CardSectionType, CardThemeOverrides } from "@/types";
+import type {
+  BusinessCard,
+  CardSectionConfig,
+  CardSectionType,
+  CardThemeOverrides,
+  TemplateDefinition,
+} from "@/types";
 import { cn } from "@/lib/utils";
 
 function SortableSectionRow({
@@ -136,14 +141,32 @@ function SortableSectionRow({
   );
 }
 
-export function AdvancedCardEditor({ initialCard }: { initialCard: BusinessCard }) {
+export function AdvancedCardEditor({
+  initialCard,
+  initialTemplates,
+}: {
+  initialCard: BusinessCard;
+  initialTemplates?: TemplateDefinition[];
+}) {
   const router = useRouter();
+  const [templates, setTemplates] = useState<TemplateDefinition[]>(initialTemplates ?? []);
   const [history, setHistory] = useState<{ past: BusinessCard[]; present: BusinessCard; future: BusinessCard[] }>({
     past: [],
     present: initialCard,
     future: [],
   });
   const card = history.present;
+
+  useEffect(() => {
+    if (initialTemplates && initialTemplates.length > 0) return;
+    let active = true;
+    services.templates.list().then((items) => {
+      if (active) setTemplates(items);
+    });
+    return () => {
+      active = false;
+    };
+  }, [initialTemplates]);
 
   const [savedSnapshot, setSavedSnapshot] = useState<string>(() => JSON.stringify(initialCard));
   const isDirty = JSON.stringify(card) !== savedSnapshot;
@@ -233,19 +256,78 @@ export function AdvancedCardEditor({ initialCard }: { initialCard: BusinessCard 
 
   async function save(publish = false) {
     setSaving(true);
-    const patch: Partial<BusinessCard> = publish ? { ...card, status: "published" } : card;
-    const res = await services.cards.update(card.id, patch);
-    setSaving(false);
-    if (res.ok && res.data) {
-      setHistory((h) => ({ ...h, present: res.data! }));
-      setSavedSnapshot(JSON.stringify(res.data));
-      toast.success(publish ? "Card published (demo)" : "Design saved (demo)");
-    } else {
-      toast.error(res.error ?? "Unable to save");
+    const draftRes = await services.cards.saveDraft(
+      card.id,
+      {
+        name: card.name,
+        slug: card.slug,
+        templateId: card.templateId,
+        templateVersion: card.templateVersion,
+        visibility: card.visibility,
+        profile: card.profile,
+        business: card.business,
+        contact: card.contact,
+        socials: card.socials,
+        sections: card.sections,
+        services: card.services,
+        products: card.products,
+        gallery: card.gallery,
+        portfolio: card.portfolio,
+        testimonials: card.testimonials,
+        hours: card.hours,
+        theme: card.theme,
+      },
+      card.revision,
+    );
+
+    if (!draftRes.ok || !draftRes.data) {
+      setSaving(false);
+      toast.error(draftRes.error ?? "Unable to save draft");
+      return;
     }
+
+    let finalRevision = draftRes.data.revision;
+    if (publish) {
+      const pubRes = await services.cards.publish(card.id, draftRes.data.revision);
+      if (!pubRes.ok) {
+        setSaving(false);
+        toast.error(pubRes.error ?? "Draft saved, but publishing failed");
+        return;
+      }
+      finalRevision = draftRes.data.revision;
+    }
+
+    const refreshed = await services.cards.getById(card.id);
+    setSaving(false);
+    const nextCard = refreshed ?? { ...card, revision: finalRevision, ...(publish ? { status: "published" as const } : {}) };
+    setHistory((h) => ({ ...h, present: nextCard }));
+    setSavedSnapshot(JSON.stringify(nextCard));
+    toast.success(publish ? "Card published (demo)" : "Design draft saved (demo)");
   }
 
-  const template = getTemplateById(card.templateId) ?? TEMPLATE_REGISTRY[0];
+  const fallbackTemplate: TemplateDefinition = {
+    id: card.templateId || "aurora",
+    slug: card.templateId || "aurora",
+    name: card.templateId || "Aurora",
+    category: "minimal",
+    version: card.templateVersion ?? "1.0.0",
+    baseRendererKey: card.templateId || "aurora",
+    tier: "free",
+    layout: "cover-centered",
+    recommendedFor: ["consultant"],
+    supportedSections: ALL_SECTION_TYPES,
+    tokens: DEFAULT_TEMPLATE_TOKENS,
+    preview: {
+      sampleCardId: card.id,
+      thumbnailAccent: DEFAULT_TEMPLATE_TOKENS.primaryColor,
+      description: "Fallback template tokens",
+      tags: ["Fallback"],
+    },
+    popularity: 80,
+    createdAt: "2026-01-01",
+    status: "published",
+  };
+  const template = templates.find((t) => t.id === card.templateId) ?? templates[0] ?? fallbackTemplate;
   const resolved = resolveTokens(template, card.theme);
   const selectedSection = card.sections.find((s) => s.id === selectedSectionId) ?? null;
 
@@ -451,7 +533,7 @@ export function AdvancedCardEditor({ initialCard }: { initialCard: BusinessCard 
                 device === "mobile" ? "max-w-[375px]" : "max-w-2xl",
               )}
             >
-              <BusinessCardRenderer card={card} interactive={false} compact={device === "mobile"} />
+              <BusinessCardRenderer card={card} template={template} interactive={false} compact={device === "mobile"} />
             </div>
           </div>
         </section>
@@ -486,7 +568,7 @@ export function AdvancedCardEditor({ initialCard }: { initialCard: BusinessCard 
                     <SelectValue />
                   </SelectTrigger>
                   <SelectContent>
-                    {TEMPLATE_REGISTRY.map((t) => (
+                    {templates.map((t) => (
                       <SelectItem key={t.id} value={t.id}>
                         {t.name}
                       </SelectItem>
@@ -642,7 +724,7 @@ export function AdvancedCardEditor({ initialCard }: { initialCard: BusinessCard 
           </DialogHeader>
           <div className="max-h-[70vh] overflow-y-auto rounded-xl border bg-subtle p-4">
             <div className="mx-auto max-w-[390px] overflow-hidden rounded-2xl border shadow-md">
-              <BusinessCardRenderer card={card} interactive />
+              <BusinessCardRenderer card={card} template={template} interactive />
             </div>
           </div>
         </DialogContent>

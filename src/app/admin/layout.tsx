@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { cookies } from "next/headers";
 import Link from "next/link";
+import { redirect } from "next/navigation";
 import { ShieldCheck } from "lucide-react";
 
 import { AppSidebar } from "@/components/layout/app-sidebar";
@@ -8,19 +9,42 @@ import { AppTopbar } from "@/components/layout/app-topbar";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { SidebarInset, SidebarProvider } from "@/components/ui/sidebar";
-import { DEMO_SUPER_ADMIN } from "@/mocks/users";
+import { formatRelative } from "@/lib/format";
+import { isSupabaseProviderEnabled } from "@/lib/supabase/env";
+import { getServerServices } from "@/services/server";
 
 export const metadata: Metadata = {
   title: { default: "Super Admin", template: "%s · Admin · Business Smart Card" },
   robots: { index: false, follow: false },
 };
 
-const ADMIN_NOTIFICATIONS = [
-  { id: "an_1", title: "Urgent ticket TKT-898 opened by Vikramaditya Sen", time: "20 minutes ago" },
-  { id: "an_2", title: "New NFC Metal Black order NFC-4821 pending engraving", time: "1 hour ago" },
-];
-
 export default async function AdminLayout({ children }: LayoutProps<"/admin">) {
+  const serverServices = getServerServices();
+  const [ctx, unreadNotifications] = await Promise.all([
+    serverServices.session.getCurrentContext(),
+    serverServices.notifications.listUnread({ scope: "admin", limit: 6 }),
+  ]);
+
+  if (isSupabaseProviderEnabled()) {
+    if (!ctx) {
+      redirect("/login?redirectTo=/admin");
+    }
+    if (ctx.platformRole !== "super_admin") {
+      redirect("/dashboard");
+    }
+  }
+
+  const adminUser = ctx?.user ?? {
+    name: "Platform Admin (Demo)",
+    email: "admin@businesssmartcard.in",
+    avatarUrl: undefined,
+  };
+  const topbarNotifications = unreadNotifications.map((n) => ({
+    id: n.id,
+    title: n.title,
+    time: formatRelative(n.createdAt),
+  }));
+
   const cookieStore = await cookies();
   const defaultOpen = cookieStore.get("sidebar_state")?.value !== "false";
 
@@ -28,7 +52,7 @@ export default async function AdminLayout({ children }: LayoutProps<"/admin">) {
     <SidebarProvider defaultOpen={defaultOpen}>
       <AppSidebar
         variant="admin"
-        user={DEMO_SUPER_ADMIN}
+        user={adminUser}
         homeHref="/admin"
         label="Super Admin navigation"
         footerCard={
@@ -36,7 +60,11 @@ export default async function AdminLayout({ children }: LayoutProps<"/admin">) {
             <p className="flex items-center gap-1.5 text-xs font-semibold">
               <ShieldCheck className="size-3.5 text-primary" /> Super Admin Console
             </p>
-            <p className="mt-1 text-xs text-muted-foreground">Phase 1 platform operations demo.</p>
+            <p className="mt-1 text-xs text-muted-foreground">
+              {isSupabaseProviderEnabled()
+                ? "Verified platform administrator session."
+                : "Demo operations UI — enable Supabase provider for live RBAC."}
+            </p>
             <Button asChild size="sm" variant="outline" className="mt-2.5 w-full">
               <Link href="/dashboard">User Dashboard</Link>
             </Button>
@@ -45,7 +73,7 @@ export default async function AdminLayout({ children }: LayoutProps<"/admin">) {
       />
       <SidebarInset className="min-w-0 bg-subtle">
         <AppTopbar
-          notifications={ADMIN_NOTIFICATIONS}
+          notifications={topbarNotifications}
           actions={
             <Badge variant="violet" className="hidden sm:inline-flex">
               Admin Mode

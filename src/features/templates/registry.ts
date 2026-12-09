@@ -1,4 +1,5 @@
-import type { CardSectionType, TemplateCategory, TemplateDefinition, TemplateDesignTokens } from "@/types";
+export { TEMPLATE_CATEGORIES, categoryLabel } from "@/config/template-categories";
+import type { CardSectionType, TemplateDefinition, TemplateDesignTokens } from "@/types";
 
 /**
  * Centralised template registry (metadata only — no React imports).
@@ -34,7 +35,7 @@ const base: Omit<TemplateDesignTokens, "primaryColor" | "accentColor" | "backgro
   borderStyle: "hairline",
 };
 
-export const TEMPLATE_REGISTRY: TemplateDefinition[] = [
+const RAW_TEMPLATE_REGISTRY: Omit<TemplateDefinition, "baseRendererKey">[] = [
   {
     id: "aurora",
     slug: "aurora",
@@ -293,21 +294,10 @@ export const TEMPLATE_REGISTRY: TemplateDefinition[] = [
   },
 ];
 
-export const TEMPLATE_CATEGORIES: { value: TemplateCategory; label: string }[] = [
-  { value: "minimal", label: "Minimal" },
-  { value: "luxury", label: "Luxury" },
-  { value: "corporate", label: "Corporate" },
-  { value: "professional", label: "Professional" },
-  { value: "creative", label: "Creative" },
-  { value: "healthcare", label: "Healthcare" },
-  { value: "real-estate", label: "Real Estate" },
-  { value: "education", label: "Education" },
-  { value: "hospitality", label: "Hospitality" },
-  { value: "legal", label: "Legal" },
-  { value: "technology", label: "Technology" },
-  { value: "finance", label: "Finance" },
-  { value: "freelancer", label: "Freelancer" },
-];
+export const TEMPLATE_REGISTRY: TemplateDefinition[] = RAW_TEMPLATE_REGISTRY.map((tpl) => ({
+  ...tpl,
+  baseRendererKey: tpl.id,
+}));
 
 export function getTemplateById(id: string): TemplateDefinition | undefined {
   return TEMPLATE_REGISTRY.find((t) => t.id === id);
@@ -315,8 +305,4 @@ export function getTemplateById(id: string): TemplateDefinition | undefined {
 
 export function getTemplateBySlug(slug: string): TemplateDefinition | undefined {
   return TEMPLATE_REGISTRY.find((t) => t.slug === slug);
-}
-
-export function categoryLabel(c: TemplateCategory) {
-  return TEMPLATE_CATEGORIES.find((x) => x.value === c)?.label ?? c;
 }

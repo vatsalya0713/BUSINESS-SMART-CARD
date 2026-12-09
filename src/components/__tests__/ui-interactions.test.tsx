@@ -3,6 +3,7 @@ import { describe, expect, it, vi } from "vitest";
 import { SearchInput } from "@/components/shared/search-input";
 import { StatusBadge } from "@/components/shared/status-badge";
 import { ConfirmDialog } from "@/components/shared/confirm-dialog";
+import { FileUploader } from "@/components/shared/file-uploader";
 
 describe("shared UI components", () => {
   it("SearchInput calls onChange and clears on clear button click", () => {
@@ -37,5 +38,17 @@ describe("shared UI components", () => {
     expect(btn).toBeEnabled();
     fireEvent.click(btn);
     expect(onConfirm).toHaveBeenCalledTimes(1);
+  });
+
+  it("FileUploader rejects SVG uploads even if passed to file input", () => {
+    const onChange = vi.fn();
+    render(<FileUploader label="Brand Logo" onChange={onChange} />);
+    const input = document.querySelector('input[type="file"]') as HTMLInputElement;
+    expect(input).not.toBeNull();
+    expect(input.accept).not.toContain("svg");
+
+    const svgFile = new File(["<svg onload='alert(1)'/>"], "evil.svg", { type: "image/svg+xml" });
+    fireEvent.change(input, { target: { files: [svgFile] } });
+    expect(onChange).not.toHaveBeenCalled();
   });
 });

@@ -3,10 +3,16 @@
 import { Monitor, Smartphone } from "lucide-react";
 import { useState } from "react";
 
-import type { BusinessCard } from "@/types";
+import type { BusinessCard, CardPublicView, TemplateDefinition } from "@/types";
 import { BusinessCardRenderer } from "./card-renderer";
 
-export function TemplateDetailPreview({ card }: { card: BusinessCard }) {
+export function TemplateDetailPreview({
+  card,
+  template,
+}: {
+  card: BusinessCard | CardPublicView;
+  template?: TemplateDefinition | null;
+}) {
   const [device, setDevice] = useState<"mobile" | "desktop">("mobile");
 
   return (
@@ -40,7 +46,7 @@ export function TemplateDetailPreview({ card }: { card: BusinessCard }) {
           device === "mobile" ? "max-w-[380px]" : "max-w-2xl"
         }`}
       >
-        <BusinessCardRenderer card={card} interactive={false} compact={device === "mobile"} />
+        <BusinessCardRenderer card={card} template={template} interactive={false} compact={device === "mobile"} />
       </div>
     </div>
   );

@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 
 import { QrManagerClient } from "@/features/qr/qr-manager";
-import { services } from "@/services";
+import { getServerServices } from "@/services/server";
 
 export const metadata: Metadata = {
   title: "QR Manager",
@@ -9,10 +9,11 @@ export const metadata: Metadata = {
 
 export default async function QrManagerPage({ searchParams }: PageProps<"/dashboard/qr">) {
   const sp = await searchParams;
-  const user = await services.session.getCurrentUser();
+  const serverServices = getServerServices();
+  const user = await serverServices.session.getCurrentUser();
   const [cards, history] = await Promise.all([
-    services.cards.list({ ownerId: user.id }),
-    services.qr.listHistory(),
+    user ? serverServices.cards.list({ ownerId: user.id }) : Promise.resolve([]),
+    serverServices.qr.list(),
   ]);
   const cardId = typeof sp.card === "string" ? sp.card : undefined;
 

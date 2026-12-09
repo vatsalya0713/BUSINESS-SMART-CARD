@@ -6,18 +6,19 @@ import { ArrowLeft, Check } from "lucide-react";
 import { StatusBadge } from "@/components/shared/status-badge";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
+import { categoryLabel } from "@/config/template-categories";
 import { TemplateDetailPreview } from "@/features/templates/components/template-detail-preview";
-import { TEMPLATE_REGISTRY, categoryLabel, getTemplateBySlug } from "@/features/templates/registry";
 import { TEMPLATE_FONTS } from "@/lib/fonts";
-import { MOCK_CARDS } from "@/mocks/cards";
+import { getServerServices } from "@/services/server";
 
 export async function generateStaticParams() {
-  return TEMPLATE_REGISTRY.map((t) => ({ slug: t.slug }));
+  const templates = await getServerServices().templates.list();
+  return templates.map((t) => ({ slug: t.slug }));
 }
 
 export async function generateMetadata({ params }: PageProps<"/templates/[slug]">): Promise<Metadata> {
   const { slug } = await params;
-  const tpl = getTemplateBySlug(slug);
+  const tpl = await getServerServices().templates.getBySlug(slug);
   if (!tpl) return { title: "Template Not Found" };
   return {
     title: `${tpl.name} Template`,
@@ -27,11 +28,13 @@ export async function generateMetadata({ params }: PageProps<"/templates/[slug]"
 
 export default async function TemplateDetailPage({ params }: PageProps<"/templates/[slug]">) {
   const { slug } = await params;
-  const tpl = getTemplateBySlug(slug);
+  const serverServices = getServerServices();
+  const tpl = await serverServices.templates.getBySlug(slug);
   if (!tpl) notFound();
 
-  const sampleBase = MOCK_CARDS.find((c) => c.id === tpl.preview.sampleCardId) ?? MOCK_CARDS[0];
-  const sampleCard = { ...sampleBase, templateId: tpl.id, theme: {} };
+  const samples = await serverServices.cards.listSamplePreviewCards();
+  const sampleBase = samples.find((c) => c.id === tpl.preview.sampleCardId) ?? samples[0];
+  const sampleCard = { ...sampleBase, templateId: tpl.id, templateVersion: tpl.version, theme: {} };
 
   return (
     <div className="container-page py-10 sm:py-14">
@@ -40,7 +43,7 @@ export default async function TemplateDetailPage({ params }: PageProps<"/templat
       </Link>
 
       <div className="mt-6 grid gap-8 lg:grid-cols-[1fr_400px]">
-        <TemplateDetailPreview card={sampleCard} />
+        <TemplateDetailPreview card={sampleCard} template={tpl} />
 
         <aside className="space-y-6">
           <div className="rounded-2xl border bg-card p-6 shadow-xs">

@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { usePathname } from "next/navigation";
+import { usePathname, useRouter } from "next/navigation";
 import { ChevronsUpDown, LogOut, Plus, Settings, Sparkles, User as UserIcon } from "lucide-react";
 
 import { Logo, LogoMark } from "@/components/shared/logo";
@@ -31,6 +31,7 @@ import {
 } from "@/components/ui/sidebar";
 import { adminNav, dashboardNav, filterNavByRole, isNavItemActive } from "@/config/navigation";
 import { initials } from "@/lib/format";
+import { services } from "@/services";
 import type { TeamRole, User } from "@/types";
 
 export function AppSidebar({
@@ -52,8 +53,15 @@ export function AppSidebar({
 }) {
   const groups = variant === "admin" ? adminNav : filterNavByRole(dashboardNav, teamRole);
   const pathname = usePathname();
+  const router = useRouter();
   const { setOpenMobile, isMobile, state } = useSidebar();
   const collapsed = state === "collapsed" && !isMobile;
+
+  async function handleSignOut() {
+    await services.auth.signOut();
+    router.push("/login");
+    router.refresh();
+  }
 
   return (
     <Sidebar collapsible="icon" aria-label={label}>
@@ -160,10 +168,8 @@ export function AppSidebar({
                   </Link>
                 </DropdownMenuItem>
                 <DropdownMenuSeparator />
-                <DropdownMenuItem asChild>
-                  <Link href="/login">
-                    <LogOut /> Sign out
-                  </Link>
+                <DropdownMenuItem onSelect={() => void handleSignOut()}>
+                  <LogOut /> Sign out
                 </DropdownMenuItem>
               </DropdownMenuContent>
             </DropdownMenu>

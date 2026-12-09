@@ -5,20 +5,32 @@ import { toast } from "sonner";
 
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
+import { IS_MOCK_DATA, services } from "@/services";
 import { passwordStrength } from "@/lib/validation";
 import { cn } from "@/lib/utils";
 
 export function GoogleAuthButton({ label = "Continue with Google" }: { label?: string }) {
+  async function handleGoogleAuth() {
+    if (IS_MOCK_DATA) {
+      toast.info("Google sign-in UI preview", {
+        description: "OAuth provider executes automatically when NEXT_PUBLIC_SERVICE_PROVIDER=supabase.",
+      });
+      return;
+    }
+    const res = await services.auth.signInWithGoogle();
+    if (!res.ok || !res.data?.redirectTo) {
+      toast.error(res.error ?? "Google sign-in unavailable.");
+      return;
+    }
+    window.location.href = res.data.redirectTo;
+  }
+
   return (
     <Button
       type="button"
       variant="outline"
       className="h-10 w-full"
-      onClick={() =>
-        toast.info("Google sign-in UI preview", {
-          description: "OAuth provider connection will be enabled in Phase 2.",
-        })
-      }
+      onClick={handleGoogleAuth}
     >
       <svg viewBox="0 0 24 24" className="size-4" aria-hidden="true">
         <path
@@ -78,11 +90,12 @@ export function PasswordStrengthMeter({ password }: { password: string }) {
 }
 
 export function Phase1AuthNotice() {
+  if (!IS_MOCK_DATA) return null;
   return (
     <Alert className="bg-subtle">
       <Info className="size-4 text-primary" />
       <AlertDescription className="text-xs text-muted-foreground">
-        Phase 1 UI preview — uses mock interaction handlers. Production authentication arrives in Phase 2.
+        Demo auth mode active (NEXT_PUBLIC_SERVICE_PROVIDER=mock). Switch to &quot;supabase&quot; for live sessions.
       </AlertDescription>
     </Alert>
   );

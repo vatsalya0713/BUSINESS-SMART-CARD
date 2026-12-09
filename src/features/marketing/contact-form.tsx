@@ -9,17 +9,10 @@ import { z } from "zod";
 
 import { SelectField, TextField, TextareaField } from "@/components/forms/fields";
 import { Button } from "@/components/ui/button";
-import { emailSchema, optionalPhoneSchema } from "@/lib/validation";
+import { submitPublicContactSchema } from "@/lib/validations";
+import { services } from "@/services";
 
-const contactSchema = z.object({
-  name: z.string().trim().min(2, "Name is required"),
-  email: emailSchema,
-  phone: optionalPhoneSchema,
-  topic: z.string().min(1, "Select a topic"),
-  message: z.string().trim().min(10, "Please share a few details"),
-});
-
-type ContactValues = z.infer<typeof contactSchema>;
+type ContactValues = z.infer<typeof submitPublicContactSchema>;
 
 export function ContactForm() {
   const [sent, setSent] = useState(false);
@@ -29,15 +22,19 @@ export function ContactForm() {
     reset,
     formState: { isSubmitting },
   } = useForm<ContactValues>({
-    resolver: zodResolver(contactSchema),
+    resolver: zodResolver(submitPublicContactSchema),
     defaultValues: { name: "", email: "", phone: "", topic: "sales", message: "" },
   });
 
-  async function onSubmit() {
-    await new Promise((r) => setTimeout(r, 450));
+  async function onSubmit(values: ContactValues) {
+    const res = await services.support.submitPublicContact(values);
+    if (!res.ok) {
+      toast.error(res.error ?? "Unable to send message");
+      return;
+    }
     setSent(true);
     reset();
-    toast.success("Message received (Demo)", { description: "No backend submission occurs in Phase 1." });
+    toast.success("Message received (Demo)", { description: "Handled via SupportService mock mode." });
   }
 
   if (sent) {

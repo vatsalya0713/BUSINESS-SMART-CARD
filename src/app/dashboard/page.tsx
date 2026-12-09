@@ -2,19 +2,20 @@ import type { Metadata } from "next";
 
 import { rangeFromPreset } from "@/lib/date-range";
 import { DashboardOverviewClient } from "@/features/dashboard/overview-client";
-import { services } from "@/services";
+import { getServerServices } from "@/services/server";
 
 export const metadata: Metadata = {
   title: "Overview",
 };
 
 export default async function DashboardOverviewPage() {
-  const user = await services.session.getCurrentUser();
+  const serverServices = getServerServices();
+  const user = await serverServices.session.getCurrentUser();
   const [cards, report, leads, activity] = await Promise.all([
-    services.cards.list({ ownerId: user.id }),
-    services.analytics.getReport(rangeFromPreset("30d")),
-    services.leads.list(),
-    services.analytics.getRecentActivity(),
+    user ? serverServices.cards.list({ ownerId: user.id }) : Promise.resolve([]),
+    serverServices.analytics.getReport(rangeFromPreset("30d")),
+    serverServices.leads.list(),
+    serverServices.analytics.getRecentActivity(),
   ]);
 
   return (

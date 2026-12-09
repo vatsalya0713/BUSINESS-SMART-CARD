@@ -157,14 +157,118 @@ export interface CardThemeOverrides {
   borderStyle?: "none" | "hairline" | "bold";
 }
 
+export type CardOwnershipType = "individual" | "organization";
+
+export type CardScope = "personal" | "organization" | "all_accessible";
+
+export interface CardIdentity {
+  id: string;
+  slug: string;
+  ownershipType: CardOwnershipType;
+  ownerId: string;
+  organizationId?: string;
+  assignedMemberId?: string;
+  accountType: AccountType;
+  status: CardStatus;
+  visibility: CardVisibility;
+  createdAt: string;
+  updatedAt: string;
+  publishedAt?: string;
+}
+
+export interface CardDraft {
+  cardId: string;
+  revision: number;
+  name: string;
+  templateId: string;
+  templateVersion: string;
+  profile: CardProfile;
+  business: CardBusiness;
+  contact: CardContact;
+  socials: SocialLink[];
+  sections: CardSectionConfig[];
+  services: CardService[];
+  products: CardProduct[];
+  gallery: CardMediaItem[];
+  portfolio: CardPortfolioItem[];
+  testimonials: CardTestimonial[];
+  hours: WorkingHoursEntry[];
+  theme: CardThemeOverrides;
+  updatedAt: string;
+}
+
+export interface PublishedCardSnapshot {
+  id: string;
+  cardId: string;
+  slug: string;
+  versionNumber: number;
+  templateId: string;
+  templateVersion: string;
+  visibility: CardVisibility;
+  accountType: AccountType;
+  name: string;
+  profile: CardProfile;
+  business: CardBusiness;
+  contact: CardContact;
+  socials: SocialLink[];
+  sections: CardSectionConfig[];
+  services: CardService[];
+  products: CardProduct[];
+  gallery: CardMediaItem[];
+  portfolio: CardPortfolioItem[];
+  testimonials: CardTestimonial[];
+  hours: WorkingHoursEntry[];
+  theme: CardThemeOverrides;
+  publishedAt: string;
+  publishedBy: string;
+}
+
+/**
+ * Strictly public-safe projection rendered by `/v/[slug]` and template previews.
+ * Never includes ownerId, organizationId, assignedMemberId, private stats, or draft metadata.
+ */
+export interface CardPublicView {
+  id: string;
+  slug: string;
+  name: string;
+  templateId: string;
+  templateVersion?: string;
+  visibility: CardVisibility;
+  accountType: AccountType;
+  profile: CardProfile;
+  business: CardBusiness;
+  contact: CardContact;
+  socials: SocialLink[];
+  sections: CardSectionConfig[];
+  services: CardService[];
+  products: CardProduct[];
+  gallery: CardMediaItem[];
+  portfolio: CardPortfolioItem[];
+  testimonials: CardTestimonial[];
+  hours: WorkingHoursEntry[];
+  theme: CardThemeOverrides;
+  publishedAt?: string;
+}
+
+export interface SlugResolution {
+  status: "active" | "redirect" | "not_found";
+  cardId?: string;
+  canonicalSlug: string;
+  card?: CardPublicView;
+}
+
 export interface BusinessCard {
   id: string;
   /** Stable public slug — public URL and QR codes are derived from this. */
   slug: string;
+  ownershipType?: CardOwnershipType;
   ownerId: string;
   organizationId?: string;
+  assignedMemberId?: string;
   name: string;
   templateId: string;
+  templateVersion?: string;
+  revision?: number;
   status: CardStatus;
   visibility: CardVisibility;
   accountType: AccountType;

@@ -2,7 +2,7 @@
 
 import { Eye, Monitor, Smartphone, Sparkles } from "lucide-react";
 import Link from "next/link";
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 
 import { SearchInput } from "@/components/shared/search-input";
 import { EmptyState } from "@/components/shared/states";
@@ -11,14 +11,35 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
-import { MOCK_CARDS } from "@/mocks/cards";
-import type { TemplateCategory, TemplateDefinition, TemplateTier } from "@/types";
+import { TEMPLATE_CATEGORIES, categoryLabel } from "@/config/template-categories";
+import { services } from "@/services";
+import type {
+  CardPublicView,
+  TemplateCategory,
+  TemplateCategoryOption,
+  TemplateDefinition,
+  TemplateTier,
+} from "@/types";
 
-import { TEMPLATE_CATEGORIES, TEMPLATE_REGISTRY, categoryLabel } from "../registry";
 import { BusinessCardRenderer } from "./card-renderer";
 import { TemplateThumbnail } from "./template-thumbnail";
 
-export function TemplateMarketplace({ context }: { context: "public" | "dashboard" }) {
+export function TemplateMarketplace({
+  context,
+  initialTemplates,
+  initialCategories,
+  initialSampleCards,
+}: {
+  context: "public" | "dashboard";
+  initialTemplates?: TemplateDefinition[];
+  initialCategories?: TemplateCategoryOption[];
+  initialSampleCards?: CardPublicView[];
+}) {
+  const [templates, setTemplates] = useState<TemplateDefinition[]>(initialTemplates ?? []);
+  const [categories, setCategories] = useState<TemplateCategoryOption[]>(
+    initialCategories ?? TEMPLATE_CATEGORIES,
+  );
+  const [sampleCards, setSampleCards] = useState<CardPublicView[]>(initialSampleCards ?? []);
   const [search, setSearch] = useState("");
   const [category, setCategory] = useState<TemplateCategory | "all">("all");
   const [tier, setTier] = useState<TemplateTier | "all">("all");
@@ -26,9 +47,32 @@ export function TemplateMarketplace({ context }: { context: "public" | "dashboar
   const [previewTemplate, setPreviewTemplate] = useState<TemplateDefinition | null>(null);
   const [previewDevice, setPreviewDevice] = useState<"mobile" | "desktop">("mobile");
 
+  useEffect(() => {
+    let active = true;
+    if (!initialTemplates) {
+      services.templates.list({ includeDrafts: false }).then((items) => {
+        if (active) setTemplates(items);
+      });
+    }
+    if (!initialCategories) {
+      services.templates.getCategories().then((cats) => {
+        if (active) setCategories(cats);
+      });
+    }
+    if (!initialSampleCards) {
+      services.cards.listSamplePreviewCards().then((cards) => {
+        if (active) setSampleCards(cards);
+      });
+    }
+    return () => {
+      active = false;
+    };
+  }, [initialTemplates, initialCategories, initialSampleCards]);
+
   const publishedTemplates = useMemo(() => {
     const q = search.trim().toLowerCase();
-    return TEMPLATE_REGISTRY.filter((t) => t.status === "published")
+    return templates
+      .filter((t) => t.status === "published")
       .filter((t) => category === "all" || t.category === category)
       .filter((t) => tier === "all" || t.tier === tier)
       .filter(
@@ -41,13 +85,18 @@ export function TemplateMarketplace({ context }: { context: "public" | "dashboar
       .sort((a, b) =>
         sort === "name" ? a.name.localeCompare(b.name) : sort === "newest" ? b.createdAt.localeCompare(a.createdAt) : b.popularity - a.popularity,
       );
-  }, [search, category, tier, sort]);
+  }, [templates, search, category, tier, sort]);
 
   const sampleCardForPreview = useMemo(() => {
-    if (!previewTemplate) return null;
-    const base = MOCK_CARDS.find((c) => c.id === previewTemplate.preview.sampleCardId) ?? MOCK_CARDS[0];
-    return { ...base, templateId: previewTemplate.id, theme: {} };
-  }, [previewTemplate]);
+    if (!previewTemplate || sampleCards.length === 0) return null;
+    const base = sampleCards.find((c) => c.id === previewTemplate.preview.sampleCardId) ?? sampleCards[0];
+    return {
+      ...base,
+      templateId: previewTemplate.id,
+      templateVersion: previewTemplate.version,
+      theme: {},
+    };
+  }, [previewTemplate, sampleCards]);
 
   const getCreateHref = (tpl: TemplateDefinition) =>
     `/dashboard/cards/create?template=${encodeURIComponent(tpl.id)}`;
@@ -97,9 +146,9 @@ export function TemplateMarketplace({ context }: { context: "public" | "dashboar
             category === "all" ? "border-primary bg-primary text-primary-foreground" : "bg-card text-muted-foreground hover:text-foreground"
           }`}
         >
-          All ({TEMPLATE_REGISTRY.length})
+          All ({templates.length})
         </button>
-        {TEMPLATE_CATEGORIES.map((cat) => (
+        {categories.map((cat) => (
           <button
             key={cat.value}
             type="button"
@@ -240,7 +289,7 @@ export function TemplateMarketplace({ context }: { context: "public" | "dashboar
                     previewDevice === "mobile" ? "max-w-[380px]" : "max-w-2xl"
                   }`}
                 >
-                  <BusinessCardRenderer card={sampleCardForPreview} interactive={false} compact={previewDevice === "mobile"} />
+                  <BusinessCardRenderer card={sampleCardForPreview} template={previewTemplate} interactive={false} compact={previewDevice === "mobile"} />
                 </div>
               </div>
 

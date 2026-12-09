@@ -1,17 +1,18 @@
 import type { Metadata } from "next";
 
 import { BillingClient } from "@/features/billing/billing-client";
-import { services } from "@/services";
+import { getServerServices } from "@/services/server";
 
 export const metadata: Metadata = {
   title: "Billing & Subscription",
 };
 
 export default async function BillingPage() {
+  const serverServices = getServerServices();
   const [sub, usage, invoices] = await Promise.all([
-    services.billing.getSubscription(),
-    services.billing.getUsage(),
-    services.billing.listInvoices(),
+    serverServices.billing.getSubscription(),
+    serverServices.billing.getUsage(),
+    serverServices.billing.listInvoices(),
   ]);
   return <BillingClient initialSub={sub} usage={usage} invoices={invoices} />;
 }

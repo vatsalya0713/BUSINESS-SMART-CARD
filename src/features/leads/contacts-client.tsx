@@ -14,6 +14,7 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { buildCsvString } from "@/lib/csv";
 import { formatDate } from "@/lib/format";
 import { mailtoHref, telHref } from "@/lib/safe-url";
 import { optionalEmailSchema, optionalPhoneSchema } from "@/lib/validation";
@@ -78,7 +79,7 @@ export function ContactsClient({ initialContacts }: { initialContacts: SavedCont
       ["Name", "Designation", "Company", "Email", "Phone", "City", "Source"],
       ...filtered.map((c) => [c.name, c.designation ?? "", c.company ?? "", c.email ?? "", c.phone ?? "", c.city ?? "", c.source]),
     ];
-    const csv = rows.map((r) => r.map((v) => `"${String(v).replace(/"/g, '""')}"`).join(",")).join("\n");
+    const csv = buildCsvString(rows);
     const blob = new Blob([csv], { type: "text/csv;charset=utf-8" });
     const url = URL.createObjectURL(blob);
     const a = document.createElement("a");

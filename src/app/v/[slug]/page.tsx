@@ -1,20 +1,20 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { notFound } from "next/navigation";
+import { notFound, redirect } from "next/navigation";
 import { Download, MessageCircle, Phone } from "lucide-react";
 
 import { BusinessCardRenderer } from "@/features/templates/components/card-renderer";
-import { services } from "@/services";
 import { telHref, whatsappHref } from "@/lib/safe-url";
+import { getServerServices } from "@/services/server";
 
 export async function generateStaticParams() {
-  const slugs = await services.cards.listPublishedSlugs();
+  const slugs = await getServerServices().cards.listPublishedSlugs();
   return slugs.map((slug) => ({ slug }));
 }
 
 export async function generateMetadata({ params }: PageProps<"/v/[slug]">): Promise<Metadata> {
   const { slug } = await params;
-  const card = await services.cards.getPublishedBySlug(slug);
+  const card = await getServerServices().cards.getPublishedBySlug(slug);
   if (!card) {
     return {
       title: "Card Not Found",
@@ -39,8 +39,14 @@ export async function generateMetadata({ params }: PageProps<"/v/[slug]">): Prom
 
 export default async function PublicBusinessCardPage({ params }: PageProps<"/v/[slug]">) {
   const { slug } = await params;
-  const card = await services.cards.getPublishedBySlug(slug);
+  const serverServices = getServerServices();
+  const resolution = await serverServices.cards.resolveSlug(slug);
+  if (resolution.status === "redirect") {
+    redirect(`/v/${encodeURIComponent(resolution.canonicalSlug)}`);
+  }
+  const card = resolution.card;
   if (!card) notFound();
+  const template = await serverServices.templates.getById(card.templateId, card.templateVersion);
 
   const tel = telHref(card.contact.phone);
   const wa = whatsappHref(card.contact.whatsapp, `Hi ${card.profile.fullName}, I viewed your Business Smart Card.`);
@@ -59,7 +65,7 @@ export default async function PublicBusinessCardPage({ params }: PageProps<"/v/[
 
       {/* Rendered template */}
       <div className="mx-auto max-w-xl sm:my-6 sm:overflow-hidden sm:rounded-2xl sm:border sm:shadow-lg">
-        <BusinessCardRenderer card={card} interactive />
+        <BusinessCardRenderer card={card} template={template} interactive />
       </div>
 
       {/* Mobile-first sticky bottom quick-action bar */}

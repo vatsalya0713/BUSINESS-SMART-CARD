@@ -2,21 +2,54 @@
 
 import { ArrowUpRight, QrCode, Smartphone, TrendingUp } from "lucide-react";
 import Link from "next/link";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 
 import { Sparkline } from "@/components/charts";
 import { BusinessCardRenderer } from "@/features/templates/components/card-renderer";
-import { MOCK_CARDS } from "@/mocks/cards";
+import { services } from "@/services";
+import type { CardPublicView, TemplateDefinition } from "@/types";
 
 const HERO_PRESETS = [
-  { id: "card_doctor", label: "Doctor · Clinic Care" },
-  { id: "card_realestate", label: "Real Estate · Estate Prime" },
-  { id: "card_freelancer", label: "Designer · Studio Folio" },
+  { id: "card_doctor", label: "Doctor · Clinic Care", views: 3420, scans: 890, saves: 612, leads: 48 },
+  { id: "card_realestate", label: "Real Estate · Estate Prime", views: 2180, scans: 540, saves: 390, leads: 34 },
+  { id: "card_freelancer", label: "Designer · Studio Folio", views: 1640, scans: 412, saves: 285, leads: 22 },
 ];
 
-export function HeroProductPreview() {
+export function HeroProductPreview({
+  sampleCards: initialSampleCards,
+  templates: initialTemplates,
+}: {
+  sampleCards?: CardPublicView[];
+  templates?: TemplateDefinition[];
+}) {
+  const [cards, setCards] = useState<CardPublicView[]>(initialSampleCards ?? []);
+  const [templates, setTemplates] = useState<TemplateDefinition[]>(initialTemplates ?? []);
   const [selectedId, setSelectedId] = useState(HERO_PRESETS[0].id);
-  const card = MOCK_CARDS.find((c) => c.id === selectedId) ?? MOCK_CARDS[0];
+
+  useEffect(() => {
+    let active = true;
+    if (!initialSampleCards || initialSampleCards.length === 0) {
+      services.cards.listSamplePreviewCards().then((c) => {
+        if (active) setCards(c);
+      });
+    }
+    if (!initialTemplates || initialTemplates.length === 0) {
+      services.templates.list().then((t) => {
+        if (active) setTemplates(t);
+      });
+    }
+    return () => {
+      active = false;
+    };
+  }, [initialSampleCards, initialTemplates]);
+
+  const card = cards.find((c) => c.id === selectedId) ?? cards[0];
+  const preset = HERO_PRESETS.find((p) => p.id === selectedId) ?? HERO_PRESETS[0];
+  const tpl = card ? templates.find((t) => t.id === card.templateId) : undefined;
+
+  if (!card) {
+    return null;
+  }
 
   return (
     <div className="relative mx-auto max-w-5xl">
@@ -57,20 +90,20 @@ export function HeroProductPreview() {
           <div className="grid gap-3 sm:grid-cols-3">
             <div className="rounded-xl border bg-subtle p-3.5">
               <p className="type-caption text-muted-foreground">Profile Views</p>
-              <p className="mt-1 text-xl font-semibold tabular-nums">{card.stats.views.toLocaleString("en-IN")}</p>
+              <p className="mt-1 text-xl font-semibold tabular-nums">{preset.views.toLocaleString("en-IN")}</p>
               <Sparkline values={[120, 145, 138, 172, 195, 224, 260]} className="mt-2 h-6 w-full" />
             </div>
             <div className="rounded-xl border bg-subtle p-3.5">
               <p className="type-caption text-muted-foreground">QR &amp; NFC Scans</p>
-              <p className="mt-1 text-xl font-semibold tabular-nums">{card.stats.scans.toLocaleString("en-IN")}</p>
+              <p className="mt-1 text-xl font-semibold tabular-nums">{preset.scans.toLocaleString("en-IN")}</p>
               <p className="mt-2 inline-flex items-center gap-1 text-[11px] font-medium text-success">
                 <TrendingUp className="size-3" /> +18.4% demo trend
               </p>
             </div>
             <div className="rounded-xl border bg-subtle p-3.5">
               <p className="type-caption text-muted-foreground">Saved Contacts</p>
-              <p className="mt-1 text-xl font-semibold tabular-nums">{card.stats.saves.toLocaleString("en-IN")}</p>
-              <p className="mt-2 text-[11px] text-muted-foreground">{card.stats.leads} captured leads</p>
+              <p className="mt-1 text-xl font-semibold tabular-nums">{preset.saves.toLocaleString("en-IN")}</p>
+              <p className="mt-2 text-[11px] text-muted-foreground">{preset.leads} captured leads</p>
             </div>
           </div>
 
@@ -109,7 +142,7 @@ export function HeroProductPreview() {
               <Smartphone className="size-3" /> Mobile Card Preview
             </div>
             <div className="h-[430px] overflow-y-auto scrollbar-none">
-              <BusinessCardRenderer card={card} interactive={false} compact />
+              <BusinessCardRenderer card={card} template={tpl} interactive={false} compact />
             </div>
           </div>
         </div>
