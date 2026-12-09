@@ -13,7 +13,7 @@ export const PLANS: Plan[] = [
     cta: "Create Your Free Card",
     features: [
       "1 digital business card",
-      "6 free templates",
+      "7 free templates",
       "Smart QR code",
       "Save-contact (vCard) button",
       "25 enquiries / month",

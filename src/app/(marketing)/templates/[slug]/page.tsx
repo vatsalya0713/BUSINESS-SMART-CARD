@@ -1,0 +1,113 @@
+import type { Metadata } from "next";
+import Link from "next/link";
+import { notFound } from "next/navigation";
+import { ArrowLeft, Check } from "lucide-react";
+
+import { StatusBadge } from "@/components/shared/status-badge";
+import { Badge } from "@/components/ui/badge";
+import { Button } from "@/components/ui/button";
+import { TemplateDetailPreview } from "@/features/templates/components/template-detail-preview";
+import { TEMPLATE_REGISTRY, categoryLabel, getTemplateBySlug } from "@/features/templates/registry";
+import { TEMPLATE_FONTS } from "@/lib/fonts";
+import { MOCK_CARDS } from "@/mocks/cards";
+
+export async function generateStaticParams() {
+  return TEMPLATE_REGISTRY.map((t) => ({ slug: t.slug }));
+}
+
+export async function generateMetadata({ params }: PageProps<"/templates/[slug]">): Promise<Metadata> {
+  const { slug } = await params;
+  const tpl = getTemplateBySlug(slug);
+  if (!tpl) return { title: "Template Not Found" };
+  return {
+    title: `${tpl.name} Template`,
+    description: tpl.preview.description,
+  };
+}
+
+export default async function TemplateDetailPage({ params }: PageProps<"/templates/[slug]">) {
+  const { slug } = await params;
+  const tpl = getTemplateBySlug(slug);
+  if (!tpl) notFound();
+
+  const sampleBase = MOCK_CARDS.find((c) => c.id === tpl.preview.sampleCardId) ?? MOCK_CARDS[0];
+  const sampleCard = { ...sampleBase, templateId: tpl.id, theme: {} };
+
+  return (
+    <div className="container-page py-10 sm:py-14">
+      <Link href="/templates" className="inline-flex items-center gap-1.5 text-sm text-muted-foreground hover:text-foreground">
+        <ArrowLeft className="size-4" /> Back to all templates
+      </Link>
+
+      <div className="mt-6 grid gap-8 lg:grid-cols-[1fr_400px]">
+        <TemplateDetailPreview card={sampleCard} />
+
+        <aside className="space-y-6">
+          <div className="rounded-2xl border bg-card p-6 shadow-xs">
+            <div className="flex items-center justify-between gap-2">
+              <Badge variant="outline">{categoryLabel(tpl.category)}</Badge>
+              <StatusBadge status={tpl.tier} dot={false} />
+            </div>
+            <h1 className="type-h1 mt-3">{tpl.name}</h1>
+            <p className="type-body-sm mt-2 text-muted-foreground">{tpl.preview.description}</p>
+
+            <div className="mt-6 flex flex-col gap-2">
+              <Button size="lg" asChild>
+                <Link href={`/dashboard/cards/create?template=${encodeURIComponent(tpl.id)}`}>Use This Template</Link>
+              </Button>
+              <Button size="lg" variant="outline" asChild>
+                <Link href={`/v/${sampleBase.slug}`}>View Live Example Card</Link>
+              </Button>
+            </div>
+          </div>
+
+          <div className="rounded-2xl border bg-card p-6 shadow-xs space-y-4">
+            <h2 className="type-h4">Design Specifications</h2>
+            <dl className="grid grid-cols-2 gap-3 text-xs">
+              <div>
+                <dt className="text-muted-foreground">Heading Font</dt>
+                <dd className="mt-0.5 font-medium">{TEMPLATE_FONTS[tpl.tokens.headingFont].label}</dd>
+              </div>
+              <div>
+                <dt className="text-muted-foreground">Body Font</dt>
+                <dd className="mt-0.5 font-medium">{TEMPLATE_FONTS[tpl.tokens.bodyFont].label}</dd>
+              </div>
+              <div>
+                <dt className="text-muted-foreground">Layout Style</dt>
+                <dd className="mt-0.5 font-medium capitalize">{tpl.layout.replace(/-/g, " ")}</dd>
+              </div>
+              <div>
+                <dt className="text-muted-foreground">Button Style</dt>
+                <dd className="mt-0.5 font-medium capitalize">{tpl.tokens.buttonStyle}</dd>
+              </div>
+            </dl>
+            <div>
+              <p className="text-xs text-muted-foreground">Palette Swatches</p>
+              <div className="mt-2 flex items-center gap-2">
+                {[tpl.tokens.primaryColor, tpl.tokens.accentColor, tpl.tokens.backgroundColor, tpl.tokens.surfaceColor].map((c, idx) => (
+                  <span
+                    key={`${c}-${idx}`}
+                    title={c}
+                    className="size-7 rounded-md border"
+                    style={{ backgroundColor: c }}
+                  />
+                ))}
+              </div>
+            </div>
+          </div>
+
+          <div className="rounded-2xl border bg-card p-6 shadow-xs">
+            <h2 className="type-h4">Supported Sections</h2>
+            <ul className="mt-3 grid grid-cols-2 gap-2 text-xs">
+              {tpl.supportedSections.map((sec) => (
+                <li key={sec} className="flex items-center gap-1.5 capitalize">
+                  <Check className="size-3.5 text-primary" /> {sec}
+                </li>
+              ))}
+            </ul>
+          </div>
+        </aside>
+      </div>
+    </div>
+  );
+}

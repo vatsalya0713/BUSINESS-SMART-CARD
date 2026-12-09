@@ -1,0 +1,153 @@
+"use client";
+
+import { ImageUp, Trash2, UploadCloud } from "lucide-react";
+import { useCallback, useEffect, useId, useRef, useState } from "react";
+import { toast } from "sonner";
+
+import { Button } from "@/components/ui/button";
+import { cn } from "@/lib/utils";
+
+/**
+ * File uploader (Phase 1: local preview only — files are never uploaded).
+ * Returns an object URL via `onChange` so previews/templates can display it.
+ * Phase 2 will replace `onChange` handling with Supabase Storage uploads.
+ */
+export function FileUploader({
+  label,
+  description = "PNG, JPG or SVG up to 2 MB",
+  accept = "image/png,image/jpeg,image/svg+xml,image/webp",
+  maxSizeMb = 2,
+  value,
+  onChange,
+  variant = "dropzone",
+  className,
+}: {
+  label: string;
+  description?: string;
+  accept?: string;
+  maxSizeMb?: number;
+  value?: string;
+  onChange?: (objectUrl: string | undefined, file?: File) => void;
+  variant?: "dropzone" | "avatar";
+  className?: string;
+}) {
+  const id = useId();
+  const inputRef = useRef<HTMLInputElement>(null);
+  const [dragging, setDragging] = useState(false);
+  const [localUpload, setLocalUpload] = useState<{ baseValue: string | undefined; url: string | undefined } | null>(null);
+  const ownedUrl = useRef<string | null>(null);
+
+  const preview = localUpload && localUpload.baseValue === value ? localUpload.url : value;
+
+  useEffect(() => () => void (ownedUrl.current && URL.revokeObjectURL(ownedUrl.current)), []);
+
+  const handleFile = useCallback(
+    (file?: File) => {
+      if (!file) return;
+      const allowed = accept.split(",").map((s) => s.trim());
+      if (!allowed.includes(file.type)) {
+        toast.error("Unsupported file type", { description: description });
+        return;
+      }
+      if (file.size > maxSizeMb * 1024 * 1024) {
+        toast.error(`File is larger than ${maxSizeMb} MB`);
+        return;
+      }
+      if (ownedUrl.current) URL.revokeObjectURL(ownedUrl.current);
+      const url = URL.createObjectURL(file);
+      ownedUrl.current = url;
+      setLocalUpload({ baseValue: value, url });
+      onChange?.(url, file);
+    },
+    [accept, description, maxSizeMb, onChange, value],
+  );
+
+  const clear = () => {
+    setLocalUpload({ baseValue: value, url: undefined });
+    onChange?.(undefined);
+    if (inputRef.current) inputRef.current.value = "";
+  };
+
+  const input = (
+    <input
+      ref={inputRef}
+      id={id}
+      type="file"
+      accept={accept}
+      className="sr-only"
+      onChange={(e) => handleFile(e.target.files?.[0])}
+    />
+  );
+
+  if (variant === "avatar") {
+    return (
+      <div className={cn("flex items-center gap-4", className)}>
+        <div className="relative size-16 shrink-0 overflow-hidden rounded-full border bg-muted">
+          {preview ? (
+            // eslint-disable-next-line @next/next/no-img-element -- local object URL preview
+            <img src={preview} alt={`${label} preview`} className="size-full object-cover" />
+          ) : (
+            <ImageUp className="absolute inset-0 m-auto size-5 text-muted-foreground" aria-hidden />
+          )}
+        </div>
+        <div className="space-y-1.5">
+          <p className="type-label">{label}</p>
+          <div className="flex gap-2">
+            <Button type="button" size="sm" variant="outline" onClick={() => inputRef.current?.click()}>
+              <UploadCloud /> Upload
+            </Button>
+            {preview && (
+              <Button type="button" size="sm" variant="ghost" onClick={clear} aria-label={`Remove ${label}`}>
+                <Trash2 />
+              </Button>
+            )}
+          </div>
+          <p className="type-caption text-muted-foreground">{description}</p>
+        </div>
+        {input}
+      </div>
+    );
+  }
+
+  return (
+    <div className={className}>
+      <span className="type-label mb-2 block">{label}</span>
+      <label
+        htmlFor={id}
+        onDragOver={(e) => {
+          e.preventDefault();
+          setDragging(true);
+        }}
+        onDragLeave={() => setDragging(false)}
+        onDrop={(e) => {
+          e.preventDefault();
+          setDragging(false);
+          handleFile(e.dataTransfer.files?.[0]);
+        }}
+        className={cn(
+          "flex cursor-pointer flex-col items-center justify-center gap-2 rounded-xl border border-dashed bg-subtle px-4 py-6 text-center transition-colors hover:border-primary/50 hover:bg-primary/5 focus-within:ring-3 focus-within:ring-ring/30",
+          dragging && "border-primary bg-primary/5",
+        )}
+      >
+        {preview ? (
+          // eslint-disable-next-line @next/next/no-img-element -- local object URL preview
+          <img src={preview} alt={`${label} preview`} className="max-h-28 rounded-lg object-contain" />
+        ) : (
+          <span className="flex size-10 items-center justify-center rounded-full border bg-card shadow-xs">
+            <UploadCloud className="size-4 text-muted-foreground" aria-hidden />
+          </span>
+        )}
+        <span className="type-body-sm">
+          <span className="font-medium text-primary">Click to upload</span> or drag and drop
+        </span>
+        <span className="type-caption text-muted-foreground">{description}</span>
+        {input}
+      </label>
+      {preview && (
+        <Button type="button" size="sm" variant="ghost" className="mt-2" onClick={clear}>
+          <Trash2 /> Remove
+        </Button>
+      )}
+    </div>
+  );
+}
