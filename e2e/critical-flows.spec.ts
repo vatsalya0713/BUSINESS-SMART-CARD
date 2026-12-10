@@ -113,6 +113,15 @@ test.describe("Business Smart Card — Phase 1 Critical Flows", () => {
     await page.getByRole("button", { name: "Change theme" }).click();
     await page.getByRole("menuitemradio", { name: "Light" }).click();
 
+    // How It Works 3-step showcase renders & cycles interactively
+    const howSection = page.getByTestId("how-it-works-section");
+    await howSection.scrollIntoViewIfNeeded();
+    await expect(howSection).toBeVisible();
+    await page.getByTestId("how-it-works-card-02").click();
+    await expect(page.getByTestId("how-it-works-card-02")).toHaveAttribute("data-active", "true");
+    await page.getByTestId("how-it-works-card-03").click();
+    await expect(page.getByTestId("how-it-works-card-03")).toHaveAttribute("data-active", "true");
+
     // Laptop 1024px & Tablet 768px & Mobile 375px responsive checks
     for (const vp of [
       { width: 1024, height: 800 },

@@ -20,7 +20,7 @@ import { Textarea } from "@/components/ui/textarea";
 import { ALL_SECTION_TYPES, buildSections, weekdayHours } from "@/config/card-defaults";
 import { categoryLabel } from "@/config/template-categories";
 import { BusinessCardRenderer } from "@/features/templates/components/card-renderer";
-import { TemplateThumbnail } from "@/features/templates/components/template-thumbnail";
+import { Interactive3DTemplatePreview } from "@/features/card-3d/interactive-3d-template-preview";
 import { slugify } from "@/lib/format";
 import { isValidEmail, normalisePhone, toSafeWebUrl } from "@/lib/safe-url";
 import { isSupabaseProviderEnabled } from "@/lib/supabase/env";
@@ -498,11 +498,18 @@ export function CardWizard({
                       type="button"
                       onClick={() => setTemplateId(tpl.id)}
                       className={cn(
-                        "overflow-hidden rounded-xl border text-left transition-all",
-                        selected ? "border-primary ring-2 ring-primary/25" : "hover:border-foreground/30",
+                        "overflow-hidden rounded-xl border bg-card text-left transition-all",
+                        selected ? "border-[#C69A43] ring-2 ring-[#C69A43]/30" : "border-[#E9DDCC] hover:border-[#C69A43]/60 dark:border-border",
                       )}
                     >
-                      <TemplateThumbnail template={tpl} />
+                      <div className="bg-gradient-to-br from-[#F8F3EA] via-[#FFFDF9] to-[#EDE2D0] dark:from-secondary/60 dark:to-background">
+                        <Interactive3DTemplatePreview
+                          template={tpl}
+                          interactive={false}
+                          showFinishBadge={false}
+                          className="rounded-none bg-transparent"
+                        />
+                      </div>
                       <div className="flex items-center justify-between p-3">
                         <div>
                           <p className="text-sm font-semibold">{tpl.name}</p>

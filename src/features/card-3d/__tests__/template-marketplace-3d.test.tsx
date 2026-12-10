@@ -175,6 +175,11 @@ describe("Interactive3DTemplatePreview — 16 templates & physical interactions"
     expect(stage.textContent).toContain("Priya Sen");
     expect(stage.textContent).toContain("Sen Spatial Co.");
     expect(stage.textContent).not.toContain("Aarav Mehta");
+
+    const volume = stage.querySelector('[data-preserve-3d-volume="true"]') as HTMLElement | null;
+    expect(volume).not.toBeNull();
+    expect(volume?.style.transformStyle).toBe("preserve-3d");
+    expect(volume?.style.filter).toBe("");
   });
 });
 

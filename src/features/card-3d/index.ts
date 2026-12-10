@@ -21,3 +21,4 @@ export { FloatingCardScene } from "./floating-card-scene";
 export { CardMaterialRenderer } from "./card-material-renderer";
 export { CardShadowRenderer } from "./card-shadow-renderer";
 export { PublicCard3DShowcase } from "./public-card-3d-showcase";
+export { TitaniumSmartphonePreview } from "./titanium-smartphone-preview";

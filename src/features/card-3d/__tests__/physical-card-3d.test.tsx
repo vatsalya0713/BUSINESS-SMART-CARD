@@ -20,7 +20,11 @@ vi.mock("qrcode", () => ({
 
 import { PhysicalBusinessCard3D } from "@/features/card-3d/physical-business-card-3d";
 import { PublicCard3DShowcase } from "@/features/card-3d/public-card-3d-showcase";
-import { PHYSICAL_FINISH_OPTIONS, PHYSICAL_MATERIAL_OPTIONS } from "@/features/card-3d/materials";
+import {
+  PHYSICAL_FINISH_OPTIONS,
+  PHYSICAL_MATERIAL_OPTIONS,
+  TEMPLATE_MATERIAL_CONFIGS,
+} from "@/features/card-3d/materials";
 import { TEMPLATE_REGISTRY } from "@/features/templates/registry";
 import type { CardPublicView } from "@/types";
 
@@ -210,5 +214,19 @@ describe("Realistic 3D Physical Digital Business Card", () => {
       render(<PublicCard3DShowcase card={SAMPLE_CARD} template={TEMPLATE_REGISTRY[0]} />);
     });
     expect(screen.getByText(/Drag to explore your card/i)).toBeTruthy();
+  });
+
+  it("defines distinct TemplateMaterialConfig entries for all 16 templates with edge layers", () => {
+    expect(TEMPLATE_REGISTRY).toHaveLength(16);
+    const seenTypes = new Set<string>();
+    for (const tpl of TEMPLATE_REGISTRY) {
+      const cfg = TEMPLATE_MATERIAL_CONFIGS[tpl.id];
+      expect(cfg).toBeDefined();
+      expect(cfg.edgeLayerColors).toHaveLength(3);
+      expect(cfg.roughness).toBeGreaterThan(0);
+      expect(cfg.roughness).toBeLessThanOrEqual(1);
+      seenTypes.add(cfg.materialType);
+    }
+    expect(seenTypes.size).toBeGreaterThanOrEqual(6);
   });
 });

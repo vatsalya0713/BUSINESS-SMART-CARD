@@ -8,12 +8,11 @@ import {
   useSpring,
   useTransform,
 } from "framer-motion";
-import { RotateCcw, RotateCw, Smartphone } from "lucide-react";
+import { RotateCcw, RotateCw } from "lucide-react";
 import QRCode from "qrcode";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 
 import { publicCardUrl } from "@/config/site";
-import { BusinessCardRenderer } from "@/features/templates/components/card-renderer";
 import { DEFAULT_TEMPLATE_TOKENS, resolveTokens } from "@/features/templates/tokens";
 import { cn } from "@/lib/utils";
 import type { BusinessCard, CardPublicView, TemplateDefinition } from "@/types";
@@ -23,6 +22,7 @@ import { PhysicalCardFrontFace } from "./card-front-face";
 import { CardMaterialRenderer } from "./card-material-renderer";
 import { CardShadowRenderer } from "./card-shadow-renderer";
 import { resolvePhysicalCardAppearance } from "./materials";
+import { TitaniumSmartphonePreview } from "./titanium-smartphone-preview";
 
 const HERO_SLAB_LAYERS = [-2.5, -1.5, -0.5, 0.5, 1.5, 2.5];
 
@@ -333,11 +333,11 @@ export function FloatingCardScene({
               className="h-full w-full"
             >
               <motion.div
+                data-preserve-3d-volume="true"
                 style={{
                   transformStyle: "preserve-3d",
                   rotateX,
                   rotateY,
-                  filter: "drop-shadow(0 22px 26px rgba(16, 31, 60, 0.34))",
                 }}
                 className="relative h-full w-full"
               >
@@ -349,8 +349,8 @@ export function FloatingCardScene({
                       className="pointer-events-none absolute inset-0 rounded-[18px]"
                       style={{
                         transform: `translateZ(${z}px)`,
-                        backgroundColor: i % 2 === 0 ? "#080A0F" : "#D4AF37",
-                        opacity: i === 2 ? 0.95 : 0.72,
+                        border: `2.5px solid ${i % 2 === 0 ? "#080A0F" : "#D4AF37"}`,
+                        backgroundColor: "transparent",
                       }}
                     />
                   ))}
@@ -362,6 +362,7 @@ export function FloatingCardScene({
                     transform: "translateZ(3px)",
                     backfaceVisibility: "hidden",
                     WebkitBackfaceVisibility: "hidden",
+                    boxShadow: "0 22px 38px -12px rgba(16, 31, 60, 0.34)",
                   }}
                 >
                   <PhysicalCardFrontFace
@@ -387,6 +388,7 @@ export function FloatingCardScene({
                     transform: "rotateY(180deg) translateZ(3px)",
                     backfaceVisibility: "hidden",
                     WebkitBackfaceVisibility: "hidden",
+                    boxShadow: "0 22px 38px -12px rgba(16, 31, 60, 0.34)",
                   }}
                 >
                   <PhysicalCardBackFace
@@ -436,20 +438,13 @@ export function FloatingCardScene({
           </p>
         </div>
 
-        {/* Right: Sleek Titanium Smartphone displaying the active Digital Profile */}
-        <div className="mx-auto w-full max-w-[230px]">
-          <div className="overflow-hidden rounded-[2rem] border-[4px] border-[#1D2432] bg-card shadow-2xl ring-1 ring-gold/25">
-            <div className="flex items-center justify-between border-b bg-navy px-3 py-1.5 text-[10px] text-white/90">
-              <span className="inline-flex items-center gap-1">
-                <Smartphone className="size-3 text-gold-light" /> Live Profile
-              </span>
-              <span className="truncate font-mono text-[9px] text-gold-light">/{card.slug}</span>
-            </div>
-            <div className="h-[315px] overflow-y-auto scrollbar-none bg-card">
-              <BusinessCardRenderer card={card} template={matchedTemplate} interactive={false} compact />
-            </div>
-          </div>
-        </div>
+        {/* Right: Brushed Titanium Smartphone displaying the complete Digital Profile */}
+        <TitaniumSmartphonePreview
+          card={card}
+          template={matchedTemplate}
+          qrDataUrl={qrDataUrl}
+          prefersReducedMotion={prefersReducedMotion}
+        />
       </div>
     </div>
   );

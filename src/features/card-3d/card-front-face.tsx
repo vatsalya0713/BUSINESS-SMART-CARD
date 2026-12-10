@@ -7,100 +7,233 @@ import { initials } from "@/lib/format";
 import { isApprovedImageUrl } from "@/lib/validations/common.schema";
 import type { BusinessCard, CardPublicView, TemplateDesignTokens } from "@/types";
 
+import { TemplateBrandEmblem } from "./card-brand-emblem";
 import type { PhysicalCardAppearance, Template3DLayoutVariant } from "./materials";
 
-function TemplateSurfaceMotif({
+function TemplatePrintedArtwork({
   variant,
   accentColor,
+  foilColor,
   borderColor,
+  isDark,
 }: {
   variant: Template3DLayoutVariant;
   accentColor: string;
+  foilColor?: string;
   borderColor: string;
+  isDark: boolean;
 }) {
+  const foilStroke = foilColor ?? accentColor;
+
   switch (variant) {
     case "noir-luxe-foil":
+    case "estate-prime-crest":
     case "atelier-couture":
+      return (
+        <svg
+          aria-hidden
+          viewBox="0 0 420 260"
+          preserveAspectRatio="none"
+          className="pointer-events-none absolute inset-0 h-full w-full"
+        >
+          {/* Sweeping sculptural foil wave across lower right */}
+          <path
+            d="M110,256 C205,220 265,162 420,178 L420,260 L110,260 Z"
+            fill={foilStroke}
+            fillOpacity={isDark ? 0.14 : 0.1}
+          />
+          <path
+            d="M135,258 C230,218 288,168 420,188"
+            fill="none"
+            stroke={foilStroke}
+            strokeOpacity={isDark ? 0.55 : 0.42}
+            strokeWidth="1.25"
+          />
+          <path
+            d="M158,260 C248,225 304,178 420,198"
+            fill="none"
+            stroke={foilStroke}
+            strokeOpacity={isDark ? 0.34 : 0.25}
+            strokeWidth="0.9"
+          />
+          <path
+            d="M182,260 C266,232 322,188 420,208"
+            fill="none"
+            stroke={foilStroke}
+            strokeOpacity={isDark ? 0.22 : 0.18}
+            strokeWidth="0.7"
+          />
+        </svg>
+      );
+
+    case "aurora-prism":
+    case "verve-gradient":
+      return (
+        <svg
+          aria-hidden
+          viewBox="0 0 420 260"
+          preserveAspectRatio="none"
+          className="pointer-events-none absolute inset-0 h-full w-full"
+        >
+          <path
+            d="M-10,195 C105,120 235,235 430,115 L430,265 L-10,265 Z"
+            fill={foilStroke}
+            fillOpacity={0.14}
+          />
+          <path
+            d="M-10,210 C115,140 245,240 430,132"
+            fill="none"
+            stroke={foilStroke}
+            strokeOpacity={0.42}
+            strokeWidth="1.2"
+          />
+          <path
+            d="M-10,224 C128,162 252,246 430,148"
+            fill="none"
+            stroke={foilStroke}
+            strokeOpacity={0.22}
+            strokeWidth="0.8"
+          />
+        </svg>
+      );
+
+    case "clinic-care-seal":
+      return (
+        <svg
+          aria-hidden
+          viewBox="0 0 420 260"
+          preserveAspectRatio="none"
+          className="pointer-events-none absolute inset-0 h-full w-full"
+        >
+          <path
+            d="M-10,225 C115,245 260,185 430,212 L430,265 L-10,265 Z"
+            fill={accentColor}
+            fillOpacity={0.11}
+          />
+          <path
+            d="M-10,225 C120,242 260,188 430,212"
+            fill="none"
+            stroke={accentColor}
+            strokeOpacity={0.35}
+            strokeWidth="1.15"
+          />
+        </svg>
+      );
+
+    case "meridian-band":
+    case "studio-folio-frame":
       return (
         <>
           <div
             aria-hidden
-            className="pointer-events-none absolute inset-[10px] rounded-[11px] border border-dashed opacity-45"
-            style={{ borderColor: accentColor }}
+            className="pointer-events-none absolute inset-y-0 left-0 w-[6px]"
+            style={{
+              background: `linear-gradient(180deg, ${accentColor} 0%, ${foilStroke}CC 50%, ${accentColor} 100%)`,
+            }}
           />
           <div
             aria-hidden
-            className="pointer-events-none absolute top-2.5 right-10 size-2 rotate-45 border opacity-60"
-            style={{ borderColor: accentColor }}
+            className="pointer-events-none absolute top-4 right-4 size-3 border-t border-r"
+            style={{ borderColor: borderColor }}
           />
         </>
       );
-    case "meridian-band":
-    case "studio-folio-frame":
+
+    case "canvas-editorial":
       return (
-        <div
-          aria-hidden
-          className="pointer-events-none absolute inset-y-0 left-0 w-1.5 opacity-90"
-          style={{ backgroundColor: accentColor }}
-        />
+        <>
+          <div
+            aria-hidden
+            className="pointer-events-none absolute inset-y-4 left-4 w-[2px]"
+            style={{ backgroundColor: accentColor }}
+          />
+          <div
+            aria-hidden
+            className="pointer-events-none absolute top-4 right-4 bottom-4 w-px"
+            style={{ backgroundColor: borderColor }}
+          />
+        </>
       );
+
+    case "slate-precision":
+      return (
+        <svg
+          aria-hidden
+          viewBox="0 0 420 260"
+          preserveAspectRatio="none"
+          className="pointer-events-none absolute inset-0 h-full w-full"
+        >
+          <line x1="20" y1="242" x2="400" y2="242" stroke={borderColor} strokeWidth="0.7" />
+          <path
+            d="M36 16v8M84 16v6M132 16v6M180 16v6M228 16v6M276 16v6M324 16v6"
+            stroke={accentColor}
+            strokeOpacity="0.32"
+            strokeWidth="0.9"
+          />
+        </svg>
+      );
+
     case "terminal-cli":
       return (
         <div
           aria-hidden
-          className="pointer-events-none absolute inset-0 opacity-20"
+          className="pointer-events-none absolute top-0 right-0 left-0 h-[3px]"
           style={{
-            backgroundImage: `radial-gradient(${accentColor} 0.75px, transparent 0.75px)`,
-            backgroundSize: "12px 12px",
+            background: `linear-gradient(90deg, ${accentColor} 0%, transparent 72%)`,
           }}
         />
       );
+
+    case "counsel-monogram":
     case "ledger-vault":
-    case "slate-precision":
+    case "scholar-archive":
       return (
-        <div
+        <svg
           aria-hidden
-          className="pointer-events-none absolute inset-0 opacity-20"
-          style={{
-            backgroundImage: `linear-gradient(90deg, transparent 94%, ${borderColor} 95%)`,
-            backgroundSize: "18px 18px",
-          }}
-        />
-      );
-    case "zen-minimal":
-      return (
-        <div
-          aria-hidden
-          className="pointer-events-none absolute -right-6 -bottom-6 size-28 rounded-full border-2 opacity-20"
-          style={{ borderColor: accentColor }}
-        />
-      );
-    case "verve-gradient":
-    case "aurora-prism":
-      return (
-        <div
-          aria-hidden
-          className="pointer-events-none absolute -top-12 -right-8 size-36 rounded-full opacity-25 blur-xl"
-          style={{ backgroundColor: accentColor }}
-        />
-      );
-    case "clinic-care-seal":
-      return (
-        <div
-          aria-hidden
-          className="pointer-events-none absolute right-4 bottom-8 text-2xl font-bold leading-none opacity-15"
-          style={{ color: accentColor }}
+          viewBox="0 0 420 260"
+          preserveAspectRatio="none"
+          className="pointer-events-none absolute inset-0 h-full w-full"
         >
-          +
-        </div>
+          <rect
+            x="14"
+            y="14"
+            width="392"
+            height="232"
+            rx="10"
+            fill="none"
+            stroke={foilStroke}
+            strokeOpacity="0.32"
+            strokeWidth="0.85"
+          />
+          <path
+            d="M22 24h8M22 24v8M398 24h-8M398 24v8M22 236h8M22 236v-8M398 236h-8M398 236v-8"
+            stroke={foilStroke}
+            strokeOpacity="0.65"
+            strokeWidth="1.2"
+          />
+        </svg>
       );
+
+    case "zen-minimal":
+    case "hearth-craft":
     default:
       return (
-        <div
+        <svg
           aria-hidden
-          className="pointer-events-none absolute top-0 right-6 h-0.5 w-16 opacity-60"
-          style={{ backgroundColor: accentColor }}
-        />
+          viewBox="0 0 420 260"
+          preserveAspectRatio="none"
+          className="pointer-events-none absolute inset-0 h-full w-full"
+        >
+          <circle
+            cx="372"
+            cy="214"
+            r="68"
+            fill="none"
+            stroke={accentColor}
+            strokeOpacity="0.14"
+            strokeWidth="1.4"
+          />
+        </svg>
       );
   }
 }
@@ -110,18 +243,20 @@ export function PhysicalCardFrontFace({
   tokens,
   appearance,
   compactPreview = false,
+  surfaceMode = "standard",
 }: {
   card: BusinessCard | CardPublicView;
   tokens: TemplateDesignTokens;
   appearance: PhysicalCardAppearance;
   compactPreview?: boolean;
+  surfaceMode?: "standard" | "exhibition";
 }) {
   const safePhoto =
-    card.profile.photoUrl && isApprovedImageUrl(card.profile.photoUrl)
+    surfaceMode === "standard" && card.profile.photoUrl && isApprovedImageUrl(card.profile.photoUrl)
       ? card.profile.photoUrl
       : undefined;
   const safeLogo =
-    card.business.logoUrl && isApprovedImageUrl(card.business.logoUrl)
+    surfaceMode === "standard" && card.business.logoUrl && isApprovedImageUrl(card.business.logoUrl)
       ? card.business.logoUrl
       : undefined;
 
@@ -135,9 +270,6 @@ export function PhysicalCardFrontFace({
         WebkitBackgroundClip: "text",
         backgroundClip: "text",
         color: "transparent",
-        filter: appearance.isDark
-          ? "drop-shadow(0 1px 1px rgba(0,0,0,0.55))"
-          : "drop-shadow(0 1px 0 rgba(255,255,255,0.45))",
       }
     : {
         fontFamily: headingFont,
@@ -146,13 +278,17 @@ export function PhysicalCardFrontFace({
       };
 
   const isTerminal = appearance.layoutVariant === "terminal-cli";
+  const archetype = appearance.materialConfig.layoutArchetype;
+  const isHeritageOrLuxury =
+    archetype === "luxury-crest" || archetype === "heritage-letterpress";
 
   return (
     <div
       data-layout-variant={appearance.layoutVariant}
       data-finish={appearance.finish}
+      data-archetype={archetype}
       className={`relative flex h-full w-full flex-col justify-between overflow-hidden rounded-[16px] select-none ${
-        compactPreview ? "p-3.5 sm:p-4" : "rounded-[18px] p-5 sm:p-6"
+        compactPreview ? "p-3.5 sm:p-4" : "rounded-[18px] px-6 py-5 sm:px-7 sm:py-6"
       }`}
       style={{
         background: appearance.frontBackground,
@@ -160,72 +296,57 @@ export function PhysicalCardFrontFace({
         color: appearance.textColor,
       }}
     >
-      {/* Surface texture, template motif & subtle chamfer frame */}
-      <div
-        aria-hidden
-        className="pointer-events-none absolute inset-0"
-        style={{ backgroundImage: appearance.textureOverlay }}
-      />
-      <TemplateSurfaceMotif
+      {/* Bespoke foil / letterpress printed motif artwork */}
+      <TemplatePrintedArtwork
         variant={appearance.layoutVariant}
         accentColor={appearance.accentColor}
+        foilColor={appearance.materialConfig.foilColor}
         borderColor={appearance.innerBorderColor}
-      />
-      <div
-        aria-hidden
-        className={`pointer-events-none absolute border ${
-          compactPreview ? "inset-[5px] rounded-[11px]" : "inset-[7px] rounded-[13px]"
-        }`}
-        style={{ borderColor: appearance.innerBorderColor }}
-      />
-      <div
-        aria-hidden
-        className={`pointer-events-none absolute inset-0 ${compactPreview ? "rounded-[16px]" : "rounded-[18px]"}`}
-        style={{
-          boxShadow: `inset 1px 1px 0 ${appearance.edgeHighlightColor}55, inset -1px -1px 0 ${appearance.edgeColor}88`,
-        }}
+        isDark={appearance.isDark}
       />
 
-      {/* Top row: Brand Logo + Company + NFC Emblem */}
+      {/* Top stationery header: Engraved crest / logo + company mark + contactless NFC wave */}
       <div className="relative z-10 flex items-start justify-between gap-2">
-        <div className={`flex min-w-0 items-center ${compactPreview ? "gap-2" : "gap-2.5"}`}>
+        <div className={`flex min-w-0 items-center ${compactPreview ? "gap-2" : "gap-3"}`}>
           {safeLogo ? (
             // eslint-disable-next-line @next/next/no-img-element -- approved uploaded card logo URL
             <img
               src={safeLogo}
               alt={`${card.business.companyName || card.name} logo`}
               draggable={false}
-              className={`shrink-0 rounded-lg border object-cover shadow-xs ${compactPreview ? "size-7" : "size-9"}`}
+              className={`shrink-0 rounded-md border object-cover ${compactPreview ? "size-7" : "size-8"}`}
               style={{ borderColor: appearance.innerBorderColor }}
             />
           ) : (
             <div
-              className={`flex shrink-0 items-center justify-center rounded-lg border font-bold tracking-wider ${
-                compactPreview ? "size-7 text-[10px]" : "size-9 text-xs"
+              className={`flex shrink-0 items-center justify-center ${
+                compactPreview ? "size-7" : "size-8"
               }`}
-              style={{
-                borderColor: appearance.innerBorderColor,
-                backgroundColor: `${appearance.accentColor}22`,
-                color: appearance.accentColor,
-                boxShadow: "inset 0 1px 1px rgba(255,255,255,0.22)",
-              }}
+              title={card.business.companyName || card.name}
             >
-              {initials(card.business.companyName || card.profile.fullName)}
+              <TemplateBrandEmblem
+                variant={appearance.layoutVariant}
+                color={appearance.materialConfig.foilColor ?? appearance.accentColor}
+                size={compactPreview ? 26 : 31}
+              />
             </div>
           )}
           <div className="min-w-0">
             {card.business.companyName && (
               <p
-                className={`truncate font-semibold uppercase tracking-[0.14em] ${
-                  compactPreview ? "text-[10px]" : "text-xs"
+                className={`truncate font-semibold uppercase tracking-[0.18em] ${
+                  compactPreview ? "text-[10px]" : "text-[11px]"
                 }`}
-                style={{ color: appearance.accentColor, textShadow: appearance.embossShadow }}
+                style={{
+                  color: appearance.materialConfig.foilColor ?? appearance.accentColor,
+                  textShadow: appearance.embossShadow,
+                }}
               >
                 {card.business.companyName}
               </p>
             )}
             <p
-              className={`truncate uppercase tracking-[0.16em] ${compactPreview ? "text-[8px]" : "text-[10px]"}`}
+              className={`truncate uppercase tracking-[0.18em] ${compactPreview ? "text-[7.5px]" : "text-[9px]"}`}
               style={{ color: appearance.mutedTextColor }}
             >
               {isTerminal ? "$ whoami --card" : appearance.badgeTag}
@@ -233,62 +354,69 @@ export function PhysicalCardFrontFace({
           </div>
         </div>
 
-        <div className="flex items-center gap-1.5 opacity-80" title="NFC & QR Enabled">
-          <Wifi className={`rotate-90 ${compactPreview ? "size-3.5" : "size-4"}`} style={{ color: appearance.accentColor }} />
+        <div className="flex items-center gap-1.5" title="NFC Contactless & QR Enabled">
+          <Wifi
+            className={`rotate-90 ${compactPreview ? "size-3.5" : "size-4"}`}
+            style={{
+              color: appearance.materialConfig.foilColor ?? appearance.accentColor,
+              opacity: 0.78,
+            }}
+          />
         </div>
       </div>
 
-      {/* Bottom Identity Block */}
-      <div className={`relative z-10 flex items-end ${compactPreview ? "gap-2.5" : "gap-3.5 sm:gap-4"}`}>
-        {safePhoto ? (
+      {/* Center-lower editorial typography identity block */}
+      <div className={`relative z-10 flex items-end ${compactPreview ? "gap-2.5" : "gap-3.5"}`}>
+        {safePhoto && (
           // eslint-disable-next-line @next/next/no-img-element -- approved uploaded profile photo URL
           <img
             src={safePhoto}
             alt={card.profile.fullName}
             draggable={false}
-            className={`shrink-0 rounded-xl border-2 object-cover shadow-md ${
-              compactPreview ? "size-10" : "size-14 sm:size-16"
+            className={`shrink-0 rounded-full border object-cover shadow-sm ${
+              compactPreview ? "size-10" : "size-13 sm:size-14"
             }`}
-            style={{ borderColor: appearance.accentColor }}
+            style={{ borderColor: appearance.materialConfig.foilColor ?? appearance.accentColor }}
           />
-        ) : (
-          <div
-            className={`flex shrink-0 items-center justify-center rounded-xl border font-bold tracking-tight shadow-inner ${
-              compactPreview ? "size-10 text-xs" : "size-14 text-lg sm:size-16"
-            }`}
-            style={{
-              borderColor: appearance.innerBorderColor,
-              background: `linear-gradient(135deg, ${appearance.accentColor}30, ${appearance.accentColor}0D)`,
-              color: appearance.textColor,
-              fontFamily: headingFont,
-            }}
-          >
-            {initials(card.profile.fullName)}
-          </div>
         )}
 
         <div className="min-w-0 flex-1">
+          {isHeritageOrLuxury && !compactPreview && (
+            <div
+              aria-hidden
+              className="mb-2 h-[1.5px] w-10"
+              style={{
+                backgroundColor: appearance.materialConfig.foilColor ?? appearance.accentColor,
+                opacity: 0.72,
+              }}
+            />
+          )}
+
           {/* Intentionally `<p>` rather than heading tag so `/v/[slug]` main profile h1 remains unique */}
           <p
-            className={`truncate font-bold tracking-tight ${
-              compactPreview ? "text-sm leading-tight" : "text-lg sm:text-xl"
-            }`}
+            className={`truncate tracking-tight ${
+              isHeritageOrLuxury ? "font-semibold" : "font-bold"
+            } ${compactPreview ? "text-sm leading-tight" : "text-[19px] leading-tight sm:text-[22px]"}`}
             style={nameStyle}
           >
             {card.profile.fullName}
           </p>
+
           {card.profile.designation && (
             <p
-              className={`truncate font-medium ${compactPreview ? "text-[11px]" : "text-xs sm:text-sm"}`}
+              className={`mt-0.5 truncate font-medium tracking-[0.02em] ${
+                compactPreview ? "text-[10.5px]" : "text-xs sm:text-[13px]"
+              }`}
               style={{ color: appearance.mutedTextColor }}
             >
               {card.profile.designation}
             </p>
           )}
+
           {!compactPreview && card.business.tagline && (
             <p
-              className="mt-1 line-clamp-1 text-[11px] leading-snug"
-              style={{ color: appearance.mutedTextColor }}
+              className="mt-1.5 line-clamp-1 text-[11px] leading-snug"
+              style={{ color: appearance.mutedTextColor, opacity: 0.86 }}
             >
               {card.business.tagline}
             </p>
@@ -296,17 +424,20 @@ export function PhysicalCardFrontFace({
         </div>
       </div>
 
-      {/* Accent bottom micro-bar */}
+      {/* Authentic printed bottom micro-imprint (no web UI buttons) */}
       <div
         aria-hidden
-        className={`relative z-10 flex items-center justify-between border-t tracking-[0.14em] uppercase ${
-          compactPreview ? "mt-0.5 pt-1 text-[8px]" : "mt-1 pt-2 text-[10px]"
+        className={`relative z-10 flex items-center justify-between border-t tracking-[0.16em] uppercase ${
+          compactPreview ? "mt-0.5 pt-1 text-[7.5px]" : "mt-1 pt-2 text-[9px]"
         }`}
         style={{ borderColor: appearance.innerBorderColor, color: appearance.mutedTextColor }}
       >
         <span className="truncate font-mono">/{card.slug}</span>
-        <span className="shrink-0 font-semibold" style={{ color: appearance.accentColor }}>
-          {compactPreview ? "Click to Flip ↻" : "Tap or Flip →"}
+        <span
+          className="shrink-0 font-semibold"
+          style={{ color: appearance.materialConfig.foilColor ?? appearance.accentColor }}
+        >
+          {compactPreview ? initials(card.business.companyName || card.profile.fullName) : appearance.materialConfig.materialType.replace("-", " ")}
         </span>
       </div>
     </div>

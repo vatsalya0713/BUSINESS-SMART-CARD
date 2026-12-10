@@ -32,14 +32,14 @@ export function getSlotGeometry(slot: number, band: ViewportBand) {
   const isDesktop = band === "desktop";
   const isTablet = band === "tablet";
 
-  const baseX = isDesktop ? 235 : isTablet ? 145 : 38;
+  const baseX = isDesktop ? 242 : isTablet ? 148 : 38;
   const stepX = isDesktop ? 48 : isTablet ? 36 : 22;
-  const baseY = isDesktop ? 24 : isTablet ? 20 : 18;
-  const stepY = isDesktop ? 3.5 : isTablet ? 3 : 2.5;
-  const baseZ = isDesktop ? 110 : isTablet ? 80 : 40;
+  const baseY = isDesktop ? 26 : isTablet ? 21 : 18;
+  const stepY = isDesktop ? 3.2 : isTablet ? 2.8 : 2.3;
+  const baseZ = isDesktop ? 115 : isTablet ? 82 : 42;
   const stepZ = isDesktop ? 52 : isTablet ? 40 : 28;
-  const baseRotateY = isDesktop ? -14 : isTablet ? -12 : -8;
-  const rearRotateY = isDesktop ? -22 : isTablet ? -19 : -15;
+  const baseRotateY = isDesktop ? -16 : isTablet ? -13 : -9;
+  const rearRotateY = isDesktop ? -25 : isTablet ? -21 : -16;
   const scaleStep = isDesktop ? 0.022 : isTablet ? 0.025 : 0.03;
 
   if (slot === 0) {
@@ -48,7 +48,7 @@ export function getSlotGeometry(slot: number, band: ViewportBand) {
       y: baseY,
       z: baseZ,
       rotateY: baseRotateY,
-      rotateX: 3,
+      rotateX: 2.5,
       rotateZ: 0,
       scale: 1,
     };
@@ -58,9 +58,9 @@ export function getSlotGeometry(slot: number, band: ViewportBand) {
     x: baseX - slot * stepX,
     y: baseY - slot * stepY,
     z: baseZ - slot * stepZ,
-    rotateY: rearRotateY - Math.min(slot * 0.7, 6),
+    rotateY: rearRotateY - Math.min(slot * 0.65, 6),
     rotateX: 2,
     rotateZ: 0,
-    scale: Math.max(0.66, 1 - slot * scaleStep),
+    scale: Math.max(0.67, 1 - slot * scaleStep),
   };
 }

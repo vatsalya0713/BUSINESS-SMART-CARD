@@ -21,6 +21,7 @@ vi.mock("qrcode", () => ({
 import { InteractiveCardShowcase } from "@/features/card-3d/interactive-card-showcase";
 import { CardBuilderShowcase } from "@/features/marketing/card-builder-showcase";
 import { HeroProductPreview } from "@/features/marketing/hero-product-preview";
+import { HowItWorksShowcase } from "@/features/marketing/how-it-works-showcase";
 import { NfcShowcase } from "@/features/marketing/nfc-showcase";
 import { TEMPLATE_REGISTRY } from "@/features/templates/registry";
 
@@ -35,13 +36,22 @@ describe("Homepage Redesign Components", () => {
     render(<HeroProductPreview sampleCards={[]} templates={TEMPLATE_REGISTRY} />);
 
     expect(screen.getByTestId("floating-card-scene")).toBeTruthy();
+    const smartphone = screen.getByTestId("titanium-smartphone-preview");
+    expect(smartphone.textContent).toContain("Save Contact (vCard)");
+    expect(smartphone.textContent).toContain("WhatsApp");
+
     const realEstateBtn = screen.getByRole("button", { name: /Real Estate/i });
     fireEvent.click(realEstateBtn);
 
     expect(screen.getByText("Vikram Malhotra — Prime Estates")).toBeTruthy();
+    expect(smartphone.textContent).toContain("Vikram Malhotra");
 
-    // Flip button toggles hero physical 3D card side
+    // Flip button toggles hero physical 3D card side and preserves unflattened preserve-3d
     const heroCard = screen.getByTestId("hero-physical-card-3d");
+    const heroVolume = heroCard.querySelector('[data-preserve-3d-volume="true"]') as HTMLElement | null;
+    expect(heroVolume).not.toBeNull();
+    expect(heroVolume?.style.transformStyle).toBe("preserve-3d");
+    expect(heroVolume?.style.filter).toBe("");
     expect(heroCard.getAttribute("data-flipped")).toBe("false");
     fireEvent.click(screen.getByRole("button", { name: "Flip hero physical card" }));
     expect(heroCard.getAttribute("data-flipped")).toBe("true");
@@ -140,9 +150,14 @@ describe("Homepage Redesign Components", () => {
     fireEvent.click(screen.getByRole("button", { name: "Flip active 3D card" }));
     expect(deck.getAttribute("data-flipped")).toBe("true");
 
-    // Luxury ivory architectural background & white marble pedestal render cleanly
+    // Luxury ivory architectural background, 7-layer physical thickness, & marble pedestal render cleanly
     expect(screen.getByTestId("template-collection-background")).toBeTruthy();
     expect(screen.getByTestId("marble-display-platform")).toBeTruthy();
+    expect(screen.getByTestId("marble-parade-contact-shadow")).toBeTruthy();
+    expect(auroraCard.getAttribute("data-material-type")).toBe("metallic-satin");
+    expect(auroraCard.getAttribute("data-edge-finish")).toBe("silver-bevel");
+    expect(frontCard.querySelectorAll('[data-physical-edge-layer="true"]').length).toBe(7);
+    expect(auroraCard.querySelectorAll('[data-physical-edge-layer="true"]').length).toBe(1);
 
     // Keyboard ArrowRight cycles next card from stack region
     fireEvent.keyDown(deck, { key: "ArrowRight" });
@@ -201,5 +216,35 @@ describe("Homepage Redesign Components", () => {
 
     fireEvent.click(screen.getByRole("button", { name: /Midnight Navy Alloy/i }));
     expect(screen.getAllByText(/Midnight Navy Alloy/).length).toBeGreaterThanOrEqual(2);
+  });
+
+  it("renders HowItWorksShowcase with 3 realistic interactive steps, CTA link, and reduced-motion support", () => {
+    render(<HowItWorksShowcase />);
+
+    const section = screen.getByTestId("how-it-works-section");
+    expect(screen.getByText(/Create & Share Your Smart Card in 3 Simple Steps/i)).toBeTruthy();
+
+    const step1 = screen.getByTestId("how-it-works-card-01");
+    const step2 = screen.getByTestId("how-it-works-card-02");
+    const step3 = screen.getByTestId("how-it-works-card-03");
+    expect(step1.getAttribute("data-active")).toBe("true");
+    expect(section.getAttribute("data-reduced-motion")).toBe("false");
+
+    fireEvent.click(step2);
+    expect(step2.getAttribute("data-active")).toBe("true");
+    expect(step1.getAttribute("data-active")).toBe("false");
+
+    fireEvent.click(step3);
+    expect(step3.getAttribute("data-active")).toBe("true");
+    expect(screen.getByRole("link", { name: /Create Your Free Card/i }).getAttribute("href")).toBe(
+      "/dashboard/cards/create",
+    );
+
+    cleanup();
+    mockReducedMotion = true;
+    render(<HowItWorksShowcase />);
+    expect(screen.getByTestId("how-it-works-section").getAttribute("data-reduced-motion")).toBe(
+      "true",
+    );
   });
 });

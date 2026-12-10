@@ -1,6 +1,6 @@
 "use client";
 
-import { Download, Globe, Mail, MapPin, MessageCircle, Phone, QrCode } from "lucide-react";
+import { Download, Globe, Mail, MapPin, MessageCircle, Phone, QrCode, Wifi } from "lucide-react";
 import { toast } from "sonner";
 
 import { SocialPlatformIcon } from "@/components/shared/social-icon";
@@ -28,6 +28,7 @@ export function PhysicalCardBackFace({
 }) {
   const bodyFont = TEMPLATE_FONTS[tokens.bodyFont]?.family ?? TEMPLATE_FONTS.inter.family;
   const isTerminal = appearance.layoutVariant === "terminal-cli";
+  const foilOrAccent = appearance.materialConfig.foilColor ?? appearance.accentColor;
 
   const tel = telHref(card.contact.phone);
   const wa = whatsappHref(
@@ -59,7 +60,7 @@ export function PhysicalCardBackFace({
   return (
     <div
       className={`relative flex h-full w-full flex-col justify-between overflow-hidden select-none ${
-        compactPreview ? "rounded-[16px] p-3 sm:p-3.5" : "rounded-[18px] p-4 sm:p-5"
+        compactPreview ? "rounded-[16px] p-3 sm:p-3.5" : "rounded-[18px] px-6 py-4 sm:px-7 sm:py-5"
       }`}
       style={{
         background: appearance.backBackground,
@@ -67,31 +68,53 @@ export function PhysicalCardBackFace({
         color: appearance.textColor,
       }}
     >
+      {/* Subtle stationery micro-grain */}
       <div
         aria-hidden
         className="pointer-events-none absolute inset-0"
-        style={{ backgroundImage: appearance.textureOverlay }}
-      />
-      <div
-        aria-hidden
-        className={`pointer-events-none absolute border ${
-          compactPreview ? "inset-[5px] rounded-[11px]" : "inset-[7px] rounded-[13px]"
-        }`}
-        style={{ borderColor: appearance.innerBorderColor }}
+        style={{
+          backgroundImage: `${appearance.microTextureUrl}, ${appearance.textureOverlay}`,
+          backgroundRepeat: "repeat, no-repeat",
+          opacity: 0.45,
+        }}
       />
 
+      {/* Top printed header row */}
       <div
-        className={`relative z-10 grid h-full items-center ${
+        className={`relative z-10 flex items-center justify-between border-b ${
+          compactPreview ? "pb-1.5" : "pb-2"
+        }`}
+        style={{ borderColor: appearance.innerBorderColor }}
+      >
+        <div className="min-w-0">
+          <p
+            className={`truncate font-semibold uppercase tracking-[0.18em] ${
+              compactPreview ? "text-[8.5px]" : "text-[10px]"
+            }`}
+            style={{ color: foilOrAccent, textShadow: appearance.embossShadow }}
+          >
+            {card.business.companyName || card.profile.fullName}
+          </p>
+        </div>
+        <Wifi
+          className={`rotate-90 ${compactPreview ? "size-3" : "size-3.5"}`}
+          style={{ color: foilOrAccent, opacity: 0.78 }}
+        />
+      </div>
+
+      {/* Main split body: Left Archival QR Plate + Right Direct Contact Matrix */}
+      <div
+        className={`relative z-10 my-auto grid items-center ${
           compactPreview
-            ? "grid-cols-[72px_minmax(0,1fr)] gap-2.5"
-            : "grid-cols-[106px_minmax(0,1fr)] gap-3 sm:grid-cols-[126px_minmax(0,1fr)] sm:gap-4"
+            ? "grid-cols-[72px_minmax(0,1fr)] gap-2.5 py-1"
+            : "grid-cols-[106px_minmax(0,1fr)] gap-4 py-1.5 sm:grid-cols-[118px_minmax(0,1fr)] sm:gap-5"
         }`}
       >
-        {/* Left: Scannable QR Code Plate + Save vCard Action */}
-        <div className={`flex flex-col items-center justify-center ${compactPreview ? "gap-1" : "gap-2"}`}>
+        {/* Left: Framed QR Plate + Save vCard Action */}
+        <div className={`flex flex-col items-center justify-center ${compactPreview ? "gap-1" : "gap-1.5"}`}>
           <div
-            className={`flex items-center justify-center rounded-xl border p-1 shadow-sm ${
-              compactPreview ? "size-16 rounded-lg" : "size-24 p-1.5 sm:size-28"
+            className={`flex items-center justify-center rounded-xl border shadow-xs ${
+              compactPreview ? "size-16 rounded-lg p-1" : "size-24 p-1.5 sm:size-26"
             }`}
             style={{
               backgroundColor: appearance.qrPlateBg,
@@ -114,20 +137,29 @@ export function PhysicalCardBackFace({
             )}
           </div>
           {!compactPreview && (
-            <button
-              type="button"
-              onPointerDown={stopDrag}
-              onClick={handleSaveVCard}
-              aria-label="Download vCard contact"
-              className="inline-flex w-full items-center justify-center gap-1 rounded-md border px-2 py-1 text-[11px] font-semibold transition-opacity hover:opacity-85"
-              style={{
-                borderColor: appearance.innerBorderColor,
-                backgroundColor: `${appearance.accentColor}24`,
-                color: appearance.textColor,
-              }}
-            >
-              <Download className="size-3" /> Save vCard
-            </button>
+            <>
+              <span
+                aria-hidden
+                className="text-[8px] font-semibold uppercase tracking-[0.18em]"
+                style={{ color: appearance.mutedTextColor }}
+              >
+                Scan to Connect
+              </span>
+              <button
+                type="button"
+                onPointerDown={stopDrag}
+                onClick={handleSaveVCard}
+                aria-label="Download vCard contact"
+                className="inline-flex w-full items-center justify-center gap-1 rounded-md border px-2 py-1 text-[10.5px] font-semibold transition-opacity hover:opacity-85"
+                style={{
+                  borderColor: appearance.innerBorderColor,
+                  backgroundColor: `${foilOrAccent}1E`,
+                  color: appearance.textColor,
+                }}
+              >
+                <Download className="size-3" style={{ color: foilOrAccent }} /> Save vCard
+              </button>
+            </>
           )}
         </div>
 
@@ -137,15 +169,6 @@ export function PhysicalCardBackFace({
             compactPreview ? "gap-1 text-[10px]" : "gap-1.5 text-[11px] sm:text-xs"
           }`}
         >
-          <p
-            className={`truncate font-semibold uppercase tracking-[0.14em] ${
-              compactPreview ? "text-[9px]" : "text-[10px]"
-            }`}
-            style={{ color: appearance.accentColor }}
-          >
-            {card.business.companyName || card.profile.fullName}
-          </p>
-
           {tel && (
             <a
               href={interactive ? tel : undefined}
@@ -153,7 +176,7 @@ export function PhysicalCardBackFace({
               onClick={stopDrag}
               className="flex min-w-0 items-center gap-1.5 hover:underline"
             >
-              <Phone className="size-3 shrink-0" style={{ color: appearance.accentColor }} />
+              <Phone className="size-3 shrink-0" style={{ color: foilOrAccent }} />
               <span className="truncate">{card.contact.phone}</span>
             </a>
           )}
@@ -179,7 +202,7 @@ export function PhysicalCardBackFace({
               onClick={stopDrag}
               className="flex min-w-0 items-center gap-1.5 hover:underline"
             >
-              <Mail className="size-3 shrink-0" style={{ color: appearance.accentColor }} />
+              <Mail className="size-3 shrink-0" style={{ color: foilOrAccent }} />
               <span className="truncate">{card.contact.email}</span>
             </a>
           )}
@@ -193,20 +216,20 @@ export function PhysicalCardBackFace({
               onClick={stopDrag}
               className="flex min-w-0 items-center gap-1.5 hover:underline"
             >
-              <Globe className="size-3 shrink-0" style={{ color: appearance.accentColor }} />
+              <Globe className="size-3 shrink-0" style={{ color: foilOrAccent }} />
               <span className="truncate">{prettyUrl(card.contact.website)}</span>
             </a>
           )}
 
           {!compactPreview && card.contact.address && (
             <p className="flex min-w-0 items-start gap-1.5" style={{ color: appearance.mutedTextColor }}>
-              <MapPin className="mt-0.5 size-3 shrink-0" style={{ color: appearance.accentColor }} />
+              <MapPin className="mt-0.5 size-3 shrink-0" style={{ color: foilOrAccent }} />
               <span className="line-clamp-1">{card.contact.address}</span>
             </p>
           )}
 
           {safeSocials.length > 0 && (
-            <div className="mt-0.5 flex flex-wrap items-center gap-1">
+            <div className="mt-0.5 flex flex-wrap items-center gap-1.5">
               {safeSocials.slice(0, compactPreview ? 3 : 4).map((s, idx) => (
                 <a
                   key={`${s.platform}-${idx}`}
@@ -221,7 +244,7 @@ export function PhysicalCardBackFace({
                   }`}
                   style={{
                     borderColor: appearance.innerBorderColor,
-                    backgroundColor: `${appearance.accentColor}14`,
+                    backgroundColor: `${foilOrAccent}16`,
                   }}
                 >
                   <SocialPlatformIcon platform={s.platform} />

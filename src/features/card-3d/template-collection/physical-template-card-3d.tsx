@@ -23,6 +23,8 @@ import {
   type ViewportBand,
 } from "./types";
 
+const EDGE_LAYER_Z_OFFSETS = [-3.6, -2.4, -1.2, 0, 1.2, 2.4, 3.6] as const;
+
 export interface PhysicalTemplateCard3DProps {
   entry: PreparedTemplateEntry;
   slot: number;
@@ -40,9 +42,9 @@ export interface PhysicalTemplateCard3DProps {
 }
 
 /**
- * Interactive physical 3D card inside the exhibition parade with realistic bevels,
- * material textures, Chromium-safe `preserve-3d` 180-deg flip, lazy scannable QR,
- * pointer swipe/tilt handling, and visible 3D front-to-back recycling arc.
+ * Photorealistic physical 3D visiting card inside the exhibition parade with 7-layer
+ * laminated stock/foil edge geometry, chamfered bevels, material textures, Chromium-safe
+ * `preserve-3d` 180-deg flip, lazy scannable QR, pointer tilt/swipe, and 3D recycling arc.
  */
 export function PhysicalTemplateCard3D({
   entry,
@@ -70,14 +72,14 @@ export function PhysicalTemplateCard3D({
   const smoothX = useSpring(pointerX, { stiffness: 190, damping: 24 });
   const smoothY = useSpring(pointerY, { stiffness: 190, damping: 24 });
 
-  const tiltY = useTransform(smoothX, [0, 1], [-8, 8]);
-  const tiltX = useTransform(smoothY, [0, 1], [7, -7]);
+  const tiltY = useTransform(smoothX, [0, 1], [-11, 11]);
+  const tiltX = useTransform(smoothY, [0, 1], [8, -8]);
   const specularBg = useTransform(
     [smoothX, smoothY],
     ([lx, ly]: number[]) =>
       `radial-gradient(circle at ${Math.round(lx * 100)}% ${Math.round(ly * 100)}%, rgba(255,255,255,${
-        entry.appearance.specularIntensity + 0.16
-      }) 0%, rgba(255,255,255,0.05) 44%, transparent 74%)`,
+        Math.min(0.65, entry.appearance.specularIntensity + 0.14).toFixed(2)
+      }) 0%, rgba(255,255,255,0.04) 44%, transparent 74%)`,
   );
 
   const [hovered, setHovered] = useState(false);
@@ -123,19 +125,21 @@ export function PhysicalTemplateCard3D({
 
   const cardW = band === "desktop" ? 416 : band === "tablet" ? 344 : 284;
   const cardH = band === "desktop" ? 256 : band === "tablet" ? 214 : 176;
-  const baseTop = band === "desktop" ? 36 : band === "tablet" ? 28 : 20;
+  const baseTop = band === "desktop" ? 32 : band === "tablet" ? 24 : 18;
 
   const frontGeom = getSlotGeometry(0, band);
   const targetGeom = getSlotGeometry(slot, band);
   const backGeom = getSlotGeometry(Math.max(0, totalCount - 1), band);
   const normalZIndex = Math.max(4, 62 - slot);
 
+  const [outerEdgeColor, coreEdgeColor, innerEdgeColor] = entry.appearance.materialConfig.edgeLayerColors;
+
   const positionAnimate = isRecycledToBack
     ? {
         x: [frontGeom.x, frontGeom.x + 104, (frontGeom.x + backGeom.x) * 0.35, targetGeom.x],
         y: [frontGeom.y, frontGeom.y - 52, backGeom.y - 64, targetGeom.y],
         z: [frontGeom.z, frontGeom.z + 65, backGeom.z - 150, targetGeom.z],
-        rotateY: [frontGeom.rotateY, frontGeom.rotateY + 20, -30, targetGeom.rotateY],
+        rotateY: [frontGeom.rotateY, frontGeom.rotateY + 22, -32, targetGeom.rotateY],
         rotateX: [frontGeom.rotateX, -6, 6, targetGeom.rotateX],
         rotateZ: [0, 5, -5, 0],
         scale: [1, 1.04, Math.max(0.68, targetGeom.scale * 0.96), targetGeom.scale],
@@ -146,7 +150,7 @@ export function PhysicalTemplateCard3D({
           x: [backGeom.x, (frontGeom.x + backGeom.x) * 0.42, frontGeom.x + 90, frontGeom.x],
           y: [backGeom.y, backGeom.y - 62, frontGeom.y - 48, frontGeom.y],
           z: [backGeom.z, backGeom.z - 130, frontGeom.z + 65, frontGeom.z],
-          rotateY: [backGeom.rotateY, -28, frontGeom.rotateY + 16, frontGeom.rotateY],
+          rotateY: [backGeom.rotateY, -30, frontGeom.rotateY + 18, frontGeom.rotateY],
           rotateX: [backGeom.rotateX, 6, -5, frontGeom.rotateX],
           rotateZ: [0, -4, 4, 0],
           scale: [backGeom.scale, Math.max(0.72, backGeom.scale * 0.98), 1.03, 1],
@@ -159,8 +163,8 @@ export function PhysicalTemplateCard3D({
             (isActive ? dragOffset.y : 0) +
             (!isActive && hovered ? -8 : 0),
           z: targetGeom.z + (!isActive && hovered ? 18 : 0),
-          rotateY: targetGeom.rotateY + (isActive ? dragOffset.x * 0.12 : 0),
-          rotateX: targetGeom.rotateX + (isActive ? -dragOffset.y * 0.08 : 0),
+          rotateY: targetGeom.rotateY + (isActive ? dragOffset.x * 0.14 : 0),
+          rotateX: targetGeom.rotateX + (isActive ? -dragOffset.y * 0.09 : 0),
           rotateZ: isActive ? dragOffset.x * 0.035 : 0,
           scale: targetGeom.scale,
           zIndex: normalZIndex,
@@ -299,6 +303,8 @@ export function PhysicalTemplateCard3D({
       data-testid={`stacked-3d-card-${entry.tpl.id}`}
       data-active={isActive ? "true" : "false"}
       data-slot={slot}
+      data-material-type={entry.appearance.materialConfig.materialType}
+      data-edge-finish={entry.appearance.materialConfig.edgeFinish}
       aria-label={`${entry.tpl.name} (${entry.tpl.tier}) template card`}
       style={{
         position: "absolute",
@@ -349,28 +355,56 @@ export function PhysicalTemplateCard3D({
             transformStyle: "preserve-3d",
           }}
         >
-          {/* Physical card thickness edge rim */}
-          <div
-            aria-hidden
-            className="pointer-events-none absolute inset-0 rounded-[18px]"
-            style={{
-              transform: "translateZ(0px)",
-              border: `2px solid ${entry.appearance.edgeColor}`,
-              backgroundColor: entry.appearance.edgeColor,
-            }}
-          />
+          {/* 7-layer physical laminated perimeter rim on active/flying card; clean single 3-tone rim on rear parade cards to stay lightweight on GPU compositor */}
+          {isActive || isRecycledToBack || isRecycledToFront ? (
+            EDGE_LAYER_Z_OFFSETS.map((zPx, layerIdx) => {
+              const isCenterSeam = layerIdx >= 2 && layerIdx <= 4;
+              const isOuterBevel = layerIdx === 0 || layerIdx === EDGE_LAYER_Z_OFFSETS.length - 1;
+              const layerColor = isCenterSeam
+                ? coreEdgeColor
+                : isOuterBevel
+                  ? outerEdgeColor
+                  : innerEdgeColor;
+              return (
+                <div
+                  key={zPx}
+                  aria-hidden
+                  data-physical-edge-layer="true"
+                  className="pointer-events-none absolute inset-0 rounded-[18px]"
+                  style={{
+                    transform: `translateZ(${zPx}px)`,
+                    border: `3px solid ${layerColor}`,
+                    backgroundColor: "transparent",
+                    boxShadow:
+                      layerIdx === 0
+                        ? "0 20px 38px -14px rgba(16, 31, 60, 0.34), 0 8px 16px -6px rgba(16, 31, 60, 0.16)"
+                        : undefined,
+                  }}
+                />
+              );
+            })
+          ) : (
+            <div
+              aria-hidden
+              data-physical-edge-layer="true"
+              className="pointer-events-none absolute inset-0 rounded-[18px]"
+              style={{
+                transform: "translateZ(-1.5px)",
+                border: `3px solid ${coreEdgeColor}`,
+                boxShadow: `-2px 0 0 ${outerEdgeColor}, -4px 0 0 ${innerEdgeColor}`,
+                backgroundColor: "transparent",
+              }}
+            />
+          )}
 
           {/* Front Face */}
           <div
             className="absolute inset-0 overflow-hidden rounded-[18px]"
             style={{
-              transform: "translateZ(3px)",
+              transform: "translateZ(4.2px)",
               backfaceVisibility: "hidden",
               WebkitBackfaceVisibility: "hidden",
               background: entry.appearance.frontBackground,
-              boxShadow: isActive
-                ? "0 24px 44px -12px rgba(16, 31, 60, 0.28), 0 8px 18px -6px rgba(169, 121, 54, 0.16), 0 0 0 1px rgba(16, 31, 60, 0.08)"
-                : "0 16px 30px -12px rgba(16, 31, 60, 0.22), 0 0 0 1px rgba(16, 31, 60, 0.07)",
             }}
           >
             <PhysicalCardFrontFace
@@ -378,10 +412,12 @@ export function PhysicalTemplateCard3D({
               tokens={entry.tokens}
               appearance={entry.appearance}
               compactPreview={band === "mobile"}
+              surfaceMode="exhibition"
             />
             <CardMaterialRenderer
               appearance={entry.appearance}
               specularBg={specularBg}
+              specularActive={isActive && hovered}
               reducedMotion={prefersReducedMotion}
             />
             {slot > 0 && (
@@ -389,38 +425,39 @@ export function PhysicalTemplateCard3D({
                 aria-hidden
                 className="pointer-events-none absolute inset-0 rounded-[18px] transition-opacity duration-300"
                 style={{
-                  backgroundColor: `rgba(16, 31, 60, ${Math.min(0.16, slot * 0.011)})`,
+                  backgroundColor: `rgba(16, 31, 60, ${Math.min(0.14, slot * 0.01)})`,
                 }}
               />
             )}
           </div>
 
-          {/* Back Face */}
-          <div
-            className="absolute inset-0 overflow-hidden rounded-[18px]"
-            style={{
-              transform: "rotateY(180deg) translateZ(3px)",
-              backfaceVisibility: "hidden",
-              WebkitBackfaceVisibility: "hidden",
-              background: entry.appearance.backBackground,
-              boxShadow:
-                "0 24px 44px -12px rgba(16, 31, 60, 0.28), 0 0 0 1px rgba(16, 31, 60, 0.08)",
-            }}
-          >
-            <PhysicalCardBackFace
-              card={entry.card}
-              tokens={entry.tokens}
-              appearance={entry.appearance}
-              interactive={isActive}
-              qrDataUrl={qrDataUrl}
-              compactPreview={band === "mobile"}
-            />
-            <CardMaterialRenderer
-              appearance={entry.appearance}
-              specularBg={specularBg}
-              reducedMotion={prefersReducedMotion}
-            />
-          </div>
+          {/* Back Face (mounted only on active or flying card for clean 60fps compositor performance) */}
+          {(isActive || isRecycledToBack || isRecycledToFront) && (
+            <div
+              className="absolute inset-0 overflow-hidden rounded-[18px]"
+              style={{
+                transform: "rotateY(180deg) translateZ(4.2px)",
+                backfaceVisibility: "hidden",
+                WebkitBackfaceVisibility: "hidden",
+                background: entry.appearance.backBackground,
+              }}
+            >
+              <PhysicalCardBackFace
+                card={entry.card}
+                tokens={entry.tokens}
+                appearance={entry.appearance}
+                interactive={isActive}
+                qrDataUrl={qrDataUrl}
+                compactPreview={band === "mobile"}
+              />
+              <CardMaterialRenderer
+                appearance={entry.appearance}
+                specularBg={specularBg}
+                specularActive={isActive && hovered}
+                reducedMotion={prefersReducedMotion}
+              />
+            </div>
+          )}
         </motion.div>
       </motion.div>
     </motion.div>

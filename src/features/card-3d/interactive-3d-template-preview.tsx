@@ -153,8 +153,6 @@ export function Interactive3DTemplatePreview({
 
   const specularBg = useMotionTemplate`radial-gradient(circle at ${glareX}% ${glareY}%, rgba(255,255,255,${appearance.specularIntensity}) 0%, rgba(255,255,255,0.08) 28%, transparent 62%)`;
   const floorShadowX = useTransform(smoothY, (ry) => Math.sin((ry * Math.PI) / 180) * -14);
-  const floorShadowBlur = useTransform(smoothX, (rx) => 18 + Math.min(12, Math.abs(rx) * 0.25));
-  const floorShadowStyle = useMotionTemplate`drop-shadow(${floorShadowX}px 18px ${floorShadowBlur}px rgba(15, 23, 42, 0.34))`;
 
   const applyAngle = useCallback(
     (x: number, y: number) => {
@@ -367,20 +365,25 @@ export function Interactive3DTemplatePreview({
         </div>
       )}
 
-      {/* 3D Physical Card Volume */}
+      {/* Dynamic studio shadow sitting outside the preserve-3d volume (CSS filter on preserve-3d flattens 3D children!) */}
       <motion.div
+        aria-hidden
+        className="pointer-events-none absolute bottom-3 h-5 w-[72%] max-w-[230px] rounded-[100%] bg-slate-900/22 blur-md"
+        style={{ x: prefersReducedMotion ? 0 : floorShadowX }}
+      />
+
+      {/* 3D Physical Card Volume — keep free of CSS filter/opacity so preserve-3d + backfaceVisibility work cleanly */}
+      <motion.div
+        data-preserve-3d-volume="true"
         style={{
           transformStyle: "preserve-3d",
           rotateX: prefersReducedMotion ? 0 : rotateX,
           rotateY: prefersReducedMotion ? (isFlipped ? 180 : 0) : rotateY,
-          filter: prefersReducedMotion
-            ? "drop-shadow(0 12px 18px rgba(15, 23, 42, 0.25))"
-            : floorShadowStyle,
           willChange: isActivated ? "transform" : "auto",
         }}
         className="relative aspect-[1.75/1] w-[82%] max-w-[270px]"
       >
-        {/* Layered physical card core thickness & chamfer rim */}
+        {/* Hollow physical card perimeter edge stack */}
         {!prefersReducedMotion &&
           SLAB_THICKNESS_LAYERS.map((z, idx) => (
             <div
@@ -389,8 +392,8 @@ export function Interactive3DTemplatePreview({
               className="pointer-events-none absolute inset-0 rounded-[16px]"
               style={{
                 transform: `translateZ(${z}px)`,
-                backgroundColor: idx % 2 === 0 ? appearance.edgeColor : appearance.edgeHighlightColor,
-                opacity: idx === 2 ? 0.95 : 0.72,
+                border: `2.5px solid ${idx % 2 === 0 ? appearance.edgeColor : appearance.edgeHighlightColor}`,
+                backgroundColor: "transparent",
               }}
             />
           ))}
@@ -402,7 +405,7 @@ export function Interactive3DTemplatePreview({
             transform: "translateZ(3px)",
             backfaceVisibility: "hidden",
             WebkitBackfaceVisibility: "hidden",
-            boxShadow: `0 0 0 1px ${appearance.edgeHighlightColor}40`,
+            boxShadow: `0 16px 32px -12px rgba(15, 23, 42, 0.28), 0 0 0 1px ${appearance.edgeHighlightColor}40`,
           }}
         >
           <PhysicalCardFrontFace
@@ -427,7 +430,7 @@ export function Interactive3DTemplatePreview({
             transform: "rotateY(180deg) translateZ(3px)",
             backfaceVisibility: "hidden",
             WebkitBackfaceVisibility: "hidden",
-            boxShadow: `0 0 0 1px ${appearance.edgeHighlightColor}40`,
+            boxShadow: `0 16px 32px -12px rgba(15, 23, 42, 0.28), 0 0 0 1px ${appearance.edgeHighlightColor}40`,
           }}
         >
           <PhysicalCardBackFace

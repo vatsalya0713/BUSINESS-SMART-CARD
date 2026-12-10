@@ -27,6 +27,7 @@ import { Interactive3DTemplatePreview } from "@/features/card-3d/interactive-3d-
 import { InteractiveCardShowcase } from "@/features/card-3d/interactive-card-showcase";
 import { CardBuilderShowcase } from "@/features/marketing/card-builder-showcase";
 import { HeroProductPreview } from "@/features/marketing/hero-product-preview";
+import { HowItWorksShowcase } from "@/features/marketing/how-it-works-showcase";
 import { NfcShowcase } from "@/features/marketing/nfc-showcase";
 import { PricingSection } from "@/features/marketing/pricing-section";
 import { MARKETING_FAQS, MARKETING_TESTIMONIALS } from "@/mocks/marketing";
@@ -54,30 +55,6 @@ const VALUE_STRIP_ITEMS = [
   { icon: Inbox, title: "Lead Management", subtitle: "Capture & Track Enquiries" },
   { icon: Users, title: "Team Management", subtitle: "Centralized Org Access" },
   { icon: BarChart3, title: "Real Analytics", subtitle: "Views, Scans & Actions" },
-];
-
-const HOW_IT_WORKS = [
-  {
-    step: "01",
-    title: "Choose a Template",
-    body: "Pick from 16 professionally designed templates crafted for doctors, founders, advisors, studios, and corporate teams.",
-    accentBg: "from-[#101F3C] to-[#1D325C]",
-    accentLine: "#C69A43",
-  },
-  {
-    step: "02",
-    title: "Add Your Details",
-    body: "Add personal, business, and contact information, services, social links, and typography without writing any code.",
-    accentBg: "from-[#245B48] to-[#173D30]",
-    accentLine: "#E4C57A",
-  },
-  {
-    step: "03",
-    title: "Publish & Share",
-    body: "Get your permanent link (/v/your-name), downloadable QR code, and NFC-ready digital identity in minutes.",
-    accentBg: "from-[#151822] to-[#0B0E14]",
-    accentLine: "#C69A43",
-  },
 ];
 
 const FEATURE_CARDS = [
@@ -278,54 +255,8 @@ export default async function HomePage() {
         </div>
       </section>
 
-      {/* 3. How It Works — 3 Simple Steps */}
-      <section className="bg-background py-16 sm:py-24">
-        <div className="container-page">
-          <div className="mx-auto max-w-2xl text-center">
-            <p className="type-overline text-[#8C6821] dark:text-gold-light">How It Works</p>
-            <h2 className="type-h1 mt-2 text-foreground">
-              Create &amp; Share Your Smart Card in 3 Simple Steps
-            </h2>
-          </div>
-
-          <div className="relative mt-14 grid gap-6 md:grid-cols-3">
-            {/* Subtle connecting rule on desktop */}
-            <div
-              aria-hidden
-              className="pointer-events-none absolute top-11 right-[16%] left-[16%] hidden h-px bg-gradient-to-r from-transparent via-gold/55 to-transparent md:block"
-            />
-
-            {HOW_IT_WORKS.map((item, i) => (
-              <Reveal
-                key={item.step}
-                delay={i * 0.08}
-                className="relative flex flex-col rounded-2xl border border-border bg-card p-6 shadow-xs transition-all duration-200 hover:-translate-y-0.5 hover:border-gold/50 hover:shadow-md"
-              >
-                <div className="flex items-center justify-between gap-4">
-                  <span className="inline-flex size-10 items-center justify-center rounded-full border border-gold/40 bg-ivory font-editorial text-base font-semibold text-navy dark:bg-secondary dark:text-gold-light">
-                    {item.step}
-                  </span>
-
-                  {/* Mini 3D physical card motif */}
-                  <div
-                    aria-hidden
-                    className={`flex h-11 w-20 flex-col justify-between rounded-lg bg-gradient-to-br ${item.accentBg} p-2 shadow-md`}
-                    style={{ transform: "perspective(400px) rotateX(8deg) rotateY(-12deg)" }}
-                  >
-                    <span className="h-1 w-5 rounded-full opacity-80" style={{ backgroundColor: item.accentLine }} />
-                    <span className="h-1 w-9 rounded-full bg-white/35" />
-                  </div>
-                </div>
-
-                <h3 className="font-editorial mt-5 text-xl font-semibold text-foreground">
-                  {item.step} — {item.title}
-                </h3>
-                <p className="type-body-sm mt-2 text-muted-foreground">{item.body}</p>
-              </Reveal>
-            ))}
-          </div>
-        </div>
-      </section>
+      {/* 3. How It Works — Realistic Animated 3-Step Product Showcase */}
+      <HowItWorksShowcase />
 
       {/* 4. Template Collection — Luxury Ivory Studio & White Marble 3D Physical Card Exhibition */}
       <section className="relative border-y border-[#E9DDCC] bg-[#F8F2E9]">
