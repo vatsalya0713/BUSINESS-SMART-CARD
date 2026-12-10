@@ -169,8 +169,13 @@ describe("Interactive Public Digital Business Card Experience", () => {
     });
     const shareWa = screen
       .getAllByRole("link", { name: /whatsapp/i })
-      .find((el) => (el as HTMLAnchorElement).href.includes("Connect%20with%20Dr.%20Ananya%20Rao"));
+      .find((el) => (el as HTMLAnchorElement).href.includes("Here%20is%20Dr.%20Ananya%20Rao"));
     expect(shareWa).toBeTruthy();
+
+    const frontPngLink = screen.getByRole("link", { name: /front card png/i }) as HTMLAnchorElement;
+    const backPngLink = screen.getByRole("link", { name: /back card png/i }) as HTMLAnchorElement;
+    expect(frontPngLink.getAttribute("href")).toBe("/api/og/card/dr-ananya-rao");
+    expect(backPngLink.getAttribute("href")).toBe("/api/og/card/dr-ananya-rao/back");
 
     cleanup();
 

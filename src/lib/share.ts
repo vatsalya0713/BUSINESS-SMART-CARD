@@ -17,9 +17,9 @@ export function buildWhatsAppContactMessage(personName: string): string {
 export function buildWhatsAppShareMessage(ownerName: string, url: string): string {
   const cleanName = ownerName.trim();
   if (cleanName) {
-    return `Connect with ${cleanName}'s digital business card:\n\n${url}`;
+    return `Here is ${cleanName}'s Digital Business Card.\n\nView the card, see both sides, save contact and connect:\n\n${url}`;
   }
-  return `View this digital business card:\n\n${url}`;
+  return `View this Digital Business Card, see both sides, save contact and connect:\n\n${url}`;
 }
 
 /**

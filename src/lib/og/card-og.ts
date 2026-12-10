@@ -1,10 +1,13 @@
 import type { Metadata } from "next";
 
 import { publicCardUrl, resolveConfiguredSiteUrl, siteConfig } from "@/config/site";
+import { toSafeWebUrl } from "@/lib/safe-url";
 import type { CardPublicView } from "@/types";
 
 export const OG_IMAGE_WIDTH = 1200;
 export const OG_IMAGE_HEIGHT = 630;
+
+export type CardOgSide = "front" | "back";
 
 export interface OgTemplatePalette {
   cardBg: string;
@@ -288,8 +291,8 @@ export function truncateOgText(value: string | undefined, maxLen: number): strin
  * Computes a deterministic 8-hex version token solely from published card snapshot fields.
  * Draft edits do not affect this version until the card is republished.
  */
-export function computeCardOgVersion(card: CardPublicView): string {
-  const source = JSON.stringify([
+export function computeCardOgVersion(card: CardPublicView, side: CardOgSide = "front"): string {
+  const baseFields = [
     card.slug,
     card.publishedAt ?? "",
     card.templateId,
@@ -304,7 +307,27 @@ export function computeCardOgVersion(card: CardPublicView): string {
     card.theme.accentColor ?? "",
     card.theme.cardFinish ?? "",
     card.theme.cardMaterialPreset ?? "",
-  ]);
+  ];
+
+  const sourcePayload =
+    side === "back"
+      ? [
+          "back",
+          ...baseFields,
+          card.contact.phone ?? "",
+          card.contact.whatsapp ?? "",
+          card.contact.email ?? "",
+          card.contact.website ?? "",
+          card.contact.address ?? "",
+          card.contact.mapQuery ?? "",
+          card.socials
+            .filter((s) => Boolean(toSafeWebUrl(s.url)))
+            .map((s) => s.platform)
+            .slice(0, 4),
+        ]
+      : baseFields;
+
+  const source = JSON.stringify(sourcePayload);
 
   let hash = 0x811c9dc5;
   for (let i = 0; i < source.length; i += 1) {
@@ -320,10 +343,15 @@ function normalizeBaseOrigin(originOverride?: string): string {
   return withProtocol.replace(/\/+$/, "");
 }
 
-export function buildCardOgImageUrl(card: CardPublicView, originOverride?: string): string {
+export function buildCardOgImageUrl(
+  card: CardPublicView,
+  originOverride?: string,
+  side: CardOgSide = "front",
+): string {
   const base = normalizeBaseOrigin(originOverride);
-  const version = computeCardOgVersion(card);
-  return `${base}/api/og/card/${encodeURIComponent(card.slug)}?v=${version}`;
+  const version = computeCardOgVersion(card, side);
+  const pathSuffix = side === "back" ? "/back" : "";
+  return `${base}/api/og/card/${encodeURIComponent(card.slug)}${pathSuffix}?v=${version}`;
 }
 
 export function buildCardMetaDescription(card: CardPublicView): string {

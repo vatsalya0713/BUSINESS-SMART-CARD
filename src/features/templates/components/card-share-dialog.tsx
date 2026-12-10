@@ -1,6 +1,6 @@
 "use client";
 
-import { AlertTriangle, Check, Copy, ExternalLink, Info, QrCode, Share2 } from "lucide-react";
+import { AlertTriangle, Check, Copy, Download, ExternalLink, Info, QrCode, Share2 } from "lucide-react";
 import QRCode from "qrcode";
 import { useEffect, useState } from "react";
 import { toast } from "sonner";
@@ -146,6 +146,36 @@ export function CardShareDialog({
               </a>
             </Button>
           </div>
+
+          {!isNotPubliclyAccessible && (
+            <div className="space-y-2 border-t pt-3">
+              <p className="text-[11px] font-medium text-muted-foreground">
+                Card preview images (optional for manual WhatsApp attachment):
+              </p>
+              <div className="grid grid-cols-2 gap-2">
+                <Button variant="outline" size="xs" asChild>
+                  <a
+                    href={`/api/og/card/${encodeURIComponent(slug)}`}
+                    download={`${slug}-front.png`}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                  >
+                    <Download className="size-3" /> Front Card PNG
+                  </a>
+                </Button>
+                <Button variant="outline" size="xs" asChild>
+                  <a
+                    href={`/api/og/card/${encodeURIComponent(slug)}/back`}
+                    download={`${slug}-back.png`}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                  >
+                    <Download className="size-3" /> Back Card PNG
+                  </a>
+                </Button>
+              </div>
+            </div>
+          )}
         </div>
       </DialogContent>
     </Dialog>

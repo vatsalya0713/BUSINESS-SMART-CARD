@@ -3,6 +3,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 
 vi.mock("server-only", () => ({}));
 
+import { GET as getCardBackOgImage } from "@/app/api/og/card/[slug]/back/route";
 import { GET as getCardOgImage } from "@/app/api/og/card/[slug]/route";
 import { generateMetadata } from "@/app/v/[slug]/page";
 import {
@@ -17,6 +18,11 @@ import {
   resolveOgTemplatePalette,
 } from "@/lib/og/card-og";
 import { buildWhatsAppShareHref, buildWhatsAppShareMessage } from "@/lib/share";
+import {
+  buildWhatsAppCloudCardPayloads,
+  buildWhatsAppCloudTemplatePayload,
+  getWhatsAppCloudConfigStatus,
+} from "@/lib/whatsapp/cloud-api";
 import { getServerServices } from "@/services/server";
 import type { CardPublicView } from "@/types";
 
@@ -270,10 +276,151 @@ describe("Dynamic WhatsApp Open Graph metadata & 1200x630 card preview image", (
   it("formats WhatsApp share message and encoded wa.me href dynamically with owner name and URL", () => {
     const url = "https://business-smart-card.vercel.app/v/aditi-sharma";
     const message = buildWhatsAppShareMessage("Aditi Sharma", url);
-    expect(message).toBe(`Connect with Aditi Sharma's digital business card:\n\n${url}`);
+    expect(message).toBe(
+      `Here is Aditi Sharma's Digital Business Card.\n\nView the card, see both sides, save contact and connect:\n\n${url}`,
+    );
 
     const href = buildWhatsAppShareHref("Aditi Sharma", url);
     expect(href).toBe(`https://wa.me/?text=${encodeURIComponent(message)}`);
-    expect(buildWhatsAppShareMessage("", url)).toBe(`View this digital business card:\n\n${url}`);
+    expect(buildWhatsAppShareMessage("", url)).toBe(
+      `View this Digital Business Card, see both sides, save contact and connect:\n\n${url}`,
+    );
+  });
+
+  it("renders unique 1200x630 Back card PNGs via /back and ?side=back while enforcing 404/noindex rules", async () => {
+    vi.spyOn(globalThis, "fetch").mockRejectedValue(new Error("offline test"));
+
+    const [frontAditiRes, backAditiRes, queryBackAditiRes, backAnanyaRes] = await Promise.all([
+      getCardOgImage(new Request("https://business-smart-card.vercel.app/api/og/card/aditi-sharma"), {
+        params: Promise.resolve({ slug: "aditi-sharma" }),
+      }),
+      getCardBackOgImage(
+        new Request("https://business-smart-card.vercel.app/api/og/card/aditi-sharma/back"),
+        { params: Promise.resolve({ slug: "aditi-sharma" }) },
+      ),
+      getCardOgImage(
+        new Request("https://business-smart-card.vercel.app/api/og/card/aditi-sharma?side=back"),
+        { params: Promise.resolve({ slug: "aditi-sharma" }) },
+      ),
+      getCardBackOgImage(
+        new Request("https://business-smart-card.vercel.app/api/og/card/dr-ananya-rao/back"),
+        { params: Promise.resolve({ slug: "dr-ananya-rao" }) },
+      ),
+    ]);
+
+    expect(backAditiRes.status).toBe(200);
+    expect(queryBackAditiRes.status).toBe(200);
+    expect(backAnanyaRes.status).toBe(200);
+    expect(backAditiRes.headers.get("content-type")).toContain("image/png");
+
+    const frontBuf = Buffer.from(await frontAditiRes.arrayBuffer());
+    const backBuf = Buffer.from(await backAditiRes.arrayBuffer());
+    const queryBackBuf = Buffer.from(await queryBackAditiRes.arrayBuffer());
+    const backAnanyaBuf = Buffer.from(await backAnanyaRes.arrayBuffer());
+
+    expect(parsePngDimensions(new Uint8Array(backBuf))).toEqual({ isPng: true, width: 1200, height: 630 });
+    expect(parsePngDimensions(new Uint8Array(queryBackBuf))).toEqual({ isPng: true, width: 1200, height: 630 });
+    expect(Buffer.compare(frontBuf, backBuf)).not.toBe(0);
+    expect(Buffer.compare(backBuf, backAnanyaBuf)).not.toBe(0);
+
+    // Draft / unpublished / archived / invalid slugs return 404 + no-store on /back too
+    for (const badSlug of ["aditi-workshops", "aditi-speaker", "aditi-2025", "../secret"]) {
+      const badRes = await getCardBackOgImage(
+        new Request(`https://business-smart-card.vercel.app/api/og/card/${badSlug}/back`),
+        { params: Promise.resolve({ slug: badSlug }) },
+      );
+      expect(badRes.status).toBe(404);
+      expect(badRes.headers.get("cache-control")).toBe("no-store");
+    }
+
+    // Back OG version hash bumps when public contact fields change
+    const aditiCard = await getServerServices().cards.getPublishedBySlug("aditi-sharma");
+    expect(aditiCard).not.toBeNull();
+    const backV1 = computeCardOgVersion(aditiCard!, "back");
+    const backV2 = computeCardOgVersion(
+      {
+        ...aditiCard!,
+        contact: { ...aditiCard!.contact, phone: "+91 99999 88888" },
+      },
+      "back",
+    );
+    expect(backV2).not.toBe(backV1);
+    expect(buildCardOgImageUrl(aditiCard!, "https://business-smart-card.vercel.app", "back")).toBe(
+      `https://business-smart-card.vercel.app/api/og/card/aditi-sharma/back?v=${backV1}`,
+    );
+
+    // Unlisted card sets X-Robots-Tag: noindex, nofollow on /back
+    vi.spyOn(getServerServices().cards, "resolveSlug").mockResolvedValueOnce({
+      status: "active",
+      canonicalSlug: aditiCard!.slug,
+      card: { ...aditiCard!, visibility: "unlisted" },
+    });
+    const unlistedBack = await getCardBackOgImage(
+      new Request("https://business-smart-card.vercel.app/api/og/card/aditi-sharma/back"),
+      { params: Promise.resolve({ slug: "aditi-sharma" }) },
+    );
+    expect(unlistedBack.status).toBe(200);
+    expect(unlistedBack.headers.get("x-robots-tag")).toBe("noindex, nofollow");
+  });
+
+  it("checks official WhatsApp Cloud API env readiness and builds valid front/back/CTA/template payloads", async () => {
+    const unconfigured = getWhatsAppCloudConfigStatus({});
+    expect(unconfigured).toEqual({
+      configured: false,
+      apiVersion: "v21.0",
+      phoneNumberIdConfigured: false,
+      accessTokenConfigured: false,
+      missingVars: ["WHATSAPP_CLOUD_ACCESS_TOKEN", "WHATSAPP_CLOUD_PHONE_NUMBER_ID"],
+    });
+
+    const configured = getWhatsAppCloudConfigStatus({
+      WHATSAPP_CLOUD_ACCESS_TOKEN: "token-placeholder",
+      WHATSAPP_CLOUD_PHONE_NUMBER_ID: "1234567890",
+      WHATSAPP_CLOUD_API_VERSION: "v22.0",
+    });
+    expect(configured.configured).toBe(true);
+    expect(configured.apiVersion).toBe("v22.0");
+    expect(configured.missingVars).toEqual([]);
+
+    const card = await getServerServices().cards.getPublishedBySlug("aditi-sharma");
+    expect(card).not.toBeNull();
+
+    const payloads = buildWhatsAppCloudCardPayloads(
+      card!,
+      "+91 98765 43210",
+      "https://business-smart-card.vercel.app",
+    );
+
+    expect(payloads.frontImage.type).toBe("image");
+    expect(payloads.frontImage.to).toBe("919876543210");
+    expect(payloads.frontImage.image.link).toMatch(
+      /^https:\/\/business-smart-card\.vercel\.app\/api\/og\/card\/aditi-sharma\?v=[0-9a-f]{8}$/,
+    );
+
+    expect(payloads.backImage.type).toBe("image");
+    expect(payloads.backImage.image.link).toMatch(
+      /^https:\/\/business-smart-card\.vercel\.app\/api\/og\/card\/aditi-sharma\/back\?v=[0-9a-f]{8}$/,
+    );
+
+    expect(payloads.interactiveCardLink.type).toBe("interactive");
+    expect(payloads.interactiveCardLink.interactive.type).toBe("cta_url");
+    expect(payloads.interactiveCardLink.interactive.action.parameters).toEqual({
+      display_text: "Open Interactive Card",
+      url: "https://business-smart-card.vercel.app/v/aditi-sharma",
+    });
+
+    const templatePayload = buildWhatsAppCloudTemplatePayload(
+      card!,
+      "+91 98765 43210",
+      "smart_card_intro_v1",
+      "en",
+      "https://business-smart-card.vercel.app",
+    );
+    expect(templatePayload.type).toBe("template");
+    expect(templatePayload.template.name).toBe("smart_card_intro_v1");
+    expect(templatePayload.template.components[0].parameters[0].image.link).toBe(
+      payloads.frontImage.image.link,
+    );
+    expect(templatePayload.template.components[2].parameters[0].text).toBe("aditi-sharma");
   });
 });
