@@ -1,6 +1,6 @@
 "use client";
 
-import { ArrowLeft, ArrowRight, Building2, Check, Loader2, Monitor, Save, Smartphone, User as UserIcon } from "lucide-react";
+import { ArrowLeft, ArrowRight, Building2, Check, Loader2, Save, User as UserIcon } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useEffect, useMemo, useState } from "react";
 import { toast } from "sonner";
@@ -19,8 +19,8 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { Textarea } from "@/components/ui/textarea";
 import { ALL_SECTION_TYPES, buildSections, weekdayHours } from "@/config/card-defaults";
 import { categoryLabel } from "@/config/template-categories";
-import { BusinessCardRenderer } from "@/features/templates/components/card-renderer";
 import { Interactive3DTemplatePreview } from "@/features/card-3d/interactive-3d-template-preview";
+import { WizardCardPreviewStage, type PreviewDeviceMode } from "@/features/cards/wizard-card-preview-stage";
 import { slugify } from "@/lib/format";
 import { isValidEmail, normalisePhone, toSafeWebUrl } from "@/lib/safe-url";
 import { isSupabaseProviderEnabled } from "@/lib/supabase/env";
@@ -147,7 +147,7 @@ export function CardWizard({
     "enquiry",
     "social",
   ]);
-  const [previewDevice, setPreviewDevice] = useState<"mobile" | "desktop">("mobile");
+  const [previewDevice, setPreviewDevice] = useState<PreviewDeviceMode>("mobile");
   const [stepError, setStepError] = useState<string | null>(null);
   const [submitError, setSubmitError] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
@@ -716,41 +716,12 @@ export function CardWizard({
           )}
 
           {step === 8 && (
-            <div className="space-y-4">
-              <div className="flex items-center justify-between">
-                <h2 className="type-h3">9. Preview your card</h2>
-                <div className="inline-flex rounded-lg border bg-subtle p-1">
-                  <button
-                    type="button"
-                    onClick={() => setPreviewDevice("mobile")}
-                    className={`inline-flex items-center gap-1 rounded-md px-2.5 py-1 text-xs font-medium ${
-                      previewDevice === "mobile" ? "bg-card shadow-xs" : "text-muted-foreground"
-                    }`}
-                  >
-                    <Smartphone className="size-3.5" /> Mobile
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => setPreviewDevice("desktop")}
-                    className={`inline-flex items-center gap-1 rounded-md px-2.5 py-1 text-xs font-medium ${
-                      previewDevice === "desktop" ? "bg-card shadow-xs" : "text-muted-foreground"
-                    }`}
-                  >
-                    <Monitor className="size-3.5" /> Desktop
-                  </button>
-                </div>
-              </div>
-              <div className="max-h-[520px] overflow-y-auto rounded-xl border bg-subtle p-4">
-                <div className={`mx-auto overflow-hidden rounded-2xl border shadow-md ${previewDevice === "mobile" ? "max-w-[380px]" : "max-w-2xl"}`}>
-                  <BusinessCardRenderer
-                    card={draftCard}
-                    template={templates.find((t) => t.id === templateId)}
-                    interactive={false}
-                    compact={previewDevice === "mobile"}
-                  />
-                </div>
-              </div>
-            </div>
+            <WizardCardPreviewStage
+              card={draftCard}
+              template={templates.find((t) => t.id === templateId)}
+              device={previewDevice}
+              onDeviceChange={setPreviewDevice}
+            />
           )}
 
           {step === 9 && (

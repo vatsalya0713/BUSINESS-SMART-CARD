@@ -79,6 +79,7 @@ export function CardAvatar({
   size?: number;
   className?: string;
 }) {
+  const hasPhoto = Boolean(card.profile.photoUrl);
   return (
     <div
       className={`relative shrink-0 overflow-hidden font-semibold ${className}`}
@@ -86,16 +87,27 @@ export function CardAvatar({
         width: size,
         height: size,
         borderRadius: tokens.radius === "none" ? "0px" : "9999px",
-        border: `3px solid ${tokens.surfaceColor}`,
-        backgroundColor: `color-mix(in oklab, ${tokens.primaryColor} 15%, ${tokens.surfaceColor})`,
-        color: tokens.primaryColor,
-        boxShadow: "0 4px 14px rgb(0 0 0 / 0.12)",
+        border: `2.5px solid ${tokens.surfaceColor}`,
+        background: hasPhoto
+          ? tokens.surfaceColor
+          : `linear-gradient(145deg, ${tokens.primaryColor} 0%, color-mix(in oklab, ${tokens.accentColor} 58%, #0F172A) 100%)`,
+        color: "#FFFFFF",
+        boxShadow:
+          "0 12px 26px -10px rgb(15 23 42 / 0.35), 0 0 0 1px color-mix(in oklab, #ffffff 35%, transparent) inset",
       }}
     >
-      {card.profile.photoUrl ? (
+      {hasPhoto && card.profile.photoUrl ? (
         <Image src={card.profile.photoUrl} alt={card.profile.fullName} fill sizes={`${size}px`} className="object-cover" />
       ) : (
-        <span className="flex size-full items-center justify-center text-lg">{initials(card.profile.fullName)}</span>
+        <span
+          className="flex size-full items-center justify-center text-xl font-semibold tracking-wider"
+          style={{
+            fontFamily: headingStyleFromTokens(tokens).fontFamily,
+            textShadow: "0 1px 2px rgba(0,0,0,0.3)",
+          }}
+        >
+          {initials(card.profile.fullName)}
+        </span>
       )}
     </div>
   );
@@ -160,10 +172,16 @@ export function CardActionStrip({
           <a
             href={interactive ? tel : undefined}
             onClick={!interactive ? (e) => e.preventDefault() : undefined}
-            style={actionButtonStyle(tokens, true)}
-            className="flex min-h-11 items-center justify-center gap-1.5 px-3 text-xs font-semibold transition-transform active:scale-[0.98]"
+            style={{
+              ...actionButtonStyle(tokens, true),
+              boxShadow: "0 8px 18px -10px rgb(15 23 42 / 0.45), inset 0 1px 0 rgba(255,255,255,0.18)",
+            }}
+            className="flex min-h-11 items-center justify-center gap-2 px-3 text-xs font-semibold transition-transform hover:-translate-y-0.5 active:scale-[0.98]"
           >
-            <Phone className="size-3.5" /> Call
+            <span className="flex size-5 items-center justify-center rounded-full bg-white/15">
+              <Phone className="size-3" />
+            </span>
+            Call
           </a>
         )}
         {wa && (
@@ -172,20 +190,38 @@ export function CardActionStrip({
             target={interactive ? "_blank" : undefined}
             rel="noopener noreferrer"
             onClick={!interactive ? (e) => e.preventDefault() : undefined}
-            style={actionButtonStyle(tokens, false)}
-            className="flex min-h-11 items-center justify-center gap-1.5 px-3 text-xs font-semibold transition-transform active:scale-[0.98]"
+            style={{
+              ...actionButtonStyle(tokens, false),
+              boxShadow: "0 4px 12px -8px rgb(15 23 42 / 0.18)",
+            }}
+            className="flex min-h-11 items-center justify-center gap-2 px-3 text-xs font-semibold transition-transform hover:-translate-y-0.5 active:scale-[0.98]"
           >
-            <MessageCircle className="size-3.5" style={{ color: "#16A34A" }} /> WhatsApp
+            <span className="flex size-5 items-center justify-center rounded-full bg-emerald-500/12 text-emerald-600">
+              <MessageCircle className="size-3" />
+            </span>
+            WhatsApp
           </a>
         )}
         {mail && (
           <a
             href={interactive ? mail : undefined}
             onClick={!interactive ? (e) => e.preventDefault() : undefined}
-            style={actionButtonStyle(tokens, false)}
-            className="flex min-h-11 items-center justify-center gap-1.5 px-3 text-xs font-semibold transition-transform active:scale-[0.98]"
+            style={{
+              ...actionButtonStyle(tokens, false),
+              boxShadow: "0 4px 12px -8px rgb(15 23 42 / 0.18)",
+            }}
+            className="flex min-h-11 items-center justify-center gap-2 px-3 text-xs font-semibold transition-transform hover:-translate-y-0.5 active:scale-[0.98]"
           >
-            <Mail className="size-3.5" /> Email
+            <span
+              className="flex size-5 items-center justify-center rounded-full"
+              style={{
+                backgroundColor: `color-mix(in oklab, ${tokens.primaryColor} 12%, transparent)`,
+                color: tokens.primaryColor,
+              }}
+            >
+              <Mail className="size-3" />
+            </span>
+            Email
           </a>
         )}
         {web && (
@@ -194,10 +230,22 @@ export function CardActionStrip({
             target={interactive ? "_blank" : undefined}
             rel="noopener noreferrer"
             onClick={!interactive ? (e) => e.preventDefault() : undefined}
-            style={actionButtonStyle(tokens, false)}
-            className="flex min-h-11 items-center justify-center gap-1.5 px-3 text-xs font-semibold transition-transform active:scale-[0.98]"
+            style={{
+              ...actionButtonStyle(tokens, false),
+              boxShadow: "0 4px 12px -8px rgb(15 23 42 / 0.18)",
+            }}
+            className="flex min-h-11 items-center justify-center gap-2 px-3 text-xs font-semibold transition-transform hover:-translate-y-0.5 active:scale-[0.98]"
           >
-            <Globe className="size-3.5" /> Website
+            <span
+              className="flex size-5 items-center justify-center rounded-full"
+              style={{
+                backgroundColor: `color-mix(in oklab, ${tokens.accentColor} 14%, transparent)`,
+                color: tokens.accentColor,
+              }}
+            >
+              <Globe className="size-3" />
+            </span>
+            Website
           </a>
         )}
       </div>
@@ -206,8 +254,11 @@ export function CardActionStrip({
         <button
           type="button"
           onClick={handleSave}
-          style={actionButtonStyle(tokens, true)}
-          className="flex min-h-11 flex-1 items-center justify-center gap-2 px-4 text-xs font-semibold transition-transform active:scale-[0.99]"
+          style={{
+            ...actionButtonStyle(tokens, true),
+            boxShadow: "0 10px 22px -12px rgb(15 23 42 / 0.48), inset 0 1px 0 rgba(255,255,255,0.2)",
+          }}
+          className="flex min-h-11 flex-1 items-center justify-center gap-2 px-4 text-xs font-semibold transition-transform hover:-translate-y-0.5 active:scale-[0.99]"
         >
           <Download className="size-3.5" /> Save Contact
         </button>
@@ -216,7 +267,7 @@ export function CardActionStrip({
           onClick={handleCopy}
           style={actionButtonStyle(tokens, false)}
           aria-label="Copy profile URL"
-          className="flex min-h-11 items-center justify-center gap-1.5 px-3 text-xs font-medium"
+          className="flex min-h-11 items-center justify-center gap-1.5 px-3 text-xs font-medium shadow-2xs transition hover:opacity-85"
         >
           {copied ? <Check className="size-3.5" /> : <Copy className="size-3.5" />}
           <span className="hidden sm:inline">{copied ? "Copied" : "Copy"}</span>
@@ -226,7 +277,7 @@ export function CardActionStrip({
           onClick={handleShare}
           style={actionButtonStyle(tokens, false)}
           aria-label="Share card"
-          className="flex min-h-11 items-center justify-center gap-1.5 px-3 text-xs font-medium"
+          className="flex min-h-11 items-center justify-center gap-1.5 px-3 text-xs font-medium shadow-2xs transition hover:opacity-85"
         >
           <Share2 className="size-3.5" />
           <span className="hidden sm:inline">Share</span>
@@ -535,9 +586,22 @@ export function CardSectionBlock({
 
   const wrap = (content: React.ReactNode) => (
     <section id={section.type === "enquiry" ? "enquiry" : undefined} style={surface} aria-label={heading}>
-      <h2 style={headingStyle} className="mb-3 text-sm font-semibold tracking-tight uppercase opacity-80">
-        {heading}
-      </h2>
+      <div
+        className="mb-3 flex items-center gap-2 border-b pb-2"
+        style={{ borderColor: `color-mix(in oklab, ${tokens.borderColor} 75%, transparent)` }}
+      >
+        <span
+          aria-hidden
+          className="h-3.5 w-[3px] shrink-0 rounded-full"
+          style={{ backgroundColor: tokens.accentColor }}
+        />
+        <h2
+          style={headingStyle}
+          className="text-[11px] font-semibold tracking-[0.16em] uppercase opacity-85"
+        >
+          {heading}
+        </h2>
+      </div>
       {content}
     </section>
   );
