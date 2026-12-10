@@ -1,4 +1,5 @@
 import { siteConfig } from "@/config/site";
+import { generate3DInteractiveCardPdf } from "@/lib/pdf/generate-card-3d-pdf";
 import {
   type CardPdfFormat,
   type CardPdfSide,
@@ -6,6 +7,12 @@ import {
 } from "@/lib/pdf/generate-card-pdf";
 import { isSupabaseProviderEnabled } from "@/lib/supabase/env";
 import { getServerServices } from "@/services/server";
+
+type CardPdfMode = "standard" | "3d";
+
+function parseMode(raw: string | null): CardPdfMode {
+  return raw === "3d" ? "3d" : "standard";
+}
 
 const CARD_ID_REGEX = /^[a-z0-9_-]{3,80}$/i;
 
@@ -64,17 +71,24 @@ export async function GET(
 
   try {
     const reqUrl = new URL(request.url);
+    const mode = parseMode(reqUrl.searchParams.get("mode"));
     const side = parseSide(reqUrl.searchParams.get("side"));
     const format = parseFormat(reqUrl.searchParams.get("format"));
     const forceDownload = reqUrl.searchParams.get("download") !== "0";
     const origin = resolveRequestOrigin(request);
 
-    const generated = await generateInteractiveCardPdf(card, {
-      origin,
-      side,
-      format,
-      useCache: false,
-    });
+    const generated =
+      mode === "3d"
+        ? await generate3DInteractiveCardPdf(card, {
+            origin,
+            useCache: false,
+          })
+        : await generateInteractiveCardPdf(card, {
+            origin,
+            side,
+            format,
+            useCache: false,
+          });
 
     return new Response(Buffer.from(generated.bytes), {
       status: 200,

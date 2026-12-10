@@ -184,12 +184,24 @@ describe("Interactive Public Digital Business Card Experience", () => {
 
     cleanup();
 
-    // Open Download PDF preview modal and verify Front/Back page switching + format toggle + download trigger
+    // Open Download 3D PDF preview modal, test 3D PDF download, then switch to Standard 2-Page PDF tab
     const fetchSpy = vi
       .spyOn(globalThis, "fetch")
       .mockResolvedValue(new Response(new Uint8Array([0x25, 0x50, 0x44, 0x46]), { status: 200 }));
     render(<PublicCardContactActions card={SAMPLE_PUBLIC_CARD} />);
-    fireEvent.click(screen.getByRole("button", { name: /download pdf/i }));
+    fireEvent.click(screen.getByRole("button", { name: /download 3d pdf/i }));
+    await screen.findByTestId("pdf-3d-preview-stage");
+    expect(screen.getByText(/best viewed in adobe acrobat reader/i)).toBeTruthy();
+
+    fireEvent.click(screen.getByRole("button", { name: /download 3d interactive pdf/i }));
+    await waitFor(() => {
+      expect(fetchSpy).toHaveBeenCalledWith(
+        "/api/cards/dr-ananya-rao/pdf?mode=3d&download=1",
+        { method: "GET" },
+      );
+    });
+
+    fireEvent.click(screen.getByRole("tab", { name: /standard 2-page pdf/i }));
     const sheet = await screen.findByTestId("pdf-preview-sheet");
     expect(sheet.getAttribute("data-page")).toBe("1");
 

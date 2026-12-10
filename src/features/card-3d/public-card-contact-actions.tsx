@@ -185,7 +185,7 @@ export function PublicCardContactActions({
               className="h-10 justify-center border-[#DECAA8] bg-white text-[#101F3C] hover:border-[#C69A43] hover:bg-[#FFF9F1] dark:border-border dark:bg-background dark:text-foreground"
             >
               <FileText className="size-4 text-[#8A661F]" />
-              <span className="truncate">Download PDF</span>
+              <span className="truncate">Download 3D PDF</span>
             </Button>
           </div>
 

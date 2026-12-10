@@ -1,12 +1,22 @@
 import { siteConfig } from "@/config/site";
 import { isValidOgSlug } from "@/lib/og/card-og";
 import {
+  computeCard3DPdfVersion,
+  generate3DInteractiveCardPdf,
+} from "@/lib/pdf/generate-card-3d-pdf";
+import {
   type CardPdfFormat,
   type CardPdfSide,
   computeCardPdfVersion,
   generateInteractiveCardPdf,
 } from "@/lib/pdf/generate-card-pdf";
 import { getServerServices } from "@/services/server";
+
+type CardPdfMode = "standard" | "3d";
+
+function parseMode(raw: string | null): CardPdfMode {
+  return raw === "3d" ? "3d" : "standard";
+}
 
 function resolvePublicRequestOrigin(request: Request): string {
   try {
@@ -53,19 +63,24 @@ export async function GET(
 
     const card = resolution.card;
     const reqUrl = new URL(request.url);
+    const mode = parseMode(reqUrl.searchParams.get("mode"));
     const side = parseSide(reqUrl.searchParams.get("side"));
     const format = parseFormat(reqUrl.searchParams.get("format"));
     const forceDownload = reqUrl.searchParams.get("download") === "1";
     const requestedVersion = reqUrl.searchParams.get("v");
     const origin = resolvePublicRequestOrigin(request);
 
-    const generated = await generateInteractiveCardPdf(card, {
-      origin,
-      side,
-      format,
-    });
+    const generated =
+      mode === "3d"
+        ? await generate3DInteractiveCardPdf(card, { origin })
+        : await generateInteractiveCardPdf(card, {
+            origin,
+            side,
+            format,
+          });
 
-    const expectedVersion = computeCardPdfVersion(card, side, format);
+    const expectedVersion =
+      mode === "3d" ? computeCard3DPdfVersion(card) : computeCardPdfVersion(card, side, format);
     const headers: Record<string, string> = {
       "Content-Type": "application/pdf",
       "Content-Disposition": `${forceDownload ? "attachment" : "inline"}; filename="${generated.filename}"`,

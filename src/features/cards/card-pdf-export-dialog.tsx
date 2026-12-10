@@ -1,6 +1,7 @@
 "use client";
 
 import {
+  Box,
   Check,
   ChevronLeft,
   ChevronRight,
@@ -8,6 +9,7 @@ import {
   Download,
   ExternalLink,
   FileText,
+  Info,
   Loader2,
   Lock,
   Mail,
@@ -32,6 +34,7 @@ import {
 import { PhysicalCardBackFace } from "@/features/card-3d/card-back-face";
 import { PhysicalCardFrontFace } from "@/features/card-3d/card-front-face";
 import { resolvePhysicalCardAppearance } from "@/features/card-3d/materials";
+import { PhysicalBusinessCard3D } from "@/features/card-3d/physical-business-card-3d";
 import { DEFAULT_TEMPLATE_TOKENS, resolveTokens } from "@/features/templates/tokens";
 import { usePublicCardUrl } from "@/hooks/use-public-card-url";
 import { getBrowserOrigin } from "@/hooks/use-public-card-url";
@@ -41,6 +44,7 @@ import { buildWhatsAppShareHref } from "@/lib/share";
 import { services } from "@/services";
 import type { BusinessCard, CardPublicView, TemplateDefinition } from "@/types";
 
+type PdfEditionMode = "3d" | "standard";
 type PdfSideOption = "complete" | "front" | "back";
 type PdfFormatOption = "digital" | "print";
 type ZoomLevel = 85 | 100 | 125;
@@ -94,6 +98,7 @@ export function CardPdfExportDialog({
   template?: TemplateDefinition | null;
   isPublishedPublic?: boolean;
 }) {
+  const [pdfMode, setPdfMode] = useState<PdfEditionMode>("3d");
   const [pageNumber, setPageNumber] = useState<1 | 2>(1);
   const [zoom, setZoom] = useState<ZoomLevel>(100);
   const [format, setFormat] = useState<PdfFormatOption>("digital");
@@ -154,43 +159,68 @@ export function CardPdfExportDialog({
     [matchedTemplate.id, tokens, card.theme],
   );
 
-  function buildPdfEndpoint(side: PdfSideOption, download: boolean): string {
-    const qs = new URLSearchParams({
-      side,
-      format,
-      download: download ? "1" : "0",
-    });
+  function buildPdfEndpoint(
+    side: PdfSideOption,
+    download: boolean,
+    modeOverride: PdfEditionMode = pdfMode,
+  ): string {
+    const qs =
+      modeOverride === "3d"
+        ? new URLSearchParams({
+            mode: "3d",
+            download: download ? "1" : "0",
+          })
+        : new URLSearchParams({
+            side,
+            format,
+            download: download ? "1" : "0",
+          });
     if (publicShareable) {
       return `/api/cards/${encodeURIComponent(card.slug)}/pdf?${qs.toString()}`;
     }
     return `/api/dashboard/cards/${encodeURIComponent(card.id)}/pdf?${qs.toString()}`;
   }
 
-  function buildAbsolutePublicPdfUrl(side: PdfSideOption = "complete"): string {
+  function buildAbsolutePublicPdfUrl(
+    side: PdfSideOption = "complete",
+    modeOverride: PdfEditionMode = pdfMode,
+  ): string {
     const origin = getBrowserOrigin() ?? "";
-    const qs = new URLSearchParams({ side, format });
+    const qs =
+      modeOverride === "3d"
+        ? new URLSearchParams({ mode: "3d" })
+        : new URLSearchParams({ side, format });
     return `${origin}/api/cards/${encodeURIComponent(card.slug)}/pdf?${qs.toString()}`;
   }
 
-  function buildExpectedFilename(side: PdfSideOption): string {
+  function buildExpectedFilename(
+    side: PdfSideOption,
+    modeOverride: PdfEditionMode = pdfMode,
+  ): string {
     const base = sanitizePdfText(card.profile.fullName || card.name || card.slug, 60)
       .replace(/[^a-zA-Z0-9]+/g, "-")
       .replace(/^-+|-+$/g, "");
+    if (modeOverride === "3d") {
+      return `${base || "Digital"}-3D-Business-Card.pdf`;
+    }
     const sidePart = side === "front" ? "-Front" : side === "back" ? "-Back" : "";
     const formatPart = format === "print" ? "-Print" : "";
     return `${base || "Digital"}-Business-Card${sidePart}${formatPart}.pdf`;
   }
 
-  async function downloadPdf(side: PdfSideOption) {
+  async function downloadPdf(
+    side: PdfSideOption,
+    modeOverride: PdfEditionMode = pdfMode,
+  ) {
     if (activeOperation) return;
-    setActiveOperation(`download-${side}`);
+    setActiveOperation(`download-${modeOverride}-${side}`);
     try {
-      const res = await fetch(buildPdfEndpoint(side, true), { method: "GET" });
+      const res = await fetch(buildPdfEndpoint(side, true, modeOverride), { method: "GET" });
       if (!res.ok) {
         throw new Error(`PDF generation failed (${res.status})`);
       }
       const blob = await res.blob();
-      const filename = buildExpectedFilename(side);
+      const filename = buildExpectedFilename(side, modeOverride);
       const objectUrl = URL.createObjectURL(blob);
       const a = document.createElement("a");
       a.href = objectUrl;
@@ -211,22 +241,22 @@ export function CardPdfExportDialog({
     if (activeOperation) return;
     setActiveOperation("share");
     try {
-      const res = await fetch(buildPdfEndpoint("complete", true), { method: "GET" });
+      const res = await fetch(buildPdfEndpoint("complete", true, pdfMode), { method: "GET" });
       if (!res.ok) {
         throw new Error(`PDF generation failed (${res.status})`);
       }
       const blob = await res.blob();
-      const filename = buildExpectedFilename("complete");
+      const filename = buildExpectedFilename("complete", pdfMode);
       const file = new File([blob], filename, { type: "application/pdf" });
 
       const nav = typeof navigator !== "undefined" ? navigator : undefined;
       if (nav?.share && nav.canShare?.({ files: [file] })) {
         await nav.share({
           files: [file],
-          title: `${card.profile.fullName || card.name} — Interactive Business Card PDF`,
+          title: `${card.profile.fullName || card.name} — ${pdfMode === "3d" ? "3D Interactive " : ""}Business Card PDF`,
           text: publicShareable
-            ? `Here is ${card.profile.fullName}'s interactive Business Card PDF & live 3D link: ${publicUrl}`
-            : `Interactive Business Card PDF for ${card.profile.fullName}`,
+            ? `Here is ${card.profile.fullName}'s ${pdfMode === "3d" ? "3D interactive " : ""}Business Card PDF & live 3D link: ${publicUrl}`
+            : `Business Card PDF for ${card.profile.fullName}`,
         });
         toast.success("PDF shared successfully");
         return;
@@ -285,15 +315,51 @@ export function CardPdfExportDialog({
       <DialogContent className="max-h-[92vh] overflow-y-auto p-5 sm:max-w-3xl sm:p-6">
         <DialogHeader>
           <DialogTitle className="flex items-center gap-2">
-            <FileText className="size-4 text-[#C69A43]" />
-            Download Interactive PDF · {ownerName}
+            <Box className="size-4 text-[#C69A43]" />
+            Download 3D Interactive PDF · {ownerName}
           </DialogTitle>
           <DialogDescription>
-            Two-page interactive vector PDF preserving your selected{" "}
-            <span className="font-medium text-foreground">{matchedTemplate.name}</span> template with
-            clickable phone, WhatsApp, email, website, social &amp; Save Contact (.vcf) links.
+            Export your <span className="font-medium text-foreground">{matchedTemplate.name}</span> card as an
+            Acrobat-compatible ECMA-363 3D PDF or universal 2-page standard PDF with clickable Call, WhatsApp,
+            Email, Website &amp; Save Contact (.vcf) links.
           </DialogDescription>
         </DialogHeader>
+
+        {/* Edition Mode Switcher: 3D Interactive PDF vs Standard 2-Page PDF */}
+        <div
+          role="tablist"
+          aria-label="PDF export edition"
+          className="grid grid-cols-2 gap-1.5 rounded-xl border border-[#DECAA8] bg-[#FAF6EE] p-1 dark:border-border dark:bg-secondary/50"
+        >
+          <button
+            type="button"
+            role="tab"
+            aria-selected={pdfMode === "3d"}
+            onClick={() => setPdfMode("3d")}
+            className={`flex items-center justify-center gap-1.5 rounded-lg px-3 py-2 text-xs font-semibold transition sm:text-sm ${
+              pdfMode === "3d"
+                ? "bg-[#101F3C] text-white shadow-xs dark:bg-[#C69A43] dark:text-[#101F3C]"
+                : "text-muted-foreground hover:text-foreground"
+            }`}
+          >
+            <Box className="size-3.5 text-[#E5C158] dark:text-current" />
+            3D Interactive PDF
+          </button>
+          <button
+            type="button"
+            role="tab"
+            aria-selected={pdfMode === "standard"}
+            onClick={() => setPdfMode("standard")}
+            className={`flex items-center justify-center gap-1.5 rounded-lg px-3 py-2 text-xs font-semibold transition sm:text-sm ${
+              pdfMode === "standard"
+                ? "bg-[#101F3C] text-white shadow-xs dark:bg-[#C69A43] dark:text-[#101F3C]"
+                : "text-muted-foreground hover:text-foreground"
+            }`}
+          >
+            <FileText className="size-3.5" />
+            Standard 2-Page PDF
+          </button>
+        </div>
 
         {!publicShareable && (
           <div
@@ -308,7 +374,65 @@ export function CardPdfExportDialog({
           </div>
         )}
 
-        {/* Preview Toolbar: Page Switcher + Zoom + Format */}
+        {pdfMode === "3d" ? (
+          <>
+            {/* Compatibility Note Required for Embedded 3D PDFs */}
+            <div className="flex items-start gap-2 rounded-xl border border-[#DECAA8] bg-[#FAF6EE]/80 px-3.5 py-2.5 text-xs text-[#101F3C] dark:border-border dark:bg-secondary/40 dark:text-foreground">
+              <Info className="mt-0.5 size-4 shrink-0 text-[#C69A43]" />
+              <span>
+                <strong>Best viewed in Adobe Acrobat Reader.</strong> Interactive 3D support depends on your PDF
+                viewer. Embedded ECMA-363 U3D model includes Front, Back, Edge &amp; Perspective views plus clickable
+                contact buttons and fallback artwork.
+              </span>
+            </div>
+
+            {/* Interactive 3D Card Stage Preview */}
+            <div
+              data-testid="pdf-3d-preview-stage"
+              className="rounded-2xl border border-[#DECAA8] bg-[#F7F4ED] p-3 shadow-inner sm:p-5 dark:border-border dark:bg-subtle"
+            >
+              <PhysicalBusinessCard3D
+                card={card}
+                template={matchedTemplate}
+                compact
+                showControls
+              />
+            </div>
+
+            {/* Primary 3D Export Actions */}
+            <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
+              <Button
+                type="button"
+                disabled={activeOperation !== null}
+                onClick={() => downloadPdf("complete", "3d")}
+                className="w-full whitespace-nowrap bg-[#101F3C] text-xs text-white hover:bg-[#19305C] sm:text-sm dark:bg-[#C69A43] dark:text-[#101F3C]"
+              >
+                {activeOperation === "download-3d-complete" ? (
+                  <Loader2 className="size-4 shrink-0 animate-spin" />
+                ) : (
+                  <Download className="size-4 shrink-0 text-[#E5C158] dark:text-[#101F3C]" />
+                )}
+                Download 3D Interactive PDF
+              </Button>
+              <Button
+                type="button"
+                variant="outline"
+                disabled={activeOperation !== null}
+                onClick={() => downloadPdf("complete", "standard")}
+                className="w-full whitespace-nowrap text-xs sm:text-sm"
+              >
+                {activeOperation === "download-standard-complete" ? (
+                  <Loader2 className="size-4 shrink-0 animate-spin" />
+                ) : (
+                  <FileText className="size-4 shrink-0" />
+                )}
+                Download Standard PDF
+              </Button>
+            </div>
+          </>
+        ) : (
+          <>
+            {/* Preview Toolbar: Page Switcher + Zoom + Format */}
         <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-[#E9DDCC] bg-[#FAF6EE] px-3 py-2 dark:border-border dark:bg-secondary/50">
           <div className="flex items-center gap-1.5">
             <Button
@@ -455,61 +579,63 @@ export function CardPdfExportDialog({
           </div>
         </div>
 
-        {/* Primary Export Actions */}
-        <div className="grid grid-cols-1 gap-2 sm:grid-cols-3">
-          <Button
-            type="button"
-            disabled={activeOperation !== null}
-            onClick={() => downloadPdf("complete")}
-            className="w-full whitespace-nowrap bg-[#101F3C] text-xs text-white hover:bg-[#19305C] sm:text-sm dark:bg-[#C69A43] dark:text-[#101F3C]"
-          >
-            {activeOperation === "download-complete" ? (
-              <Loader2 className="size-4 shrink-0 animate-spin" />
-            ) : (
-              <Download className="size-4 shrink-0 text-[#E5C158] dark:text-[#101F3C]" />
-            )}
-            Download Complete Card
-          </Button>
-          <Button
-            type="button"
-            variant="outline"
-            disabled={activeOperation !== null}
-            onClick={() => downloadPdf("front")}
-            className="w-full whitespace-nowrap text-xs sm:text-sm"
-          >
-            {activeOperation === "download-front" ? (
-              <Loader2 className="size-4 shrink-0 animate-spin" />
-            ) : (
-              <Download className="size-4 shrink-0" />
-            )}
-            Download Front Side
-          </Button>
-          <Button
-            type="button"
-            variant="outline"
-            disabled={activeOperation !== null}
-            onClick={() => downloadPdf("back")}
-            className="w-full whitespace-nowrap text-xs sm:text-sm"
-          >
-            {activeOperation === "download-back" ? (
-              <Loader2 className="size-4 shrink-0 animate-spin" />
-            ) : (
-              <Download className="size-4 shrink-0" />
-            )}
-            Download Back Side
-          </Button>
-        </div>
+            {/* Primary Export Actions */}
+            <div className="grid grid-cols-1 gap-2 sm:grid-cols-3">
+              <Button
+                type="button"
+                disabled={activeOperation !== null}
+                onClick={() => downloadPdf("complete", "standard")}
+                className="w-full whitespace-nowrap bg-[#101F3C] text-xs text-white hover:bg-[#19305C] sm:text-sm dark:bg-[#C69A43] dark:text-[#101F3C]"
+              >
+                {activeOperation === "download-standard-complete" ? (
+                  <Loader2 className="size-4 shrink-0 animate-spin" />
+                ) : (
+                  <Download className="size-4 shrink-0 text-[#E5C158] dark:text-[#101F3C]" />
+                )}
+                Download Complete Card
+              </Button>
+              <Button
+                type="button"
+                variant="outline"
+                disabled={activeOperation !== null}
+                onClick={() => downloadPdf("front", "standard")}
+                className="w-full whitespace-nowrap text-xs sm:text-sm"
+              >
+                {activeOperation === "download-standard-front" ? (
+                  <Loader2 className="size-4 shrink-0 animate-spin" />
+                ) : (
+                  <Download className="size-4 shrink-0" />
+                )}
+                Download Front Side
+              </Button>
+              <Button
+                type="button"
+                variant="outline"
+                disabled={activeOperation !== null}
+                onClick={() => downloadPdf("back", "standard")}
+                className="w-full whitespace-nowrap text-xs sm:text-sm"
+              >
+                {activeOperation === "download-standard-back" ? (
+                  <Loader2 className="size-4 shrink-0 animate-spin" />
+                ) : (
+                  <Download className="size-4 shrink-0" />
+                )}
+                Download Back Side
+              </Button>
+            </div>
+          </>
+        )}
 
         {/* Preview Raw PDF + Share Controls */}
         <div className="flex flex-wrap items-center justify-between gap-2 border-t pt-3">
           <div className="flex flex-wrap items-center gap-2">
             <Button type="button" size="sm" variant="outline" asChild>
               <a
-                href={buildPdfEndpoint("complete", false)}
+                href={buildPdfEndpoint("complete", false, pdfMode)}
                 target="_blank"
                 rel="noopener noreferrer"
               >
-                <FileText className="size-3.5" /> Preview PDF
+                <FileText className="size-3.5" /> {pdfMode === "3d" ? "Preview 3D PDF" : "Preview PDF"}
               </a>
             </Button>
 
