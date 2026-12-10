@@ -35,6 +35,8 @@ export function BillingClient({
       toast.success(`Switched preview to ${getPlan(planId).name} (${interval})`, {
         description: "No payment is charged in Phase 1.",
       });
+    } else if (res.error) {
+      toast.error(res.error);
     }
   }
 
@@ -43,6 +45,8 @@ export function BillingClient({
     if (res.ok && res.data) {
       setSub(res.data);
       toast.success("Subscription scheduled for cancellation (demo)");
+    } else if (res.error) {
+      toast.error(res.error);
     }
   }
 

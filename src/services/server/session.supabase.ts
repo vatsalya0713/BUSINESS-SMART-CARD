@@ -3,12 +3,14 @@ import "server-only";
 import { cookies } from "next/headers";
 
 import { getPlan } from "@/config/plans";
+import { parsePlanMetadata, resolveEffectivePlanId } from "@/lib/supabase/plan-metadata";
 import { getSupabaseServerClient } from "@/lib/supabase/server";
 import type { SessionService } from "@/services/contracts/session.contract";
 import type {
   CurrentUserContext,
   Organization,
   OrganizationMembership,
+  PlanId,
   TeamRole,
   User,
   UserRole,
@@ -62,6 +64,7 @@ export const supabaseServerSessionService = {
     const rawMemberships = membershipRes.data ?? [];
     const memberships: OrganizationMembership[] = [];
     const orgsById = new Map<string, Organization>();
+    const orgPlanById = new Map<string, PlanId>();
 
     for (const row of rawMemberships) {
       const orgRaw = row.organizations as unknown as {
@@ -102,6 +105,7 @@ export const supabaseServerSessionService = {
         seatsTotal: orgRaw.seats_limit,
         createdAt: orgRaw.created_at,
       });
+      orgPlanById.set(orgRaw.id, orgRaw.plan_id);
     }
 
     // Never trust an untrusted active organization cookie unless it matches a verified membership.
@@ -112,6 +116,12 @@ export const supabaseServerSessionService = {
     const activeOrganization = activeMembership
       ? orgsById.get(activeMembership.organizationId) ?? null
       : null;
+
+    const personalPlan = parsePlanMetadata(authUser.app_metadata);
+    const activeOrgPlanId = activeMembership
+      ? orgPlanById.get(activeMembership.organizationId) ?? null
+      : null;
+    const effectivePlanId = resolveEffectivePlanId(personalPlan.planId, activeOrgPlanId);
 
     const user: User = {
       id: authUser.id,
@@ -125,7 +135,7 @@ export const supabaseServerSessionService = {
       role: platformRole,
       accountType: activeOrganization ? "organization" : "individual",
       status: profile?.account_status ?? "active",
-      planId: "free",
+      planId: effectivePlanId,
       country: profile?.country ?? "IN",
       language: profile?.language ?? "en",
       createdAt: profile?.created_at ?? authUser.created_at,

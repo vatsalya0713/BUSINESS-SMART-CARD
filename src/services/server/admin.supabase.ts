@@ -3,6 +3,7 @@ import "server-only";
 import { TEMPLATE_CATEGORIES, TEMPLATE_REGISTRY } from "@/features/templates/registry";
 import { hasAdminPermission, type AdminPermission } from "@/lib/platform-roles";
 import { getSupabaseAdminClient } from "@/lib/supabase/admin";
+import { parsePlanMetadata } from "@/lib/supabase/plan-metadata";
 import { getSupabaseServerClient } from "@/lib/supabase/server";
 import type { AdminService } from "@/services/contracts/admin.contract";
 import { AppServiceError, errResult, okResult } from "@/services/errors";
@@ -10,6 +11,7 @@ import type {
   AdminCard,
   AdminMetric,
   AdminOrganization,
+  PlanId,
   PlatformAdminRole,
   PlatformReportSummary,
   PlatformSettings,
@@ -142,6 +144,22 @@ export const supabaseServerAdminService: AdminService = {
       .limit(query?.limit ?? 100);
 
     if (error || !data) return [];
+
+    const planByUserId = new Map<string, PlanId>();
+    if (typeof admin.auth?.admin?.listUsers === "function") {
+      try {
+        const { data: authUsersData } = await admin.auth.admin.listUsers({
+          page: 1,
+          perPage: Math.min(Math.max(query?.limit ?? 100, 1), 1000),
+        });
+        for (const authUser of authUsersData?.users ?? []) {
+          planByUserId.set(authUser.id, parsePlanMetadata(authUser.app_metadata).planId);
+        }
+      } catch {
+        // Ignore auth metadata lookup failure and fall back cleanly to "free".
+      }
+    }
+
     const search = query?.search?.trim().toLowerCase();
     return data
       .map((p): User => ({
@@ -152,7 +170,7 @@ export const supabaseServerAdminService: AdminService = {
         role: "user",
         accountType: "individual",
         status: p.account_status,
-        planId: "free",
+        planId: planByUserId.get(p.id) ?? "free",
         country: p.country,
         language: p.language,
         createdAt: p.created_at,
@@ -181,6 +199,17 @@ export const supabaseServerAdminService: AdminService = {
       .maybeSingle();
 
     if (error || !data) return errResult("NOT_FOUND", "User profile not found.");
+
+    let planId: PlanId = "free";
+    if (typeof admin.auth?.admin?.getUserById === "function") {
+      try {
+        const { data: authRes } = await admin.auth.admin.getUserById(id);
+        planId = parsePlanMetadata(authRes?.user?.app_metadata).planId;
+      } catch {
+        planId = "free";
+      }
+    }
+
     return okResult({
       id: data.id,
       name: data.full_name,
@@ -189,7 +218,7 @@ export const supabaseServerAdminService: AdminService = {
       role: "user",
       accountType: "individual",
       status: data.account_status,
-      planId: "free",
+      planId,
       country: data.country,
       language: data.language,
       createdAt: data.created_at,

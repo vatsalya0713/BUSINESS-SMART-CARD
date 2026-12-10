@@ -1,7 +1,6 @@
 import type { ServiceRegistry } from "./mock-provider";
 import {
   supabaseDeferredAnalyticsService,
-  supabaseDeferredBillingService,
   supabaseDeferredDomainService,
   supabaseDeferredIntegrationService,
   supabaseDeferredQrService,
@@ -65,7 +64,32 @@ export const supabaseBrowserServicesBundle: ServiceRegistry = {
     remove: async (id) => (await import("@/app/actions/crm.actions")).deleteContactAction(id),
   },
   analytics: supabaseDeferredAnalyticsService,
-  billing: supabaseDeferredBillingService,
+  billing: {
+    getSubscription: async (tenant) =>
+      (await import("@/app/actions/billing.actions")).getSubscriptionAction(tenant),
+    getEntitlements: async (tenant) =>
+      (await import("@/app/actions/billing.actions")).getEntitlementsAction(tenant),
+    getUsage: async (tenant) =>
+      (await import("@/app/actions/billing.actions")).getUsageAction(tenant),
+    listInvoices: async (tenant) =>
+      (await import("@/app/actions/billing.actions")).listInvoicesAction(tenant),
+    changePlan: async (planId, interval) =>
+      (await import("@/app/actions/billing.actions")).changePlanAction(planId, interval),
+    cancelSubscription: async () =>
+      (await import("@/app/actions/billing.actions")).cancelSubscriptionAction(),
+    createCheckoutSession: async (planId, interval, currency) =>
+      (await import("@/app/actions/billing.actions")).createCheckoutSessionAction(
+        planId,
+        interval,
+        currency,
+      ),
+    createPortalSession: async () =>
+      (await import("@/app/actions/billing.actions")).createPortalSessionAction(),
+    listNfcOrders: async (query) =>
+      (await import("@/app/actions/billing.actions")).listNfcOrdersAction(query),
+    createNfcOrder: async (input) =>
+      (await import("@/app/actions/billing.actions")).createNfcOrderAction(input),
+  },
   qr: supabaseDeferredQrService,
   notifications: {
     listUnread: async (query) =>

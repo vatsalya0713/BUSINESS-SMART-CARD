@@ -4,7 +4,6 @@ import { isSupabaseProviderEnabled } from "@/lib/supabase/env";
 import { mockServicesBundle, type ServiceRegistry } from "@/services/providers/mock-provider";
 import {
   supabaseDeferredAnalyticsService,
-  supabaseDeferredBillingService,
   supabaseDeferredDomainService,
   supabaseDeferredIntegrationService,
   supabaseDeferredQrService,
@@ -15,6 +14,7 @@ import { staticTemplateService } from "@/services/providers/template-registry-se
 import { supabaseServerAccountService } from "./account.supabase";
 import { supabaseServerAdminService } from "./admin.supabase";
 import { supabaseServerAuthService } from "./auth.supabase";
+import { supabaseServerBillingService } from "./billing.supabase";
 import { supabaseServerCardService } from "./card.supabase";
 import { supabaseServerContactService } from "./contact.supabase";
 import { supabaseServerEnquiryService, supabaseServerLeadService } from "./lead.supabase";
@@ -34,7 +34,7 @@ const supabaseServerBundle: ServiceRegistry = {
   leads: supabaseServerLeadService,
   contacts: supabaseServerContactService,
   analytics: supabaseDeferredAnalyticsService,
-  billing: supabaseDeferredBillingService,
+  billing: supabaseServerBillingService,
   qr: supabaseDeferredQrService,
   notifications: supabaseServerNotificationService,
   domains: supabaseDeferredDomainService,
