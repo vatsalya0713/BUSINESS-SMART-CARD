@@ -4,6 +4,7 @@ import {
   ArrowDown,
   Download,
   ExternalLink,
+  FileText,
   Globe,
   Mail,
   MapPin,
@@ -16,6 +17,7 @@ import { toast } from "sonner";
 
 import { SocialPlatformIcon } from "@/components/shared/social-icon";
 import { Button } from "@/components/ui/button";
+import { CardPdfExportDialog } from "@/features/cards/card-pdf-export-dialog";
 import { CardShareDialog } from "@/features/templates/components/card-share-dialog";
 import { usePublicCardUrl } from "@/hooks/use-public-card-url";
 import {
@@ -38,6 +40,7 @@ export function PublicCardContactActions({
   onOpenFullProfile?: () => void;
 }) {
   const [shareOpen, setShareOpen] = useState(false);
+  const [pdfOpen, setPdfOpen] = useState(false);
   const publicUrl = usePublicCardUrl(card.slug);
 
   const wa = whatsappHref(
@@ -167,11 +170,22 @@ export function PublicCardContactActions({
             <Button
               type="button"
               variant="outline"
+              aria-label="Share card & QR code"
               onClick={() => setShareOpen(true)}
-              className="col-span-2 h-10 justify-center border-[#DECAA8] bg-white text-[#101F3C] hover:border-[#C69A43] hover:bg-[#FFF9F1] dark:border-border dark:bg-background dark:text-foreground"
+              className="h-10 justify-center border-[#DECAA8] bg-white text-[#101F3C] hover:border-[#C69A43] hover:bg-[#FFF9F1] dark:border-border dark:bg-background dark:text-foreground"
             >
               <Share2 className="size-4 text-[#8A661F]" />
-              <span>Share Card &amp; QR Code</span>
+              <span className="truncate">Share &amp; QR</span>
+            </Button>
+
+            <Button
+              type="button"
+              variant="outline"
+              onClick={() => setPdfOpen(true)}
+              className="h-10 justify-center border-[#DECAA8] bg-white text-[#101F3C] hover:border-[#C69A43] hover:bg-[#FFF9F1] dark:border-border dark:bg-background dark:text-foreground"
+            >
+              <FileText className="size-4 text-[#8A661F]" />
+              <span className="truncate">Download PDF</span>
             </Button>
           </div>
 
@@ -251,6 +265,13 @@ export function PublicCardContactActions({
         ownerName={card.profile.fullName}
         status="published"
         visibility={card.visibility}
+      />
+
+      <CardPdfExportDialog
+        open={pdfOpen}
+        onOpenChange={setPdfOpen}
+        card={card}
+        isPublishedPublic
       />
     </>
   );

@@ -8,6 +8,7 @@ import {
   ExternalLink,
   Eye,
   EyeOff,
+  FileText,
   Globe,
   IdCard,
   LayoutGrid,
@@ -41,6 +42,7 @@ import {
 } from "@/components/ui/dropdown-menu";
 import { Interactive3DTemplatePreview } from "@/features/card-3d/interactive-3d-template-preview";
 import { PhysicalBusinessCard3D } from "@/features/card-3d/physical-business-card-3d";
+import { CardPdfExportDialog } from "@/features/cards/card-pdf-export-dialog";
 import { BusinessCardRenderer } from "@/features/templates/components/card-renderer";
 import { CardShareDialog } from "@/features/templates/components/card-share-dialog";
 import { formatRelative } from "@/lib/format";
@@ -74,6 +76,7 @@ export function MyCardsClient({
   const [view, setView] = useState<"grid" | "list">("grid");
   const [page, setPage] = useState(1);
   const [shareCard, setShareCard] = useState<BusinessCard | null>(null);
+  const [pdfCard, setPdfCard] = useState<BusinessCard | null>(null);
   const [previewCard, setPreviewCard] = useState<BusinessCard | null>(null);
   const [previewMode, setPreviewMode] = useState<"3d" | "mobile">("3d");
   const [deleteTarget, setDeleteTarget] = useState<BusinessCard | null>(null);
@@ -331,6 +334,12 @@ export function MyCardsClient({
                             <span>Manage QR</span>
                           </Link>
                         </DropdownMenuItem>
+                        <DropdownMenuItem className="py-2" onClick={() => setPdfCard(card)}>
+                          <span className="flex size-7 items-center justify-center rounded-lg border border-[#E9DDCC]/80 bg-[#F7F4ED] text-[#101F3C] dark:border-border dark:bg-secondary dark:text-foreground">
+                            <FileText className="size-3.5 text-[#C69A43]" />
+                          </span>
+                          <span>Download Interactive PDF</span>
+                        </DropdownMenuItem>
                         <DropdownMenuSeparator className="my-1 bg-[#E9DDCC]/70 dark:bg-border" />
                         {card.status !== "published" ? (
                           <DropdownMenuItem className="py-2" onClick={() => handleStatus(card, "published")}>
@@ -506,6 +515,9 @@ export function MyCardsClient({
                         <Button size="xs" variant="outline" onClick={() => setShareCard(card)}>
                           Share
                         </Button>
+                        <Button size="xs" variant="outline" onClick={() => setPdfCard(card)}>
+                          PDF
+                        </Button>
                         <Button size="xs" variant="ghost" className="text-destructive" onClick={() => setDeleteTarget(card)}>
                           Delete
                         </Button>
@@ -555,6 +567,15 @@ export function MyCardsClient({
           ownerName={shareCard.profile.fullName || shareCard.name}
           status={shareCard.status}
           visibility={shareCard.visibility}
+        />
+      )}
+
+      {pdfCard && (
+        <CardPdfExportDialog
+          open={!!pdfCard}
+          onOpenChange={(o) => !o && setPdfCard(null)}
+          card={pdfCard}
+          template={resolveTpl(pdfCard.templateId)}
         />
       )}
 

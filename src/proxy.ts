@@ -30,7 +30,7 @@ function redirectWithCookies(targetUrl: URL, sourceResponse: NextResponse) {
  */
 export async function proxy(request: NextRequest) {
   const { pathname } = request.nextUrl;
-  if (pathname.startsWith("/api/og/")) {
+  if (pathname.startsWith("/api/og/") || pathname.startsWith("/api/cards/")) {
     return NextResponse.next();
   }
 

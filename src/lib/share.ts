@@ -11,6 +11,18 @@ export function buildWhatsAppContactMessage(personName: string): string {
 }
 
 /**
+ * Builds the canonical WhatsApp prefilled message when clicking WhatsApp
+ * inside a shared interactive Business Smart Card PDF.
+ */
+export function buildWhatsAppPdfContactMessage(personName: string): string {
+  const cleanName = personName.trim();
+  if (cleanName) {
+    return `Hello ${cleanName}, I received your digital business card and would like to connect.`;
+  }
+  return "Hello, I received your digital business card and would like to connect.";
+}
+
+/**
  * Builds the rich multi-line WhatsApp share message using the card owner's name
  * and canonical public URL so recipients immediately recognize whose card is shared.
  */

@@ -1,6 +1,6 @@
 "use client";
 
-import { AlertTriangle, Check, Copy, Download, ExternalLink, Info, QrCode, Share2 } from "lucide-react";
+import { AlertTriangle, Check, Copy, Download, ExternalLink, FileText, Info, QrCode, Share2 } from "lucide-react";
 import QRCode from "qrcode";
 import { useEffect, useState } from "react";
 import { toast } from "sonner";
@@ -174,6 +174,16 @@ export function CardShareDialog({
                   </a>
                 </Button>
               </div>
+              <Button variant="outline" size="xs" className="w-full" asChild>
+                <a
+                  href={`/api/cards/${encodeURIComponent(slug)}/pdf?download=1`}
+                  download={`${slug}-Business-Card.pdf`}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                >
+                  <FileText className="size-3" /> Download Interactive 2-Page PDF
+                </a>
+              </Button>
             </div>
           )}
         </div>

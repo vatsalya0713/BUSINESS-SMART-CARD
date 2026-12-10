@@ -176,6 +176,36 @@ describe("Interactive Public Digital Business Card Experience", () => {
     const backPngLink = screen.getByRole("link", { name: /back card png/i }) as HTMLAnchorElement;
     expect(frontPngLink.getAttribute("href")).toBe("/api/og/card/dr-ananya-rao");
     expect(backPngLink.getAttribute("href")).toBe("/api/og/card/dr-ananya-rao/back");
+    expect(
+      (screen.getByRole("link", { name: /download interactive 2-page pdf/i }) as HTMLAnchorElement).getAttribute(
+        "href",
+      ),
+    ).toBe("/api/cards/dr-ananya-rao/pdf?download=1");
+
+    cleanup();
+
+    // Open Download PDF preview modal and verify Front/Back page switching + format toggle + download trigger
+    const fetchSpy = vi
+      .spyOn(globalThis, "fetch")
+      .mockResolvedValue(new Response(new Uint8Array([0x25, 0x50, 0x44, 0x46]), { status: 200 }));
+    render(<PublicCardContactActions card={SAMPLE_PUBLIC_CARD} />);
+    fireEvent.click(screen.getByRole("button", { name: /download pdf/i }));
+    const sheet = await screen.findByTestId("pdf-preview-sheet");
+    expect(sheet.getAttribute("data-page")).toBe("1");
+
+    fireEvent.click(screen.getByRole("button", { name: /page 2 · back/i }));
+    expect(sheet.getAttribute("data-page")).toBe("2");
+
+    fireEvent.click(screen.getByRole("button", { name: /print \+ bleed/i }));
+    expect(sheet.getAttribute("data-format")).toBe("print");
+
+    fireEvent.click(screen.getByRole("button", { name: /download complete card/i }));
+    await waitFor(() => {
+      expect(fetchSpy).toHaveBeenCalledWith(
+        "/api/cards/dr-ananya-rao/pdf?side=complete&format=print&download=1",
+        { method: "GET" },
+      );
+    });
 
     cleanup();
 
