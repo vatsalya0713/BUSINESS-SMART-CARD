@@ -18,7 +18,8 @@ const badgeVariants = cva(
         success: "bg-success/10 text-success dark:bg-success/20",
         warning: "bg-warning/10 text-warning dark:bg-warning/20",
         info: "bg-info/10 text-info dark:bg-info/20",
-        violet: "bg-violet/10 text-violet dark:bg-violet/20",
+        gold: "border-gold/35 bg-gold/12 text-[#8c6821] dark:text-gold-light",
+        violet: "border-gold/35 bg-gold/12 text-[#8c6821] dark:text-gold-light",
         ghost:
           "hover:bg-muted hover:text-muted-foreground dark:hover:bg-muted/50",
         link: "text-primary underline-offset-4 hover:underline",

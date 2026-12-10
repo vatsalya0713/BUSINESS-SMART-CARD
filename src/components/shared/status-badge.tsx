@@ -24,11 +24,12 @@ const STATUS_TONES: Record<string, Tone> = {
   new: "primary",
   contacted: "info",
   qualified: "violet",
+  proposal_sent: "warning",
   converted: "success",
   lost: "danger",
+  completed: "success",
   // generic
   active: "success",
-  pending: "warning",
   invited: "info",
   suspended: "danger",
   deactivated: "neutral",

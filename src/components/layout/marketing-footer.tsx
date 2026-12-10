@@ -5,6 +5,7 @@ import { useState } from "react";
 import { toast } from "sonner";
 
 import { Logo } from "@/components/shared/logo";
+import { SocialPlatformIcon } from "@/components/shared/social-icon";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { footerNav } from "@/config/navigation";
@@ -24,13 +25,13 @@ export function MarketingFooter() {
   }
 
   return (
-    <footer className="border-t bg-subtle">
-      <div className="container-page py-14">
-        <div className="grid gap-10 lg:grid-cols-[1.4fr_repeat(4,1fr)]">
+    <footer className="border-t bg-background">
+      <div className="container-page py-16">
+        <div className="grid gap-10 lg:grid-cols-[1.5fr_repeat(4,1fr)]">
           <div className="space-y-4">
             <Logo />
             <p className="type-body-sm max-w-xs text-muted-foreground">
-              The Digital Business Identity Platform for professionals, teams and modern Indian enterprises.
+              The Digital Business Identity Platform transforming physical and digital networking for professionals, teams, and modern enterprises.
             </p>
             <form onSubmit={handleSubscribe} className="flex max-w-xs gap-2">
               <Input
@@ -39,11 +40,50 @@ export function MarketingFooter() {
                 onChange={(e) => setEmail(e.target.value)}
                 placeholder="Work email for updates"
                 aria-label="Newsletter email"
+                className="bg-card"
               />
-              <Button type="submit" size="sm" className="h-10 shrink-0">
+              <Button type="submit" size="sm" className="h-10 shrink-0 px-4">
                 Join
               </Button>
             </form>
+            <div className="flex items-center gap-2 pt-1">
+              <a
+                href={siteConfig.social.linkedin}
+                target="_blank"
+                rel="noopener noreferrer"
+                aria-label="Business Smart Card on LinkedIn"
+                className="inline-flex size-8 items-center justify-center rounded-full border bg-card text-muted-foreground transition-colors hover:border-gold/60 hover:text-foreground"
+              >
+                <SocialPlatformIcon platform="linkedin" className="size-3.5" />
+              </a>
+              <a
+                href={siteConfig.social.instagram}
+                target="_blank"
+                rel="noopener noreferrer"
+                aria-label="Business Smart Card on Instagram"
+                className="inline-flex size-8 items-center justify-center rounded-full border bg-card text-muted-foreground transition-colors hover:border-gold/60 hover:text-foreground"
+              >
+                <SocialPlatformIcon platform="instagram" className="size-3.5" />
+              </a>
+              <a
+                href={siteConfig.social.youtube}
+                target="_blank"
+                rel="noopener noreferrer"
+                aria-label="Business Smart Card on YouTube"
+                className="inline-flex size-8 items-center justify-center rounded-full border bg-card text-muted-foreground transition-colors hover:border-gold/60 hover:text-foreground"
+              >
+                <SocialPlatformIcon platform="youtube" className="size-3.5" />
+              </a>
+              <a
+                href={siteConfig.social.twitter}
+                target="_blank"
+                rel="noopener noreferrer"
+                aria-label="Business Smart Card Website & X"
+                className="inline-flex size-8 items-center justify-center rounded-full border bg-card text-muted-foreground transition-colors hover:border-gold/60 hover:text-foreground"
+              >
+                <SocialPlatformIcon platform="twitter" className="size-3.5" />
+              </a>
+            </div>
             <p className="type-caption text-muted-foreground">{siteConfig.address}</p>
           </div>
 
@@ -52,7 +92,7 @@ export function MarketingFooter() {
               <h3 className="type-overline text-foreground">{group.label}</h3>
               <ul className="mt-4 space-y-2.5">
                 {group.items.map((item) => (
-                  <li key={item.href}>
+                  <li key={`${group.label}-${item.title}-${item.href}`}>
                     <Link
                       href={item.href}
                       className="type-body-sm text-muted-foreground transition-colors hover:text-foreground"
@@ -67,7 +107,7 @@ export function MarketingFooter() {
         </div>
 
         <div className="mt-12 flex flex-col items-start justify-between gap-4 border-t pt-6 text-xs text-muted-foreground sm:flex-row sm:items-center">
-          <p>© {new Date().getFullYear()} Business Smart Card. Built for India &amp; global teams.</p>
+          <p>© {new Date().getFullYear()} Business Smart Card. Crafted for India &amp; global teams.</p>
           <div className="flex flex-wrap items-center gap-4">
             <Link href="/dashboard" className="hover:text-foreground">
               User Dashboard

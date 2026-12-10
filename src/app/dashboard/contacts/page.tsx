@@ -8,6 +8,22 @@ export const metadata: Metadata = {
 };
 
 export default async function ContactsPage() {
-  const contacts = await getServerServices().contacts.list();
-  return <ContactsClient initialContacts={contacts} />;
+  const serverServices = getServerServices();
+  const [ctx, contacts, cards] = await Promise.all([
+    serverServices.session.getCurrentContext(),
+    serverServices.contacts.list(),
+    serverServices.cards.list({ scope: "all_accessible" }),
+  ]);
+
+  const writableOrganizations = (ctx?.memberships ?? []).filter(
+    (m) => m.status === "active" && ["owner", "admin", "manager", "editor"].includes(m.role),
+  );
+
+  return (
+    <ContactsClient
+      initialContacts={contacts}
+      cards={cards}
+      writableOrganizations={writableOrganizations}
+    />
+  );
 }

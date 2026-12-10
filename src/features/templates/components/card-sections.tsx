@@ -28,6 +28,7 @@ import { SocialPlatformIcon } from "@/components/shared/social-icon";
 import { publicCardUrl } from "@/config/site";
 import { initials } from "@/lib/format";
 import { directionsHref, mailtoHref, prettyUrl, telHref, toSafeWebUrl, whatsappHref } from "@/lib/safe-url";
+import { isSupabaseProviderEnabled } from "@/lib/supabase/env";
 import { optionalEmailSchema, optionalPhoneSchema } from "@/lib/validation";
 import { downloadVCard } from "@/lib/vcard";
 import { services } from "@/services";
@@ -242,16 +243,32 @@ const enquirySchema = z.object({
   name: z.string().trim().min(2, "Please enter your name"),
   email: optionalEmailSchema,
   phone: optionalPhoneSchema,
-  message: z.string().trim().min(5, "Please write a brief message"),
+  company: z.string().trim().max(120).optional(),
+  subject: z.string().trim().max(140).optional(),
+  preferredContactMethod: z.enum(["phone", "whatsapp", "email"]).optional(),
+  message: z.string().trim().min(5, "Please write a brief message").max(1000),
+  consent: z.boolean().refine((v) => v === true, "Please consent before submitting your enquiry"),
+  websiteHoneypot: z.string().optional(),
 });
 
 type EnquiryValues = z.infer<typeof enquirySchema>;
 
 const noopSubscribe = () => () => {};
 
+function detectLeadSourceFromLocation(): "public_website" | "qr_code" | "referral" | "other" {
+  if (typeof window === "undefined") return "public_website";
+  const params = new URLSearchParams(window.location.search);
+  const src = (params.get("source") ?? params.get("src") ?? params.get("utm_source") ?? "").toLowerCase();
+  if (src === "qr" || src === "qr_code") return "qr_code";
+  if (src === "ref" || src === "referral") return "referral";
+  if (src && src !== "web" && src !== "website") return "other";
+  return "public_website";
+}
+
 function EnquirySection({ card, tokens, interactive }: { card: BusinessCard | CardPublicView; tokens: TemplateDesignTokens; interactive: boolean }) {
   const hydrated = useSyncExternalStore(noopSubscribe, () => true, () => false);
   const [submitted, setSubmitted] = useState(false);
+  const isSupabase = isSupabaseProviderEnabled();
   const {
     register,
     handleSubmit,
@@ -259,7 +276,17 @@ function EnquirySection({ card, tokens, interactive }: { card: BusinessCard | Ca
     formState: { errors, isSubmitting },
   } = useForm<EnquiryValues>({
     resolver: zodResolver(enquirySchema),
-    defaultValues: { name: "", email: "", phone: "", message: "" },
+    defaultValues: {
+      name: "",
+      email: "",
+      phone: "",
+      company: "",
+      subject: "",
+      preferredContactMethod: "phone",
+      message: "",
+      consent: true,
+      websiteHoneypot: "",
+    },
   });
 
   const onSubmit = async (values: EnquiryValues) => {
@@ -267,14 +294,30 @@ function EnquirySection({ card, tokens, interactive }: { card: BusinessCard | Ca
       toast.info("Preview mode — open the public card to submit enquiries.");
       return;
     }
-    const res = await services.enquiries.submit({ cardSlug: card.slug, ...values });
+    const res = await services.enquiries.submit({
+      cardSlug: card.slug,
+      name: values.name,
+      email: values.email,
+      phone: values.phone,
+      company: values.company,
+      subject: values.subject,
+      preferredContactMethod: values.preferredContactMethod,
+      message: values.message,
+      consent: values.consent,
+      source: detectLeadSourceFromLocation(),
+      websiteHoneypot: values.websiteHoneypot,
+    });
     if (!res.ok) {
       toast.error(res.error ?? "Unable to submit enquiry");
       return;
     }
     setSubmitted(true);
     reset();
-    toast.success("Demo enquiry sent", { description: "In Phase 1 enquiries are not permanently stored." });
+    if (isSupabase) {
+      toast.success("Enquiry submitted", { description: `${card.profile.fullName} has been notified.` });
+    } else {
+      toast.success("Demo enquiry sent", { description: "In demo mode enquiries are not permanently stored." });
+    }
   };
 
   if (submitted) {
@@ -286,9 +329,11 @@ function EnquirySection({ card, tokens, interactive }: { card: BusinessCard | Ca
           borderRadius: RADIUS_MAP[tokens.radius],
         }}
       >
-        <p className="font-semibold">Enquiry received (Demo)</p>
+        <p className="font-semibold">{isSupabase ? "Enquiry received" : "Enquiry received (Demo)"}</p>
         <p className="mt-1 text-xs" style={{ color: tokens.mutedTextColor }}>
-          Thank you for reaching out to {card.profile.fullName}. Demo submissions are not persisted in Phase 1.
+          {isSupabase
+            ? `Thank you for reaching out to ${card.profile.fullName}. Your enquiry has been saved and shared with the owner.`
+            : `Thank you for reaching out to ${card.profile.fullName}. Demo submissions are not persisted permanently.`}
         </p>
         <button
           type="button"
@@ -311,19 +356,40 @@ function EnquirySection({ card, tokens, interactive }: { card: BusinessCard | Ca
 
   return (
     <form onSubmit={handleSubmit(onSubmit)} className="space-y-3" noValidate>
-      <div>
-        <label className="mb-1 block text-xs font-medium" htmlFor={`enq-name-${card.id}`}>
-          Your Name *
-        </label>
-        <input
-          id={`enq-name-${card.id}`}
-          {...register("name")}
-          placeholder="e.g. Ankur Mehta"
-          style={inputStyle}
-          className="h-10 w-full border px-3 text-sm outline-none focus:ring-2"
-        />
-        {errors.name && <p className="mt-1 text-xs text-red-500">{errors.name.message}</p>}
+      {/* Hidden honeypot field for automated spam filtering */}
+      <div aria-hidden="true" className="hidden">
+        <label htmlFor={`enq-hp-${card.id}`}>Company Website</label>
+        <input id={`enq-hp-${card.id}`} tabIndex={-1} autoComplete="off" {...register("websiteHoneypot")} />
       </div>
+
+      <div className="grid gap-3 sm:grid-cols-2">
+        <div>
+          <label className="mb-1 block text-xs font-medium" htmlFor={`enq-name-${card.id}`}>
+            Your Name *
+          </label>
+          <input
+            id={`enq-name-${card.id}`}
+            {...register("name")}
+            placeholder="e.g. Ankur Mehta"
+            style={inputStyle}
+            className="h-10 w-full border px-3 text-sm outline-none focus:ring-2"
+          />
+          {errors.name && <p className="mt-1 text-xs text-red-500">{errors.name.message}</p>}
+        </div>
+        <div>
+          <label className="mb-1 block text-xs font-medium" htmlFor={`enq-company-${card.id}`}>
+            Company
+          </label>
+          <input
+            id={`enq-company-${card.id}`}
+            {...register("company")}
+            placeholder="Optional company or team"
+            style={inputStyle}
+            className="h-10 w-full border px-3 text-sm outline-none focus:ring-2"
+          />
+        </div>
+      </div>
+
       <div className="grid gap-3 sm:grid-cols-2">
         <div>
           <label className="mb-1 block text-xs font-medium" htmlFor={`enq-email-${card.id}`}>
@@ -354,6 +420,37 @@ function EnquirySection({ card, tokens, interactive }: { card: BusinessCard | Ca
           {errors.phone && <p className="mt-1 text-xs text-red-500">{errors.phone.message}</p>}
         </div>
       </div>
+
+      <div className="grid gap-3 sm:grid-cols-2">
+        <div>
+          <label className="mb-1 block text-xs font-medium" htmlFor={`enq-subject-${card.id}`}>
+            Subject
+          </label>
+          <input
+            id={`enq-subject-${card.id}`}
+            {...register("subject")}
+            placeholder="Consultation, quote, partnership…"
+            style={inputStyle}
+            className="h-10 w-full border px-3 text-sm outline-none focus:ring-2"
+          />
+        </div>
+        <div>
+          <label className="mb-1 block text-xs font-medium" htmlFor={`enq-method-${card.id}`}>
+            Preferred Contact Method
+          </label>
+          <select
+            id={`enq-method-${card.id}`}
+            {...register("preferredContactMethod")}
+            style={inputStyle}
+            className="h-10 w-full border px-3 text-sm outline-none focus:ring-2"
+          >
+            <option value="phone">Phone call</option>
+            <option value="whatsapp">WhatsApp</option>
+            <option value="email">Email</option>
+          </select>
+        </div>
+      </div>
+
       <div>
         <label className="mb-1 block text-xs font-medium" htmlFor={`enq-msg-${card.id}`}>
           Message *
@@ -368,6 +465,20 @@ function EnquirySection({ card, tokens, interactive }: { card: BusinessCard | Ca
         />
         {errors.message && <p className="mt-1 text-xs text-red-500">{errors.message.message}</p>}
       </div>
+
+      <div className="flex items-start gap-2">
+        <input
+          id={`enq-consent-${card.id}`}
+          type="checkbox"
+          {...register("consent")}
+          className="mt-0.5 size-4 rounded border"
+        />
+        <label htmlFor={`enq-consent-${card.id}`} className="text-xs leading-snug" style={{ color: tokens.mutedTextColor }}>
+          I consent to sharing my enquiry details with {card.profile.fullName} for follow-up.
+        </label>
+      </div>
+      {errors.consent && <p className="text-xs text-red-500">{errors.consent.message}</p>}
+
       <button
         type="submit"
         disabled={!hydrated || isSubmitting}

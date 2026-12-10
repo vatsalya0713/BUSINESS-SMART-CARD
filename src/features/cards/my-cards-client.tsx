@@ -5,6 +5,7 @@ import {
   Copy,
   Edit3,
   ExternalLink,
+  Eye,
   IdCard,
   LayoutGrid,
   List,
@@ -23,7 +24,9 @@ import { ConfirmDialog } from "@/components/shared/confirm-dialog";
 import { SearchInput } from "@/components/shared/search-input";
 import { EmptyState, PageHeader } from "@/components/shared/states";
 import { StatusBadge } from "@/components/shared/status-badge";
+import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
+import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -31,11 +34,15 @@ import {
   DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
+import { BusinessCardRenderer } from "@/features/templates/components/card-renderer";
 import { CardShareDialog } from "@/features/templates/components/card-share-dialog";
 import { TemplateThumbnail } from "@/features/templates/components/template-thumbnail";
 import { formatRelative } from "@/lib/format";
+import { isSupabaseProviderEnabled } from "@/lib/supabase/env";
 import { services } from "@/services";
 import type { BusinessCard, CardStatus, TemplateDefinition } from "@/types";
+
+const PAGE_SIZE = 12;
 
 const STATUS_FILTERS: { value: CardStatus | "all"; label: string }[] = [
   { value: "all", label: "All" },
@@ -52,13 +59,16 @@ export function MyCardsClient({
   initialCards: BusinessCard[];
   templates?: TemplateDefinition[];
 }) {
+  const isSupabaseMode = isSupabaseProviderEnabled();
   const resolveTpl = (templateId: string) =>
     templates.find((t) => t.id === templateId) ?? templates[0];
   const [cards, setCards] = useState<BusinessCard[]>(initialCards);
   const [search, setSearch] = useState("");
   const [status, setStatus] = useState<CardStatus | "all">("all");
   const [view, setView] = useState<"grid" | "list">("grid");
+  const [page, setPage] = useState(1);
   const [shareCard, setShareCard] = useState<BusinessCard | null>(null);
+  const [previewCard, setPreviewCard] = useState<BusinessCard | null>(null);
   const [deleteTarget, setDeleteTarget] = useState<BusinessCard | null>(null);
 
   const filtered = useMemo(() => {
@@ -69,16 +79,26 @@ export function MyCardsClient({
         (c) =>
           !q ||
           c.name.toLowerCase().includes(q) ||
+          c.slug.toLowerCase().includes(q) ||
           c.profile.fullName.toLowerCase().includes(q) ||
           c.business.companyName.toLowerCase().includes(q),
       );
   }, [cards, search, status]);
+
+  const totalPages = Math.max(1, Math.ceil(filtered.length / PAGE_SIZE));
+  const currentPage = Math.min(page, totalPages);
+  const paginated = useMemo(
+    () => filtered.slice((currentPage - 1) * PAGE_SIZE, currentPage * PAGE_SIZE),
+    [filtered, currentPage],
+  );
 
   async function handleDuplicate(card: BusinessCard) {
     const res = await services.cards.duplicate(card.id);
     if (res.ok && res.data) {
       setCards((prev) => [res.data!, ...prev]);
       toast.success(`Duplicated "${card.name}"`);
+    } else {
+      toast.error(res.error ?? "Unable to duplicate card.");
     }
   }
 
@@ -87,14 +107,20 @@ export function MyCardsClient({
     if (res.ok && res.data) {
       setCards((prev) => prev.map((c) => (c.id === card.id ? res.data! : c)));
       toast.success(`Card marked as ${nextStatus}`);
+    } else {
+      toast.error(res.error ?? `Unable to mark card as ${nextStatus}.`);
     }
   }
 
   async function handleDelete(card: BusinessCard) {
-    await services.cards.remove(card.id);
-    setCards((prev) => prev.filter((c) => c.id !== card.id));
-    setDeleteTarget(null);
-    toast.success(`Deleted "${card.name}" (demo)`);
+    const res = await services.cards.remove(card.id);
+    if (res.ok) {
+      setCards((prev) => prev.filter((c) => c.id !== card.id));
+      setDeleteTarget(null);
+      toast.success(isSupabaseMode ? `Deleted "${card.name}"` : `Deleted "${card.name}" (demo)`);
+    } else {
+      toast.error(res.error ?? "Unable to delete card.");
+    }
   }
 
   return (
@@ -102,7 +128,7 @@ export function MyCardsClient({
       <PageHeader
         eyebrow="Cards Workspace"
         title="My Business Cards"
-        description="Manage your digital business cards, switch between Simple and Advanced editors, and share QR links."
+        description="Manage your digital business cards, switch between Simple and Advanced editors, and publish updates."
         actions={
           <Button asChild>
             <Link href="/dashboard/cards/create">
@@ -114,14 +140,24 @@ export function MyCardsClient({
 
       {/* Toolbar */}
       <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-        <SearchInput value={search} onChange={setSearch} placeholder="Search cards by name or company…" />
+        <SearchInput
+          value={search}
+          onChange={(v) => {
+            setSearch(v);
+            setPage(1);
+          }}
+          placeholder="Search cards by name, slug or company…"
+        />
         <div className="flex flex-wrap items-center gap-2">
           <div className="flex gap-1 overflow-x-auto rounded-lg border bg-card p-1">
             {STATUS_FILTERS.map((f) => (
               <button
                 key={f.value}
                 type="button"
-                onClick={() => setStatus(f.value)}
+                onClick={() => {
+                  setStatus(f.value);
+                  setPage(1);
+                }}
                 className={`rounded-md px-2.5 py-1 text-xs font-medium transition-colors ${
                   status === f.value ? "bg-primary text-primary-foreground" : "text-muted-foreground hover:text-foreground"
                 }`}
@@ -153,7 +189,7 @@ export function MyCardsClient({
       </div>
 
       {/* Cards view */}
-      {filtered.length === 0 ? (
+      {paginated.length === 0 ? (
         <EmptyState
           icon={IdCard}
           title="No cards found"
@@ -168,14 +204,18 @@ export function MyCardsClient({
         />
       ) : view === "grid" ? (
         <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
-          {filtered.map((card) => {
+          {paginated.map((card) => {
             const tpl = resolveTpl(card.templateId);
+            const isPublicLive = card.status === "published" && card.visibility !== "private";
             return (
               <article key={card.id} className="flex flex-col overflow-hidden rounded-xl border bg-card shadow-xs">
                 <div className="relative">
                   {tpl && <TemplateThumbnail template={tpl} />}
-                  <div className="absolute top-2.5 left-2.5">
+                  <div className="absolute top-2.5 left-2.5 flex items-center gap-1.5">
                     <StatusBadge status={card.status} />
+                    <Badge variant="outline" className="bg-background/90 capitalize text-[10px]">
+                      {card.visibility}
+                    </Badge>
                   </div>
                 </div>
 
@@ -204,6 +244,9 @@ export function MyCardsClient({
                             <Sliders /> Advanced Editor
                           </Link>
                         </DropdownMenuItem>
+                        <DropdownMenuItem onClick={() => setPreviewCard(card)}>
+                          <Eye /> Preview Draft
+                        </DropdownMenuItem>
                         <DropdownMenuItem onClick={() => handleDuplicate(card)}>
                           <Copy /> Duplicate
                         </DropdownMenuItem>
@@ -231,20 +274,27 @@ export function MyCardsClient({
                     </DropdownMenu>
                   </div>
 
-                  <div className="mt-3 grid grid-cols-3 gap-2 rounded-lg bg-subtle p-2.5 text-center text-xs">
-                    <div>
-                      <p className="font-semibold tabular-nums">{card.stats.views}</p>
-                      <p className="text-[11px] text-muted-foreground">Views</p>
+                  {!isSupabaseMode ? (
+                    <div className="mt-3 grid grid-cols-3 gap-2 rounded-lg bg-subtle p-2.5 text-center text-xs">
+                      <div>
+                        <p className="font-semibold tabular-nums">{card.stats.views}</p>
+                        <p className="text-[11px] text-muted-foreground">Views</p>
+                      </div>
+                      <div>
+                        <p className="font-semibold tabular-nums">{card.stats.scans}</p>
+                        <p className="text-[11px] text-muted-foreground">Scans</p>
+                      </div>
+                      <div>
+                        <p className="font-semibold tabular-nums">{card.stats.leads}</p>
+                        <p className="text-[11px] text-muted-foreground">Leads</p>
+                      </div>
                     </div>
-                    <div>
-                      <p className="font-semibold tabular-nums">{card.stats.scans}</p>
-                      <p className="text-[11px] text-muted-foreground">Scans</p>
+                  ) : (
+                    <div className="mt-3 flex items-center justify-between rounded-lg bg-subtle px-3 py-2 text-xs text-muted-foreground">
+                      <span className="capitalize">{card.ownershipType ?? "individual"} card</span>
+                      <span>v{card.revision ?? 1}</span>
                     </div>
-                    <div>
-                      <p className="font-semibold tabular-nums">{card.stats.leads}</p>
-                      <p className="text-[11px] text-muted-foreground">Leads</p>
-                    </div>
-                  </div>
+                  )}
 
                   <p className="mt-2.5 text-[11px] text-muted-foreground">Updated {formatRelative(card.updatedAt)}</p>
 
@@ -260,11 +310,15 @@ export function MyCardsClient({
                         <QrCode />
                       </Link>
                     </Button>
-                    {card.status === "published" && (
+                    {isPublicLive ? (
                       <Button size="sm" asChild>
                         <Link href={`/v/${card.slug}`}>
                           Preview <ExternalLink />
                         </Link>
+                      </Button>
+                    ) : (
+                      <Button size="sm" variant="outline" onClick={() => setPreviewCard(card)}>
+                        Preview
                       </Button>
                     )}
                   </div>
@@ -281,26 +335,28 @@ export function MyCardsClient({
                 <th className="px-4 py-3 font-medium">Card</th>
                 <th className="px-4 py-3 font-medium">Template</th>
                 <th className="px-4 py-3 font-medium">Status</th>
-                <th className="px-4 py-3 font-medium">Views</th>
-                <th className="px-4 py-3 font-medium">Leads</th>
+                {!isSupabaseMode && <th className="px-4 py-3 font-medium">Views</th>}
+                {!isSupabaseMode && <th className="px-4 py-3 font-medium">Leads</th>}
                 <th className="px-4 py-3 text-right font-medium">Actions</th>
               </tr>
             </thead>
             <tbody className="divide-y">
-              {filtered.map((card) => {
+              {paginated.map((card) => {
                 const tpl = resolveTpl(card.templateId);
                 return (
                   <tr key={card.id} className="hover:bg-subtle/60">
                     <td className="px-4 py-3">
                       <p className="font-medium">{card.name}</p>
-                      <p className="text-xs text-muted-foreground">/{card.slug}</p>
+                      <p className="text-xs text-muted-foreground">
+                        /{card.slug} · {card.visibility}
+                      </p>
                     </td>
                     <td className="px-4 py-3 text-xs">{tpl?.name ?? card.templateId}</td>
                     <td className="px-4 py-3">
                       <StatusBadge status={card.status} />
                     </td>
-                    <td className="px-4 py-3 tabular-nums">{card.stats.views}</td>
-                    <td className="px-4 py-3 tabular-nums">{card.stats.leads}</td>
+                    {!isSupabaseMode && <td className="px-4 py-3 tabular-nums">{card.stats.views}</td>}
+                    {!isSupabaseMode && <td className="px-4 py-3 tabular-nums">{card.stats.leads}</td>}
                     <td className="px-4 py-3">
                       <div className="flex justify-end gap-1.5">
                         <Button size="xs" variant="outline" asChild>
@@ -308,6 +364,9 @@ export function MyCardsClient({
                         </Button>
                         <Button size="xs" variant="outline" asChild>
                           <Link href={`/dashboard/cards/${card.id}/advanced-editor`}>Studio</Link>
+                        </Button>
+                        <Button size="xs" variant="outline" onClick={() => setPreviewCard(card)}>
+                          Preview
                         </Button>
                         <Button size="xs" variant="outline" onClick={() => setShareCard(card)}>
                           Share
@@ -325,9 +384,51 @@ export function MyCardsClient({
         </div>
       )}
 
+      {totalPages > 1 && (
+        <div className="flex items-center justify-between border-t pt-4 text-xs text-muted-foreground">
+          <span>
+            Showing {(currentPage - 1) * PAGE_SIZE + 1}–{Math.min(currentPage * PAGE_SIZE, filtered.length)} of{" "}
+            {filtered.length} cards
+          </span>
+          <div className="flex gap-2">
+            <Button
+              size="sm"
+              variant="outline"
+              disabled={currentPage <= 1}
+              onClick={() => setPage((p) => Math.max(1, p - 1))}
+            >
+              Previous
+            </Button>
+            <Button
+              size="sm"
+              variant="outline"
+              disabled={currentPage >= totalPages}
+              onClick={() => setPage((p) => Math.min(totalPages, p + 1))}
+            >
+              Next
+            </Button>
+          </div>
+        </div>
+      )}
+
       {shareCard && (
         <CardShareDialog open={!!shareCard} onOpenChange={(o) => !o && setShareCard(null)} slug={shareCard.slug} cardTitle={shareCard.name} />
       )}
+
+      <Dialog open={!!previewCard} onOpenChange={(o) => !o && setPreviewCard(null)}>
+        <DialogContent className="max-w-3xl">
+          <DialogHeader>
+            <DialogTitle>Draft Preview · {previewCard?.name}</DialogTitle>
+          </DialogHeader>
+          {previewCard && (
+            <div className="max-h-[70vh] overflow-y-auto rounded-xl border bg-subtle p-4">
+              <div className="mx-auto max-w-[390px] overflow-hidden rounded-2xl border shadow-md">
+                <BusinessCardRenderer card={previewCard} template={resolveTpl(previewCard.templateId)} interactive={false} />
+              </div>
+            </div>
+          )}
+        </DialogContent>
+      </Dialog>
 
       <ConfirmDialog
         open={!!deleteTarget}
@@ -335,7 +436,9 @@ export function MyCardsClient({
         title="Delete business card?"
         description={
           deleteTarget
-            ? `This will remove "${deleteTarget.name}" from your current Phase 1 session. This action cannot be undone.`
+            ? isSupabaseMode
+              ? `Permanently delete "${deleteTarget.name}" and its published snapshots? This cannot be undone.`
+              : `This will remove "${deleteTarget.name}" from your current demo session. This action cannot be undone.`
             : undefined
         }
         confirmLabel="Delete card"

@@ -307,6 +307,370 @@ export interface Database {
         Update: Record<string, never>;
         Relationships: Rel[];
       };
+      user_settings: {
+        Row: {
+          user_id: string;
+          theme: "light" | "dark" | "system";
+          default_currency: "INR" | "USD" | "EUR" | "GBP" | "AED";
+          language: string;
+          timezone: string;
+          email_notifications: boolean;
+          lead_alerts: boolean;
+          weekly_digest: boolean;
+          show_powered_by_badge: boolean;
+          allow_search_indexing_by_default: boolean;
+          share_analytics_with_org_admins: boolean;
+          created_at: string;
+          updated_at: string;
+        };
+        Insert: {
+          user_id: string;
+          theme?: "light" | "dark" | "system";
+          default_currency?: "INR" | "USD" | "EUR" | "GBP" | "AED";
+          language?: string;
+          timezone?: string;
+          email_notifications?: boolean;
+          lead_alerts?: boolean;
+          weekly_digest?: boolean;
+          show_powered_by_badge?: boolean;
+          allow_search_indexing_by_default?: boolean;
+          share_analytics_with_org_admins?: boolean;
+          created_at?: string;
+          updated_at?: string;
+        };
+        Update: {
+          theme?: "light" | "dark" | "system";
+          default_currency?: "INR" | "USD" | "EUR" | "GBP" | "AED";
+          language?: string;
+          timezone?: string;
+          email_notifications?: boolean;
+          lead_alerts?: boolean;
+          weekly_digest?: boolean;
+          show_powered_by_badge?: boolean;
+          allow_search_indexing_by_default?: boolean;
+          share_analytics_with_org_admins?: boolean;
+          updated_at?: string;
+        };
+        Relationships: Rel[];
+      };
+      organization_invitations: {
+        Row: {
+          id: string;
+          organization_id: string;
+          email: string;
+          invited_name: string | null;
+          role: "admin" | "manager" | "editor" | "viewer" | "employee";
+          department: string;
+          token_hash: string;
+          status: "pending" | "accepted" | "expired" | "revoked";
+          invited_by: string | null;
+          accepted_by: string | null;
+          expires_at: string;
+          accepted_at: string | null;
+          created_at: string;
+          updated_at: string;
+        };
+        Insert: {
+          id?: string;
+          organization_id: string;
+          email: string;
+          invited_name?: string | null;
+          role: "admin" | "manager" | "editor" | "viewer" | "employee";
+          department?: string;
+          token_hash: string;
+          status?: "pending" | "accepted" | "expired" | "revoked";
+          invited_by?: string | null;
+          accepted_by?: string | null;
+          expires_at: string;
+          accepted_at?: string | null;
+          created_at?: string;
+          updated_at?: string;
+        };
+        Update: {
+          status?: "pending" | "accepted" | "expired" | "revoked";
+          token_hash?: string;
+          expires_at?: string;
+          accepted_by?: string | null;
+          accepted_at?: string | null;
+          updated_at?: string;
+        };
+        Relationships: Rel[];
+      };
+      contacts: {
+        Row: {
+          id: string;
+          ownership_type: "individual" | "organization";
+          owner_user_id: string | null;
+          organization_id: string | null;
+          business_card_id: string | null;
+          name: string;
+          email: string | null;
+          email_normalized: string | null;
+          phone: string | null;
+          phone_normalized: string | null;
+          company_name: string | null;
+          designation: string | null;
+          city: string | null;
+          notes: string | null;
+          tags: string[];
+          source: "manual" | "exchanged" | "scanned" | "imported" | "lead";
+          created_at: string;
+          updated_at: string;
+        };
+        Insert: {
+          id?: string;
+          ownership_type: "individual" | "organization";
+          owner_user_id?: string | null;
+          organization_id?: string | null;
+          business_card_id?: string | null;
+          name: string;
+          email?: string | null;
+          phone?: string | null;
+          company_name?: string | null;
+          designation?: string | null;
+          city?: string | null;
+          notes?: string | null;
+          tags?: string[];
+          source?: "manual" | "exchanged" | "scanned" | "imported" | "lead";
+          created_at?: string;
+          updated_at?: string;
+        };
+        Update: {
+          business_card_id?: string | null;
+          name?: string;
+          email?: string | null;
+          phone?: string | null;
+          company_name?: string | null;
+          designation?: string | null;
+          city?: string | null;
+          notes?: string | null;
+          tags?: string[];
+          source?: "manual" | "exchanged" | "scanned" | "imported" | "lead";
+          updated_at?: string;
+        };
+        Relationships: Rel[];
+      };
+      leads: {
+        Row: {
+          id: string;
+          business_card_id: string;
+          ownership_type: "individual" | "organization";
+          owner_user_id: string | null;
+          organization_id: string | null;
+          contact_id: string | null;
+          name: string;
+          email: string | null;
+          phone: string | null;
+          company_name: string | null;
+          subject: string | null;
+          message: string;
+          preferred_contact_method: "phone" | "whatsapp" | "email" | null;
+          consent_given: boolean;
+          source:
+            | "public_website"
+            | "enquiry_form"
+            | "qr_code"
+            | "qr_scan"
+            | "nfc_tap"
+            | "manual"
+            | "referral"
+            | "whatsapp"
+            | "direct"
+            | "other";
+          status: "new" | "contacted" | "qualified" | "proposal_sent" | "converted" | "lost";
+          priority: "low" | "medium" | "high" | "urgent";
+          assigned_member_id: string | null;
+          next_follow_up_at: string | null;
+          converted_at: string | null;
+          lost_reason: string | null;
+          dedupe_hash: string | null;
+          created_at: string;
+          updated_at: string;
+        };
+        Insert: {
+          id?: string;
+          business_card_id: string;
+          ownership_type: "individual" | "organization";
+          owner_user_id?: string | null;
+          organization_id?: string | null;
+          contact_id?: string | null;
+          name: string;
+          email?: string | null;
+          phone?: string | null;
+          company_name?: string | null;
+          subject?: string | null;
+          message: string;
+          preferred_contact_method?: "phone" | "whatsapp" | "email" | null;
+          consent_given?: boolean;
+          source?:
+            | "public_website"
+            | "enquiry_form"
+            | "qr_code"
+            | "qr_scan"
+            | "nfc_tap"
+            | "manual"
+            | "referral"
+            | "whatsapp"
+            | "direct"
+            | "other";
+          status?: "new" | "contacted" | "qualified" | "proposal_sent" | "converted" | "lost";
+          priority?: "low" | "medium" | "high" | "urgent";
+          assigned_member_id?: string | null;
+          next_follow_up_at?: string | null;
+          converted_at?: string | null;
+          lost_reason?: string | null;
+          dedupe_hash?: string | null;
+          created_at?: string;
+          updated_at?: string;
+        };
+        Update: {
+          contact_id?: string | null;
+          name?: string;
+          email?: string | null;
+          phone?: string | null;
+          company_name?: string | null;
+          subject?: string | null;
+          message?: string;
+          preferred_contact_method?: "phone" | "whatsapp" | "email" | null;
+          status?: "new" | "contacted" | "qualified" | "proposal_sent" | "converted" | "lost";
+          priority?: "low" | "medium" | "high" | "urgent";
+          assigned_member_id?: string | null;
+          next_follow_up_at?: string | null;
+          converted_at?: string | null;
+          lost_reason?: string | null;
+          updated_at?: string;
+        };
+        Relationships: Rel[];
+      };
+      lead_notes: {
+        Row: {
+          id: string;
+          lead_id: string;
+          author_user_id: string | null;
+          author_name: string;
+          note: string;
+          created_at: string;
+          updated_at: string;
+        };
+        Insert: {
+          id?: string;
+          lead_id: string;
+          author_user_id?: string | null;
+          author_name: string;
+          note: string;
+          created_at?: string;
+          updated_at?: string;
+        };
+        Update: {
+          note?: string;
+          updated_at?: string;
+        };
+        Relationships: Rel[];
+      };
+      lead_activities: {
+        Row: {
+          id: string;
+          lead_id: string;
+          activity_type:
+            | "lead_created"
+            | "status_changed"
+            | "priority_changed"
+            | "assigned"
+            | "note_added"
+            | "followup_scheduled"
+            | "followup_completed"
+            | "converted_to_contact"
+            | "marked_lost";
+          description: string;
+          metadata: Json;
+          performed_by: string | null;
+          performed_by_name: string | null;
+          created_at: string;
+        };
+        Insert: {
+          id?: string;
+          lead_id: string;
+          activity_type:
+            | "lead_created"
+            | "status_changed"
+            | "priority_changed"
+            | "assigned"
+            | "note_added"
+            | "followup_scheduled"
+            | "followup_completed"
+            | "converted_to_contact"
+            | "marked_lost";
+          description: string;
+          metadata?: Json;
+          performed_by?: string | null;
+          performed_by_name?: string | null;
+          created_at?: string;
+        };
+        Update: Record<string, never>;
+        Relationships: Rel[];
+      };
+      lead_followups: {
+        Row: {
+          id: string;
+          lead_id: string;
+          assigned_member_id: string | null;
+          scheduled_at: string;
+          status: "pending" | "completed" | "cancelled";
+          notes: string | null;
+          created_by: string | null;
+          created_at: string;
+          updated_at: string;
+        };
+        Insert: {
+          id?: string;
+          lead_id: string;
+          assigned_member_id?: string | null;
+          scheduled_at: string;
+          status?: "pending" | "completed" | "cancelled";
+          notes?: string | null;
+          created_by?: string | null;
+          created_at?: string;
+          updated_at?: string;
+        };
+        Update: {
+          assigned_member_id?: string | null;
+          scheduled_at?: string;
+          status?: "pending" | "completed" | "cancelled";
+          notes?: string | null;
+          updated_at?: string;
+        };
+        Relationships: Rel[];
+      };
+      notifications: {
+        Row: {
+          id: string;
+          recipient_user_id: string;
+          organization_id: string | null;
+          lead_id: string | null;
+          title: string;
+          body: string;
+          category: "lead" | "system" | "team" | "billing" | "admin";
+          href: string | null;
+          read: boolean;
+          created_at: string;
+        };
+        Insert: {
+          id?: string;
+          recipient_user_id: string;
+          organization_id?: string | null;
+          lead_id?: string | null;
+          title: string;
+          body?: string;
+          category?: "lead" | "system" | "team" | "billing" | "admin";
+          href?: string | null;
+          read?: boolean;
+          created_at?: string;
+        };
+        Update: {
+          read?: boolean;
+        };
+        Relationships: Rel[];
+      };
     };
     Views: {
       public_published_cards: {
@@ -349,6 +713,66 @@ export interface Database {
           org_logo_url?: string | null;
         };
         Returns: string;
+      };
+      check_slug_available: {
+        Args: {
+          p_slug: string;
+          p_exclude_card_id?: string | null;
+        };
+        Returns: boolean;
+      };
+      update_card_slug: {
+        Args: {
+          p_card_id: string;
+          p_new_slug: string;
+        };
+        Returns: string;
+      };
+      accept_organization_invitation: {
+        Args: {
+          p_token_hash: string;
+        };
+        Returns: string;
+      };
+      create_card_with_draft: {
+        Args: {
+          p_slug: string;
+          p_ownership_type: "individual" | "organization";
+          p_organization_id: string | null;
+          p_assigned_member_id: string | null;
+          p_name: string;
+          p_template_id: string;
+          p_template_version: string;
+          p_visibility: "public" | "unlisted" | "private";
+          p_content: Json;
+        };
+        Returns: string;
+      };
+      publish_card_snapshot: {
+        Args: {
+          p_card_id: string;
+          p_expected_revision?: number | null;
+        };
+        Returns: Database["public"]["Tables"]["card_published_snapshots"]["Row"][];
+      };
+      submit_public_card_enquiry: {
+        Args: {
+          p_card_slug: string;
+          p_name: string;
+          p_email?: string | null;
+          p_phone?: string | null;
+          p_company_name?: string | null;
+          p_subject?: string | null;
+          p_message?: string | null;
+          p_preferred_contact_method?: string | null;
+          p_consent_given?: boolean;
+          p_source?: string;
+          p_dedupe_hash?: string | null;
+        };
+        Returns: {
+          lead_id: string;
+          created_at: string;
+        }[];
       };
     };
   };

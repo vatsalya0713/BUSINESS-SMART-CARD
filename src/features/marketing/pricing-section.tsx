@@ -27,13 +27,13 @@ export function PricingSection({
   return (
     <div className="space-y-8">
       <div className="flex flex-wrap items-center justify-center gap-4">
-        <div className="inline-flex items-center rounded-lg border bg-card p-1" role="group" aria-label="Billing interval">
+        <div className="inline-flex items-center rounded-full border bg-ivory p-1 dark:bg-secondary" role="group" aria-label="Billing interval">
           <button
             type="button"
             onClick={() => setInterval("monthly")}
             className={cn(
-              "rounded-md px-3.5 py-1.5 text-xs font-medium transition-colors",
-              interval === "monthly" ? "bg-primary text-primary-foreground" : "text-muted-foreground hover:text-foreground",
+              "rounded-full px-4 py-1.5 text-xs font-medium transition-colors",
+              interval === "monthly" ? "bg-navy text-white dark:bg-gold dark:text-navy" : "text-muted-foreground hover:text-foreground",
             )}
           >
             Monthly
@@ -42,16 +42,16 @@ export function PricingSection({
             type="button"
             onClick={() => setInterval("yearly")}
             className={cn(
-              "inline-flex items-center gap-1.5 rounded-md px-3.5 py-1.5 text-xs font-medium transition-colors",
-              interval === "yearly" ? "bg-primary text-primary-foreground" : "text-muted-foreground hover:text-foreground",
+              "inline-flex items-center gap-1.5 rounded-full px-4 py-1.5 text-xs font-medium transition-colors",
+              interval === "yearly" ? "bg-navy text-white dark:bg-gold dark:text-navy" : "text-muted-foreground hover:text-foreground",
             )}
           >
             Yearly
             {savings > 0 && (
               <span
                 className={cn(
-                  "rounded px-1.5 py-0.5 text-[10px] font-semibold",
-                  interval === "yearly" ? "bg-white/20 text-white" : "bg-success/15 text-success",
+                  "rounded-full px-1.5 py-0.5 text-[10px] font-semibold",
+                  interval === "yearly" ? "bg-gold/25 text-gold-light dark:bg-navy/20 dark:text-navy" : "bg-forest/15 text-forest dark:text-emerald-300",
                 )}
               >
                 Save {savings}%
@@ -61,15 +61,15 @@ export function PricingSection({
         </div>
 
         {showCurrencyToggle && (
-          <div className="inline-flex items-center rounded-lg border bg-card p-1" role="group" aria-label="Display currency">
+          <div className="inline-flex items-center rounded-full border bg-ivory p-1 dark:bg-secondary" role="group" aria-label="Display currency">
             {SUPPORTED_CURRENCIES.map((cur) => (
               <button
                 key={cur}
                 type="button"
                 onClick={() => setCurrency(cur)}
                 className={cn(
-                  "rounded-md px-3 py-1.5 text-xs font-medium transition-colors",
-                  currency === cur ? "bg-foreground text-background" : "text-muted-foreground hover:text-foreground",
+                  "rounded-full px-3.5 py-1.5 text-xs font-medium transition-colors",
+                  currency === cur ? "bg-navy text-white dark:bg-gold dark:text-navy" : "text-muted-foreground hover:text-foreground",
                 )}
               >
                 {cur}
@@ -83,37 +83,50 @@ export function PricingSection({
         {PLANS.map((plan) => {
           const price = getPlanPrice(plan, interval, currency);
           const isCurrent = currentPlanId === plan.id;
+          const isHighlighted = Boolean(plan.highlighted);
           return (
             <div
               key={plan.id}
               className={cn(
-                "flex flex-col rounded-2xl border bg-card p-6 shadow-xs",
-                plan.highlighted && "border-primary ring-1 ring-primary",
+                "flex flex-col rounded-2xl border p-6 transition-shadow",
+                isHighlighted
+                  ? "border-gold/55 bg-navy text-ivory shadow-xl ring-1 ring-gold/40 dark:bg-midnight"
+                  : "border-border bg-card shadow-xs hover:shadow-md",
               )}
             >
               <div className="flex items-center justify-between gap-2">
-                <h3 className="type-h3">{plan.name}</h3>
-                {plan.badge && <Badge>{plan.badge}</Badge>}
+                <h3 className={cn("font-editorial text-xl font-semibold", isHighlighted ? "text-ivory" : "text-foreground")}>
+                  {plan.name}
+                </h3>
+                {plan.badge && (
+                  <Badge variant={isHighlighted ? "gold" : "secondary"}>{plan.badge}</Badge>
+                )}
               </div>
-              <p className="type-body-sm mt-2 min-h-10 text-muted-foreground">{plan.description}</p>
+              <p className={cn("type-body-sm mt-2 min-h-10", isHighlighted ? "text-ivory/80" : "text-muted-foreground")}>
+                {plan.description}
+              </p>
 
-              <div className="mt-5 border-b pb-5">
+              <div className={cn("mt-5 border-b pb-5", isHighlighted ? "border-white/15" : "border-border")}>
                 {price ? (
                   <div>
-                    <span className="text-3xl font-semibold tracking-tight tabular-nums">
+                    <span className={cn("text-3xl font-semibold tracking-tight tabular-nums", isHighlighted ? "text-white" : "text-foreground")}>
                       {formatCurrency(price.perMonth, currency)}
                     </span>
-                    <span className="text-xs text-muted-foreground"> / month</span>
+                    <span className={cn("text-xs", isHighlighted ? "text-ivory/70" : "text-muted-foreground")}> / month</span>
                     {interval === "yearly" && price.total > 0 && (
-                      <p className="mt-1 text-xs text-muted-foreground">
+                      <p className={cn("mt-1 text-xs", isHighlighted ? "text-gold-light" : "text-muted-foreground")}>
                         Billed {formatCurrency(price.total, currency)} yearly
                       </p>
                     )}
                   </div>
                 ) : (
                   <div>
-                    <span className="text-2xl font-semibold tracking-tight">Custom</span>
-                    <p className="mt-1 text-xs text-muted-foreground">Volume pricing &amp; SLA</p>
+                    <span className={cn("text-2xl font-semibold tracking-tight", isHighlighted ? "text-white" : "text-foreground")}>
+                      Custom
+                    </span>
+                    <p className={cn("mt-1 text-xs", isHighlighted ? "text-ivory/75" : "text-muted-foreground")}>
+                      Volume pricing &amp; SLA
+                    </p>
                   </div>
                 )}
               </div>
@@ -121,7 +134,7 @@ export function PricingSection({
               <ul className="mt-5 flex-1 space-y-2.5 text-sm">
                 {plan.features.map((f) => (
                   <li key={f} className="flex items-start gap-2">
-                    <Check className="mt-0.5 size-4 shrink-0 text-primary" />
+                    <Check className={cn("mt-0.5 size-4 shrink-0", isHighlighted ? "text-gold-light" : "text-gold")} />
                     <span>{f}</span>
                   </li>
                 ))}
@@ -131,15 +144,22 @@ export function PricingSection({
                 {onSelectPlan ? (
                   <Button
                     type="button"
-                    variant={isCurrent ? "outline" : plan.highlighted ? "default" : "outline"}
-                    className="w-full"
+                    variant={isCurrent ? "outline" : isHighlighted ? "gold" : "outline"}
+                    className={cn(
+                      "w-full",
+                      isHighlighted && isCurrent && "border-white/25 bg-transparent text-white hover:bg-white/10",
+                    )}
                     disabled={isCurrent}
                     onClick={() => onSelectPlan(plan.id, interval)}
                   >
                     {isCurrent ? "Current Plan" : plan.cta}
                   </Button>
                 ) : (
-                  <Button variant={plan.highlighted ? "default" : "outline"} className="w-full" asChild>
+                  <Button
+                    variant={isHighlighted ? "gold" : "outline"}
+                    className={cn("w-full", !isHighlighted && "bg-card")}
+                    asChild
+                  >
                     <Link href={plan.id === "enterprise" ? "/contact" : "/signup"}>{plan.cta}</Link>
                   </Button>
                 )}

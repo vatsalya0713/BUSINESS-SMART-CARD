@@ -11,7 +11,7 @@ export default async function DashboardCardsPage() {
   const serverServices = getServerServices();
   const user = await serverServices.session.getCurrentUser();
   const [cards, templates] = await Promise.all([
-    user ? serverServices.cards.list({ ownerId: user.id }) : Promise.resolve([]),
+    user ? serverServices.cards.list({ scope: "all_accessible" }) : Promise.resolve([]),
     serverServices.templates.list(),
   ]);
   return <MyCardsClient initialCards={cards} templates={templates} />;

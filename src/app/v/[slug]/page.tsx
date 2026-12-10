@@ -3,9 +3,12 @@ import Link from "next/link";
 import { notFound, redirect } from "next/navigation";
 import { Download, MessageCircle, Phone } from "lucide-react";
 
+import { PublicCard3DShowcase } from "@/features/card-3d/public-card-3d-showcase";
 import { BusinessCardRenderer } from "@/features/templates/components/card-renderer";
 import { telHref, whatsappHref } from "@/lib/safe-url";
 import { getServerServices } from "@/services/server";
+
+export const revalidate = 30;
 
 export async function generateStaticParams() {
   const slugs = await getServerServices().cards.listPublishedSlugs();
@@ -24,15 +27,23 @@ export async function generateMetadata({ params }: PageProps<"/v/[slug]">): Prom
 
   const title = `${card.profile.fullName} — ${card.profile.designation}`;
   const description = card.business.tagline ?? card.profile.bio.slice(0, 150);
+  const canonicalPath = `/v/${encodeURIComponent(card.slug)}`;
 
   return {
     title,
     description,
+    alternates: card.visibility === "public" ? { canonical: canonicalPath } : undefined,
     robots: card.visibility === "public" ? { index: true, follow: true } : { index: false, follow: false },
     openGraph: {
       title,
       description,
       type: "profile",
+      url: canonicalPath,
+    },
+    twitter: {
+      card: "summary",
+      title,
+      description,
     },
   };
 }
@@ -63,8 +74,11 @@ export default async function PublicBusinessCardPage({ params }: PageProps<"/v/[
         </div>
       </div>
 
-      {/* Rendered template */}
-      <div className="mx-auto max-w-xl sm:my-6 sm:overflow-hidden sm:rounded-2xl sm:border sm:shadow-lg">
+      {/* Interactive 3D Physical Business Card Hero Showcase */}
+      <PublicCard3DShowcase card={card} template={template} />
+
+      {/* Full Digital Profile Sections & Contact Actions */}
+      <div id="full-profile" className="mx-auto max-w-xl sm:my-6 sm:overflow-hidden sm:rounded-2xl sm:border sm:shadow-lg">
         <BusinessCardRenderer card={card} template={template} interactive />
       </div>
 

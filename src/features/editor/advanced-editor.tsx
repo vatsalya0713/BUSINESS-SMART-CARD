@@ -18,10 +18,13 @@ import {
 } from "@dnd-kit/sortable";
 import { CSS } from "@dnd-kit/utilities";
 import {
+  AlertCircle,
   ArrowDown,
   ArrowLeft,
   ArrowUp,
+  Box,
   Check,
+  Clock,
   Eye,
   EyeOff,
   GripVertical,
@@ -29,18 +32,21 @@ import {
   Monitor,
   Plus,
   Redo2,
+  RefreshCw,
   RotateCcw,
   Save,
   Smartphone,
   Undo2,
 } from "lucide-react";
+import dynamic from "next/dynamic";
 import { useRouter } from "next/navigation";
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
 import { toast } from "sonner";
 
 import { ColorPicker } from "@/components/shared/color-picker";
 import { ConfirmDialog } from "@/components/shared/confirm-dialog";
 import { StatusBadge } from "@/components/shared/status-badge";
+import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
@@ -49,18 +55,58 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { Switch } from "@/components/ui/switch";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { ALL_SECTION_TYPES } from "@/config/card-defaults";
+import { PHYSICAL_FINISH_OPTIONS, PHYSICAL_MATERIAL_OPTIONS } from "@/features/card-3d/materials";
 import { BusinessCardRenderer } from "@/features/templates/components/card-renderer";
 import { DEFAULT_TEMPLATE_TOKENS, resolveTokens } from "@/features/templates/tokens";
+import { slugify } from "@/lib/format";
 import { TEMPLATE_FONTS, type TemplateFontKey } from "@/lib/fonts";
+import { isSupabaseProviderEnabled } from "@/lib/supabase/env";
+import { cn } from "@/lib/utils";
 import { services } from "@/services";
 import type {
   BusinessCard,
   CardSectionConfig,
   CardSectionType,
   CardThemeOverrides,
+  CardVisibility,
+  PhysicalCardFinish,
+  PhysicalCardMaterialPreset,
   TemplateDefinition,
 } from "@/types";
-import { cn } from "@/lib/utils";
+
+import { useDraftAutosave } from "./use-draft-autosave";
+
+const LazyPhysicalCard3D = dynamic(
+  () => import("@/features/card-3d/physical-business-card-3d").then((m) => m.PhysicalBusinessCard3D),
+  {
+    ssr: false,
+    loading: () => (
+      <div className="mx-auto aspect-[1.75/1] w-full max-w-[440px] animate-pulse rounded-[18px] border bg-muted/60" />
+    ),
+  },
+);
+
+function buildDraftPayload(c: BusinessCard) {
+  return {
+    name: c.name,
+    slug: c.slug,
+    templateId: c.templateId,
+    templateVersion: c.templateVersion,
+    visibility: c.visibility,
+    profile: c.profile,
+    business: c.business,
+    contact: c.contact,
+    socials: c.socials,
+    sections: c.sections,
+    services: c.services,
+    products: c.products,
+    gallery: c.gallery,
+    portfolio: c.portfolio,
+    testimonials: c.testimonials,
+    hours: c.hours,
+    theme: c.theme,
+  };
+}
 
 function SortableSectionRow({
   section,
@@ -149,6 +195,7 @@ export function AdvancedCardEditor({
   initialTemplates?: TemplateDefinition[];
 }) {
   const router = useRouter();
+  const isSupabaseMode = isSupabaseProviderEnabled();
   const [templates, setTemplates] = useState<TemplateDefinition[]>(initialTemplates ?? []);
   const [history, setHistory] = useState<{ past: BusinessCard[]; present: BusinessCard; future: BusinessCard[] }>({
     past: [],
@@ -168,15 +215,49 @@ export function AdvancedCardEditor({
     };
   }, [initialTemplates]);
 
-  const [savedSnapshot, setSavedSnapshot] = useState<string>(() => JSON.stringify(initialCard));
-  const isDirty = JSON.stringify(card) !== savedSnapshot;
+  const initialDraftKey = useMemo(() => JSON.stringify(buildDraftPayload(initialCard)), [initialCard]);
+  const currentPayload = useMemo(() => buildDraftPayload(card), [card]);
 
-  const [device, setDevice] = useState<"mobile" | "desktop">("mobile");
+  const [device, setDevice] = useState<"mobile" | "desktop" | "3d">("mobile");
   const [mobilePanel, setMobilePanel] = useState<"sections" | "preview" | "style">("preview");
   const [selectedSectionId, setSelectedSectionId] = useState<string | null>(initialCard.sections[0]?.id ?? null);
-  const [saving, setSaving] = useState(false);
+  const [publishing, setPublishing] = useState(false);
   const [previewOpen, setPreviewOpen] = useState(false);
   const [leaveConfirmOpen, setLeaveConfirmOpen] = useState(false);
+
+  const persistDraft = useCallback(
+    async (latestPayload: ReturnType<typeof buildDraftPayload>) => {
+      const draftRes = await services.cards.saveDraft(card.id, latestPayload, card.revision);
+      if (draftRes.ok && draftRes.data) {
+        setHistory((h) => ({
+          ...h,
+          present: {
+            ...h.present,
+            revision: draftRes.data!.revision,
+            updatedAt: draftRes.data!.updatedAt,
+          },
+        }));
+        return { ok: true };
+      }
+      return {
+        ok: false,
+        error: draftRes.error ?? "Unable to save draft",
+        errorCode: draftRes.errorCode,
+      };
+    },
+    [card.id, card.revision],
+  );
+
+  const autosave = useDraftAutosave({
+    value: currentPayload,
+    savedKey: initialDraftKey,
+    enabled: true,
+    debounceMs: 1500,
+    onSave: persistDraft,
+  });
+
+  const isDirty = autosave.isDirty;
+  const saving = autosave.status === "saving";
 
   const commit = useCallback((updater: (prev: BusinessCard) => BusinessCard) => {
     setHistory((h) => {
@@ -255,54 +336,42 @@ export function AdvancedCardEditor({
   }
 
   async function save(publish = false) {
-    setSaving(true);
-    const draftRes = await services.cards.saveDraft(
-      card.id,
-      {
-        name: card.name,
-        slug: card.slug,
-        templateId: card.templateId,
-        templateVersion: card.templateVersion,
-        visibility: card.visibility,
-        profile: card.profile,
-        business: card.business,
-        contact: card.contact,
-        socials: card.socials,
-        sections: card.sections,
-        services: card.services,
-        products: card.products,
-        gallery: card.gallery,
-        portfolio: card.portfolio,
-        testimonials: card.testimonials,
-        hours: card.hours,
-        theme: card.theme,
-      },
-      card.revision,
-    );
-
-    if (!draftRes.ok || !draftRes.data) {
-      setSaving(false);
-      toast.error(draftRes.error ?? "Unable to save draft");
+    if (publish) setPublishing(true);
+    const saveRes = await autosave.saveNow();
+    if (!saveRes.ok) {
+      setPublishing(false);
+      toast.error(saveRes.error ?? "Unable to save draft");
       return;
     }
 
-    let finalRevision = draftRes.data.revision;
     if (publish) {
-      const pubRes = await services.cards.publish(card.id, draftRes.data.revision);
+      const pubRes = await services.cards.publish(card.id);
       if (!pubRes.ok) {
-        setSaving(false);
+        setPublishing(false);
         toast.error(pubRes.error ?? "Draft saved, but publishing failed");
         return;
       }
-      finalRevision = draftRes.data.revision;
+      const refreshed = await services.cards.getById(card.id);
+      const nextCard = refreshed ?? { ...card, status: "published" as const };
+      setHistory((h) => ({ ...h, present: nextCard }));
+      autosave.markSynced(JSON.stringify(buildDraftPayload(nextCard)));
+      toast.success(isSupabaseMode ? "Card published live" : "Card published (demo)");
+      setPublishing(false);
+      return;
     }
 
-    const refreshed = await services.cards.getById(card.id);
-    setSaving(false);
-    const nextCard = refreshed ?? { ...card, revision: finalRevision, ...(publish ? { status: "published" as const } : {}) };
-    setHistory((h) => ({ ...h, present: nextCard }));
-    setSavedSnapshot(JSON.stringify(nextCard));
-    toast.success(publish ? "Card published (demo)" : "Design draft saved (demo)");
+    toast.success(isSupabaseMode ? "Design draft saved" : "Design draft saved (demo)");
+  }
+
+  async function reloadLatest() {
+    const latest = await services.cards.getById(card.id);
+    if (latest) {
+      setHistory({ past: [], present: latest, future: [] });
+      autosave.markSynced(JSON.stringify(buildDraftPayload(latest)));
+      toast.success("Reloaded latest saved version.");
+    } else {
+      toast.error("Unable to reload latest draft.");
+    }
   }
 
   const fallbackTemplate: TemplateDefinition = {
@@ -369,7 +438,37 @@ export function AdvancedCardEditor({
             className="h-8 w-44 text-xs font-semibold sm:w-56"
           />
           <StatusBadge status={card.status} />
-          {isDirty && <span className="hidden text-[11px] font-medium text-warning sm:inline">Unsaved changes</span>}
+          <span
+            role="status"
+            className="hidden items-center gap-1 rounded-full bg-muted px-2 py-0.5 text-[11px] font-medium text-muted-foreground sm:inline-flex"
+          >
+            {autosave.status === "saving" && (
+              <>
+                <Loader2 className="size-3 animate-spin" /> Saving…
+              </>
+            )}
+            {autosave.status === "saved" && (
+              <>
+                <Check className="size-3 text-success" /> Saved
+              </>
+            )}
+            {autosave.status === "dirty" && (
+              <>
+                <Clock className="size-3 text-warning" /> Unsaved changes
+              </>
+            )}
+            {autosave.status === "error" && (
+              <>
+                <AlertCircle className="size-3 text-destructive" /> Save error
+              </>
+            )}
+            {autosave.status === "conflict" && (
+              <>
+                <AlertCircle className="size-3 text-destructive" /> Conflict
+              </>
+            )}
+            {autosave.status === "idle" && <>v{card.revision ?? 1}</>}
+          </span>
         </div>
 
         <div className="flex flex-wrap items-center gap-1.5">
@@ -382,14 +481,33 @@ export function AdvancedCardEditor({
           <Button type="button" size="sm" variant="outline" onClick={() => setPreviewOpen(true)}>
             <Eye /> Preview
           </Button>
-          <Button type="button" size="sm" variant="outline" disabled={saving} onClick={() => save(false)}>
+          <Button type="button" size="sm" variant="outline" disabled={saving || publishing} onClick={() => save(false)}>
             {saving ? <Loader2 className="animate-spin" /> : <Save />} Save
           </Button>
-          <Button type="button" size="sm" disabled={saving} onClick={() => save(true)}>
-            <Check /> Publish
+          <Button type="button" size="sm" disabled={saving || publishing} onClick={() => save(true)}>
+            {publishing ? <Loader2 className="animate-spin" /> : <Check />}
+            {card.status === "published" ? "Republish" : "Publish"}
           </Button>
         </div>
       </div>
+
+      {(autosave.status === "error" || autosave.status === "conflict") && (
+        <Alert variant="destructive">
+          <AlertDescription className="flex flex-wrap items-center justify-between gap-2">
+            <span>{autosave.errorMessage ?? "Unable to sync draft changes. Unsaved edits are preserved locally."}</span>
+            <div className="flex gap-2">
+              {autosave.status === "conflict" && (
+                <Button type="button" size="sm" variant="outline" onClick={reloadLatest}>
+                  <RefreshCw /> Reload Latest
+                </Button>
+              )}
+              <Button type="button" size="sm" variant="outline" onClick={() => save(false)}>
+                Retry
+              </Button>
+            </div>
+          </AlertDescription>
+        </Alert>
+      )}
 
       {/* Mobile Studio Panel Switcher */}
       <div className="grid grid-cols-3 rounded-lg border bg-card p-1 lg:hidden">
@@ -523,18 +641,34 @@ export function AdvancedCardEditor({
               >
                 <Monitor className="size-3.5" /> Desktop
               </button>
+              <button
+                type="button"
+                onClick={() => setDevice("3d")}
+                className={cn(
+                  "inline-flex items-center gap-1.5 rounded-md px-2.5 py-1 text-xs font-medium",
+                  device === "3d" ? "bg-primary text-primary-foreground" : "text-muted-foreground",
+                )}
+              >
+                <Box className="size-3.5" /> 3D Card
+              </button>
             </div>
           </div>
 
           <div className="flex-1 overflow-y-auto py-2">
-            <div
-              className={cn(
-                "mx-auto overflow-hidden rounded-2xl border shadow-lg transition-all",
-                device === "mobile" ? "max-w-[375px]" : "max-w-2xl",
-              )}
-            >
-              <BusinessCardRenderer card={card} template={template} interactive={false} compact={device === "mobile"} />
-            </div>
+            {device === "3d" ? (
+              <div className="mx-auto max-w-lg rounded-2xl border bg-card/85 p-4 shadow-md">
+                <LazyPhysicalCard3D card={card} template={template} interactive={false} showControls />
+              </div>
+            ) : (
+              <div
+                className={cn(
+                  "mx-auto overflow-hidden rounded-2xl border shadow-lg transition-all",
+                  device === "mobile" ? "max-w-[375px]" : "max-w-2xl",
+                )}
+              >
+                <BusinessCardRenderer card={card} template={template} interactive={false} compact={device === "mobile"} />
+              </div>
+            )}
           </div>
         </section>
 
@@ -582,6 +716,53 @@ export function AdvancedCardEditor({
               <ColorPicker label="Background" value={resolved.backgroundColor} onChange={(v) => updateTheme({ backgroundColor: v })} />
               <ColorPicker label="Surface" value={resolved.surfaceColor} onChange={(v) => updateTheme({ surfaceColor: v })} />
               <ColorPicker label="Text" value={resolved.textColor} onChange={(v) => updateTheme({ textColor: v })} />
+
+              <div className="space-y-1.5 border-t pt-3">
+                <Label className="type-label">Physical Finish</Label>
+                <Select
+                  value={card.theme.cardFinish ?? "auto"}
+                  onValueChange={(v) =>
+                    updateTheme({ cardFinish: v === "auto" ? undefined : (v as PhysicalCardFinish) })
+                  }
+                >
+                  <SelectTrigger className="w-full" aria-label="Physical finish">
+                    <SelectValue />
+                  </SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="auto">Template Default</SelectItem>
+                    {PHYSICAL_FINISH_OPTIONS.map((f) => (
+                      <SelectItem key={f.id} value={f.id}>
+                        {f.label}
+                      </SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
+              </div>
+
+              <div className="space-y-1.5">
+                <Label className="type-label">Card Material</Label>
+                <Select
+                  value={card.theme.cardMaterialPreset ?? "auto"}
+                  onValueChange={(v) =>
+                    updateTheme({
+                      cardMaterialPreset:
+                        v === "auto" ? undefined : (v as PhysicalCardMaterialPreset),
+                    })
+                  }
+                >
+                  <SelectTrigger className="w-full" aria-label="Card material">
+                    <SelectValue />
+                  </SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="auto">Template Default</SelectItem>
+                    {PHYSICAL_MATERIAL_OPTIONS.map((m) => (
+                      <SelectItem key={m.id} value={m.id}>
+                        {m.label}
+                      </SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
+              </div>
             </TabsContent>
 
             <TabsContent value="type" className="space-y-4">
@@ -619,6 +800,30 @@ export function AdvancedCardEditor({
 
             <TabsContent value="layout" className="space-y-4">
               <div className="space-y-1.5">
+                <Label htmlFor="adv-slug" className="type-label">Public Slug</Label>
+                <Input
+                  id="adv-slug"
+                  className="font-mono text-xs"
+                  value={card.slug}
+                  onChange={(e) => commit((c) => ({ ...c, slug: slugify(e.target.value) }))}
+                />
+              </div>
+
+              <div className="space-y-1.5">
+                <Label htmlFor="adv-vis" className="type-label">Visibility</Label>
+                <Select value={card.visibility} onValueChange={(v) => commit((c) => ({ ...c, visibility: v as CardVisibility }))}>
+                  <SelectTrigger id="adv-vis" className="w-full">
+                    <SelectValue />
+                  </SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="public">Public (indexed)</SelectItem>
+                    <SelectItem value="unlisted">Unlisted (noindex)</SelectItem>
+                    <SelectItem value="private">Private (hidden)</SelectItem>
+                  </SelectContent>
+                </Select>
+              </div>
+
+              <div className="space-y-1.5 border-t pt-3">
                 <Label className="type-label">Background Style</Label>
                 <Select
                   value={resolved.backgroundStyle}

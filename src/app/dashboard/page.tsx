@@ -12,7 +12,7 @@ export default async function DashboardOverviewPage() {
   const serverServices = getServerServices();
   const user = await serverServices.session.getCurrentUser();
   const [cards, report, leads, activity] = await Promise.all([
-    user ? serverServices.cards.list({ ownerId: user.id }) : Promise.resolve([]),
+    user ? serverServices.cards.list({ scope: "all_accessible" }) : Promise.resolve([]),
     serverServices.analytics.getReport(rangeFromPreset("30d")),
     serverServices.leads.list(),
     serverServices.analytics.getRecentActivity(),

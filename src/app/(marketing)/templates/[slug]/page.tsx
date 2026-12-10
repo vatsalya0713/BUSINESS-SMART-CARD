@@ -10,6 +10,7 @@ import { categoryLabel } from "@/config/template-categories";
 import { TemplateDetailPreview } from "@/features/templates/components/template-detail-preview";
 import { TEMPLATE_FONTS } from "@/lib/fonts";
 import { getServerServices } from "@/services/server";
+import type { CardPublicView } from "@/types";
 
 export async function generateStaticParams() {
   const templates = await getServerServices().templates.list();
@@ -34,7 +35,46 @@ export default async function TemplateDetailPage({ params }: PageProps<"/templat
 
   const samples = await serverServices.cards.listSamplePreviewCards();
   const sampleBase = samples.find((c) => c.id === tpl.preview.sampleCardId) ?? samples[0];
-  const sampleCard = { ...sampleBase, templateId: tpl.id, templateVersion: tpl.version, theme: {} };
+  const fallbackPreviewCard: CardPublicView = {
+    id: `preview-${tpl.id}`,
+    slug: "",
+    name: `${tpl.name} Preview`,
+    templateId: tpl.id,
+    templateVersion: tpl.version,
+    visibility: "public",
+    accountType: "individual",
+    profile: {
+      fullName: "Aarav Mehta",
+      designation: "Founder & Product Strategist",
+      bio: "Helping modern Indian businesses build memorable digital identities with verified contacts and smart lead capture.",
+    },
+    business: {
+      companyName: "Studio Meridian",
+      category: tpl.recommendedFor[0] ?? "other",
+      tagline: tpl.preview.description,
+    },
+    contact: {
+      email: "hello@businesssmartcard.in",
+      website: "https://businesssmartcard.in",
+      address: "Bengaluru, India",
+    },
+    socials: [],
+    sections: tpl.supportedSections.map((type, idx) => ({
+      id: `sec-${idx}-${type}`,
+      type,
+      visible: true,
+    })),
+    services: [],
+    products: [],
+    gallery: [],
+    portfolio: [],
+    testimonials: [],
+    hours: [],
+    theme: {},
+  };
+  const sampleCard: CardPublicView = sampleBase
+    ? { ...sampleBase, templateId: tpl.id, templateVersion: tpl.version, theme: {} }
+    : fallbackPreviewCard;
 
   return (
     <div className="container-page py-10 sm:py-14">
@@ -58,9 +98,11 @@ export default async function TemplateDetailPage({ params }: PageProps<"/templat
               <Button size="lg" asChild>
                 <Link href={`/dashboard/cards/create?template=${encodeURIComponent(tpl.id)}`}>Use This Template</Link>
               </Button>
-              <Button size="lg" variant="outline" asChild>
-                <Link href={`/v/${sampleBase.slug}`}>View Live Example Card</Link>
-              </Button>
+              {sampleBase && (
+                <Button size="lg" variant="outline" asChild>
+                  <Link href={`/v/${sampleBase.slug}`}>View Live Example Card</Link>
+                </Button>
+              )}
             </div>
           </div>
 

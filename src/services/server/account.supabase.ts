@@ -1,6 +1,7 @@
 import "server-only";
 
 import { getSupabaseServerClient } from "@/lib/supabase/server";
+import type { Database } from "@/lib/supabase/types";
 import {
   deleteAccountRequestSchema,
   updateAccountPreferencesSchema,
@@ -13,7 +14,7 @@ import type { AccountPreferences, AccountPrivacySettings, User } from "@/types";
 
 import { supabaseServerSessionService } from "./session.supabase";
 
-let defaultPrefs: AccountPreferences = {
+const DEFAULT_PREFERENCES: Readonly<AccountPreferences> = Object.freeze({
   theme: "system",
   defaultCurrency: "INR",
   language: "en",
@@ -21,13 +22,37 @@ let defaultPrefs: AccountPreferences = {
   emailNotifications: true,
   leadAlerts: true,
   weeklyDigest: false,
-};
+});
 
-let defaultPrivacy: AccountPrivacySettings = {
+const DEFAULT_PRIVACY: Readonly<AccountPrivacySettings> = Object.freeze({
   showPoweredByBadge: true,
   allowSearchIndexingByDefault: true,
   shareAnalyticsWithOrgAdmins: true,
-};
+});
+
+type UserSettingsRow = Database["public"]["Tables"]["user_settings"]["Row"];
+
+function mapPreferencesRow(row: Partial<UserSettingsRow> | null, fallbackLanguage?: string): AccountPreferences {
+  return {
+    theme: row?.theme ?? DEFAULT_PREFERENCES.theme,
+    defaultCurrency: row?.default_currency ?? DEFAULT_PREFERENCES.defaultCurrency,
+    language: row?.language ?? fallbackLanguage ?? DEFAULT_PREFERENCES.language,
+    timezone: row?.timezone ?? DEFAULT_PREFERENCES.timezone,
+    emailNotifications: row?.email_notifications ?? DEFAULT_PREFERENCES.emailNotifications,
+    leadAlerts: row?.lead_alerts ?? DEFAULT_PREFERENCES.leadAlerts,
+    weeklyDigest: row?.weekly_digest ?? DEFAULT_PREFERENCES.weeklyDigest,
+  };
+}
+
+function mapPrivacyRow(row: Partial<UserSettingsRow> | null): AccountPrivacySettings {
+  return {
+    showPoweredByBadge: row?.show_powered_by_badge ?? DEFAULT_PRIVACY.showPoweredByBadge,
+    allowSearchIndexingByDefault:
+      row?.allow_search_indexing_by_default ?? DEFAULT_PRIVACY.allowSearchIndexingByDefault,
+    shareAnalyticsWithOrgAdmins:
+      row?.share_analytics_with_org_admins ?? DEFAULT_PRIVACY.shareAnalyticsWithOrgAdmins,
+  };
+}
 
 export const supabaseServerAccountService = {
   async getProfile(): Promise<User | null> {
@@ -65,12 +90,21 @@ export const supabaseServerAccountService = {
     return okResult(updated);
   },
 
-  async getPreferences() {
-    const user = await supabaseServerSessionService.getCurrentUser();
-    return {
-      ...defaultPrefs,
-      ...(user ? { language: user.language } : {}),
-    };
+  async getPreferences(): Promise<AccountPreferences> {
+    const supabase = await getSupabaseServerClient();
+    const {
+      data: { user },
+    } = await supabase.auth.getUser();
+    if (!user) {
+      return { ...DEFAULT_PREFERENCES };
+    }
+
+    const [{ data: settings }, { data: profile }] = await Promise.all([
+      supabase.from("user_settings").select("*").eq("user_id", user.id).maybeSingle(),
+      supabase.from("profiles").select("language").eq("id", user.id).maybeSingle(),
+    ]);
+
+    return mapPreferencesRow(settings ?? null, profile?.language);
   },
 
   async updatePreferences(input) {
@@ -84,18 +118,63 @@ export const supabaseServerAccountService = {
     } = await supabase.auth.getUser();
     if (!user) return errResult("UNAUTHENTICATED", "Sign in to update preferences.");
 
+    const { data: existing } = await supabase
+      .from("user_settings")
+      .select("*")
+      .eq("user_id", user.id)
+      .maybeSingle();
+
+    const current = mapPreferencesRow(existing ?? null);
+    const merged: AccountPreferences = { ...current, ...parsed.data };
+
+    const { data: saved, error } = await supabase
+      .from("user_settings")
+      .upsert(
+        {
+          user_id: user.id,
+          theme: merged.theme,
+          default_currency: merged.defaultCurrency,
+          language: merged.language,
+          timezone: merged.timezone,
+          email_notifications: merged.emailNotifications,
+          lead_alerts: merged.leadAlerts,
+          weekly_digest: merged.weeklyDigest,
+        },
+        { onConflict: "user_id" },
+      )
+      .select("*")
+      .single();
+
+    if (error || !saved) {
+      return errResult("FORBIDDEN", "Unable to persist user preferences.");
+    }
+
     if (parsed.data.language) {
       await supabase
         .from("profiles")
         .update({ language: parsed.data.language })
         .eq("id", user.id);
     }
-    defaultPrefs = { ...defaultPrefs, ...parsed.data };
-    return okResult(structuredClone(defaultPrefs));
+
+    return okResult(mapPreferencesRow(saved));
   },
 
-  async getPrivacy() {
-    return structuredClone(defaultPrivacy);
+  async getPrivacy(): Promise<AccountPrivacySettings> {
+    const supabase = await getSupabaseServerClient();
+    const {
+      data: { user },
+    } = await supabase.auth.getUser();
+    if (!user) {
+      return { ...DEFAULT_PRIVACY };
+    }
+
+    const { data: settings } = await supabase
+      .from("user_settings")
+      .select("*")
+      .eq("user_id", user.id)
+      .maybeSingle();
+
+    return mapPrivacyRow(settings ?? null);
   },
 
   async updatePrivacy(input) {
@@ -103,8 +182,40 @@ export const supabaseServerAccountService = {
     if (!parsed.success) {
       return errResult("VALIDATION_ERROR", parsed.error.issues[0]?.message ?? "Invalid privacy settings.");
     }
-    defaultPrivacy = { ...defaultPrivacy, ...parsed.data };
-    return okResult(structuredClone(defaultPrivacy));
+    const supabase = await getSupabaseServerClient();
+    const {
+      data: { user },
+    } = await supabase.auth.getUser();
+    if (!user) return errResult("UNAUTHENTICATED", "Sign in to update privacy settings.");
+
+    const { data: existing } = await supabase
+      .from("user_settings")
+      .select("*")
+      .eq("user_id", user.id)
+      .maybeSingle();
+
+    const current = mapPrivacyRow(existing ?? null);
+    const merged: AccountPrivacySettings = { ...current, ...parsed.data };
+
+    const { data: saved, error } = await supabase
+      .from("user_settings")
+      .upsert(
+        {
+          user_id: user.id,
+          show_powered_by_badge: merged.showPoweredByBadge,
+          allow_search_indexing_by_default: merged.allowSearchIndexingByDefault,
+          share_analytics_with_org_admins: merged.shareAnalyticsWithOrgAdmins,
+        },
+        { onConflict: "user_id" },
+      )
+      .select("*")
+      .single();
+
+    if (error || !saved) {
+      return errResult("FORBIDDEN", "Unable to persist privacy settings.");
+    }
+
+    return okResult(mapPrivacyRow(saved));
   },
 
   async requestAccountDeletion(input) {
@@ -116,6 +227,9 @@ export const supabaseServerAccountService = {
     }
     const user = await supabaseServerSessionService.getCurrentUser();
     if (!user) return errResult("UNAUTHENTICATED", "Sign in required.");
-    return okResult({ requestedAt: new Date().toISOString() });
+    return errResult(
+      "NOT_IMPLEMENTED",
+      "Self-service account deletion is not enabled yet. Contact support for account closure.",
+    );
   },
 } satisfies AccountService;

@@ -1,6 +1,6 @@
 "use client";
 
-import { ImageUp, Trash2, UploadCloud } from "lucide-react";
+import { ImageUp, Loader2, Trash2, UploadCloud } from "lucide-react";
 import { useCallback, useEffect, useId, useRef, useState } from "react";
 import { toast } from "sonner";
 
@@ -10,9 +10,10 @@ import { cn } from "@/lib/utils";
 export const ALLOWED_RASTER_MIME_TYPES = ["image/png", "image/jpeg", "image/webp"] as const;
 
 /**
- * File uploader (Phase 2A: strict raster validation + optional MediaService upload hook).
- * SVG uploads are explicitly disallowed to prevent inline script execution risks.
- * Returns a temporary preview URL via `onChange` unless an `onUpload` handler persists it.
+ * File uploader with strict raster MIME check (SVG blocked) and optional persisted upload handler.
+ * When `onUploadFile` is supplied (Supabase Storage mode), persists cleanly via server action and
+ * passes the returned signed URL to `onChange`; temporary `blob:` previews are used locally until
+ * upload finishes.
  */
 export function FileUploader({
   label,
@@ -22,6 +23,7 @@ export function FileUploader({
   value,
   onChange,
   onUpload,
+  onUploadFile,
   variant = "dropzone",
   className,
 }: {
@@ -32,12 +34,14 @@ export function FileUploader({
   value?: string;
   onChange?: (previewUrl: string | undefined, file?: File) => void;
   onUpload?: (file: File) => Promise<void>;
+  onUploadFile?: (file: File) => Promise<{ url?: string; error?: string }>;
   variant?: "dropzone" | "avatar";
   className?: string;
 }) {
   const id = useId();
   const inputRef = useRef<HTMLInputElement>(null);
   const [dragging, setDragging] = useState(false);
+  const [uploading, setUploading] = useState(false);
   const [localUpload, setLocalUpload] = useState<{ baseValue: string | undefined; url: string | undefined } | null>(null);
   const ownedUrl = useRef<string | null>(null);
 
@@ -69,6 +73,26 @@ export function FileUploader({
         toast.error(`File is larger than ${maxSizeMb} MB`);
         return;
       }
+
+      if (onUploadFile) {
+        setUploading(true);
+        try {
+          const result = await onUploadFile(file);
+          if (result.url) {
+            setLocalUpload({ baseValue: result.url, url: result.url });
+            onChange?.(result.url, file);
+            toast.success(`${label} uploaded`);
+          } else {
+            toast.error(result.error ?? `Unable to upload ${label}`);
+          }
+        } catch {
+          toast.error(`Upload failed for ${label}`);
+        } finally {
+          setUploading(false);
+        }
+        return;
+      }
+
       if (ownedUrl.current) URL.revokeObjectURL(ownedUrl.current);
       const url = URL.createObjectURL(file);
       ownedUrl.current = url;
@@ -78,7 +102,7 @@ export function FileUploader({
         await onUpload(file);
       }
     },
-    [accept, maxSizeMb, onChange, onUpload, value],
+    [accept, label, maxSizeMb, onChange, onUpload, onUploadFile, value],
   );
 
   const clear = () => {
@@ -94,6 +118,7 @@ export function FileUploader({
       type="file"
       accept={accept}
       className="sr-only"
+      disabled={uploading}
       onChange={(e) => handleFile(e.target.files?.[0])}
     />
   );
@@ -102,8 +127,10 @@ export function FileUploader({
     return (
       <div className={cn("flex items-center gap-4", className)}>
         <div className="relative size-16 shrink-0 overflow-hidden rounded-full border bg-muted">
-          {preview ? (
-            // eslint-disable-next-line @next/next/no-img-element -- local object URL preview
+          {uploading ? (
+            <Loader2 className="absolute inset-0 m-auto size-5 animate-spin text-primary" aria-hidden />
+          ) : preview ? (
+            // eslint-disable-next-line @next/next/no-img-element -- local or signed storage image preview
             <img src={preview} alt={`${label} preview`} className="size-full object-cover" />
           ) : (
             <ImageUp className="absolute inset-0 m-auto size-5 text-muted-foreground" aria-hidden />
@@ -112,10 +139,17 @@ export function FileUploader({
         <div className="space-y-1.5">
           <p className="type-label">{label}</p>
           <div className="flex gap-2">
-            <Button type="button" size="sm" variant="outline" onClick={() => inputRef.current?.click()}>
-              <UploadCloud /> Upload
+            <Button
+              type="button"
+              size="sm"
+              variant="outline"
+              disabled={uploading}
+              onClick={() => inputRef.current?.click()}
+            >
+              {uploading ? <Loader2 className="animate-spin" /> : <UploadCloud />}
+              {uploading ? "Uploading…" : "Upload"}
             </Button>
-            {preview && (
+            {preview && !uploading && (
               <Button type="button" size="sm" variant="ghost" onClick={clear} aria-label={`Remove ${label}`}>
                 <Trash2 />
               </Button>
@@ -148,8 +182,10 @@ export function FileUploader({
           dragging && "border-primary bg-primary/5",
         )}
       >
-        {preview ? (
-          // eslint-disable-next-line @next/next/no-img-element -- local object URL preview
+        {uploading ? (
+          <Loader2 className="size-6 animate-spin text-primary" aria-hidden />
+        ) : preview ? (
+          // eslint-disable-next-line @next/next/no-img-element -- local or signed storage image preview
           <img src={preview} alt={`${label} preview`} className="max-h-28 rounded-lg object-contain" />
         ) : (
           <span className="flex size-10 items-center justify-center rounded-full border bg-card shadow-xs">
@@ -162,7 +198,7 @@ export function FileUploader({
         <span className="type-caption text-muted-foreground">{description}</span>
         {input}
       </label>
-      {preview && (
+      {preview && !uploading && (
         <Button type="button" size="sm" variant="ghost" className="mt-2" onClick={clear}>
           <Trash2 /> Remove
         </Button>

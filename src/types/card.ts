@@ -139,6 +139,20 @@ export interface WorkingHoursEntry {
   closed: boolean;
 }
 
+export type PhysicalCardFinish =
+  | "matte"
+  | "glossy"
+  | "metallic"
+  | "brushed-metal"
+  | "gold-foil";
+
+export type PhysicalCardMaterialPreset =
+  | "brand"
+  | "matte-black"
+  | "metallic-gold"
+  | "silver"
+  | "pearl-white";
+
 /** User overrides applied on top of the template's design tokens. */
 export interface CardThemeOverrides {
   primaryColor?: string;
@@ -155,6 +169,8 @@ export interface CardThemeOverrides {
   backgroundImageUrl?: string;
   shadow?: "none" | "soft" | "elevated";
   borderStyle?: "none" | "hairline" | "bold";
+  cardFinish?: PhysicalCardFinish;
+  cardMaterialPreset?: PhysicalCardMaterialPreset;
 }
 
 export type CardOwnershipType = "individual" | "organization";

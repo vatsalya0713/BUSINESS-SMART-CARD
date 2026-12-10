@@ -6,6 +6,7 @@ export type ServiceErrorCode =
   | "UNAUTHENTICATED"
   | "FORBIDDEN"
   | "NOT_FOUND"
+  | "NOT_IMPLEMENTED"
   | "VALIDATION_ERROR"
   | "CONFLICT"
   | "SLUG_ALREADY_EXISTS"

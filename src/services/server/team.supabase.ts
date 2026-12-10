@@ -1,6 +1,9 @@
 import "server-only";
 
+import { createHash, randomBytes } from "node:crypto";
+
 import { getSupabaseServerClient } from "@/lib/supabase/server";
+import type { Database } from "@/lib/supabase/types";
 import {
   departmentInputSchema,
   inviteMemberSchema,
@@ -22,11 +25,39 @@ import type {
 import { supabaseServerOrganizationService } from "./organization.supabase";
 import { supabaseServerSessionService } from "./session.supabase";
 
+type InvitationRow = Database["public"]["Tables"]["organization_invitations"]["Row"];
+
+function hashInvitationToken(rawToken: string): string {
+  return createHash("sha256").update(rawToken).digest("hex");
+}
+
+function generateSecureInvitationToken(): { rawToken: string; tokenHash: string } {
+  const rawToken = randomBytes(32).toString("hex");
+  return { rawToken, tokenHash: hashInvitationToken(rawToken) };
+}
+
+function mapInvitationRow(row: InvitationRow, invitedByName: string): TeamInvitation {
+  return {
+    id: row.id,
+    email: row.email,
+    role: row.role as TeamRole,
+    department: row.department,
+    invitedBy: invitedByName,
+    status: row.status,
+    sentAt: row.created_at,
+    expiresAt: row.expires_at,
+  };
+}
+
 async function getActiveOrgOrNull(): Promise<Organization | null> {
   const ctx = await supabaseServerSessionService.getCurrentContext();
   return ctx?.activeOrganization ?? null;
 }
 
+/**
+ * Organization team, department & persisted invitation workflows backed by PostgreSQL RLS.
+ * Note: Outbound email delivery for invitations is intentionally deferred to a future email provider phase.
+ */
 export const supabaseServerTeamService = {
   async list(organizationId: string, query = {}): Promise<TeamMember[]> {
     const supabase = await getSupabaseServerClient();
@@ -75,23 +106,85 @@ export const supabaseServerTeamService = {
     if (!membership || !["owner", "admin"].includes(membership.role)) {
       return errResult("FORBIDDEN", "Only organization owners or admins can invite members.");
     }
+    if (parsed.data.role === "owner") {
+      return errResult("FORBIDDEN", "Cannot invite another user directly as organization owner.");
+    }
+    if (parsed.data.role === "admin" && membership.role !== "owner") {
+      return errResult("FORBIDDEN", "Only organization owners may invite administrators.");
+    }
 
-    const now = new Date();
-    const inv: TeamInvitation = {
-      id: `inv_${Date.now()}`,
-      email: parsed.data.email,
-      role: parsed.data.role,
-      department: parsed.data.department,
-      invitedBy: ctx.user.name,
-      status: "pending",
-      sentAt: now.toISOString(),
-      expiresAt: new Date(now.getTime() + 7 * 86400_000).toISOString(),
-    };
-    return okResult(inv);
+    const normalizedEmail = parsed.data.email.trim().toLowerCase();
+    const { tokenHash } = generateSecureInvitationToken();
+    const expiresAt = new Date(Date.now() + 7 * 86400_000).toISOString();
+
+    const supabase = await getSupabaseServerClient();
+    const { data, error } = await supabase
+      .from("organization_invitations")
+      .insert({
+        organization_id: organizationId,
+        email: normalizedEmail,
+        invited_name: parsed.data.name ?? null,
+        role: parsed.data.role,
+        department: parsed.data.department,
+        token_hash: tokenHash,
+        status: "pending",
+        invited_by: ctx.user.id,
+        expires_at: expiresAt,
+      })
+      .select("*")
+      .single();
+
+    if (error || !data) {
+      if (error?.code === "23505") {
+        return errResult("CONFLICT", "An active invitation already exists for this email address.");
+      }
+      return errResult("FORBIDDEN", "Unable to create organization invitation.");
+    }
+
+    return okResult(mapInvitationRow(data, ctx.user.name));
   },
 
-  async acceptInvitation() {
-    return errResult("VALIDATION_ERROR", "Invitation acceptance requires an invitation email token.");
+  async acceptInvitation(token) {
+    const trimmed = token.trim();
+    if (trimmed.length < 16) {
+      return errResult("VALIDATION_ERROR", "Invitation token is invalid.");
+    }
+    const ctx = await supabaseServerSessionService.getCurrentContext();
+    if (!ctx) {
+      return errResult("UNAUTHENTICATED", "Sign in to accept this invitation.");
+    }
+
+    const supabase = await getSupabaseServerClient();
+    const { data: membershipId, error } = await supabase.rpc("accept_organization_invitation", {
+      p_token_hash: hashInvitationToken(trimmed),
+    });
+
+    if (error || !membershipId) {
+      if (error?.code === "23505") {
+        return errResult("CONFLICT", "You are already a member of this organization.");
+      }
+      if (error?.code === "42501") {
+        return errResult("FORBIDDEN", "Invitation email does not match the signed-in account.");
+      }
+      return errResult("VALIDATION_ERROR", "Invitation is invalid or has expired.");
+    }
+
+    const { data: membershipRow } = await supabase
+      .from("organization_memberships")
+      .select("id, user_id, role, status, joined_at")
+      .eq("id", membershipId)
+      .maybeSingle();
+
+    return okResult({
+      id: membershipId,
+      name: ctx.user.name,
+      email: ctx.user.email,
+      role: (membershipRow?.role ?? "employee") as TeamRole,
+      department: "General",
+      designation: "Team Member",
+      cardStatus: "active",
+      joinedAt: membershipRow?.joined_at ?? new Date().toISOString(),
+    });
   },
 
   async updateMember(organizationId, memberId, patch) {
@@ -180,10 +273,13 @@ export const supabaseServerTeamService = {
 
     if (affectedIds.length > 0) {
       if (parsed.data.cardDisposition === "reassign" && parsed.data.reassignToMemberId) {
-        await supabase
+        const { error: reassignErr } = await supabase
           .from("business_cards")
           .update({ assigned_member_id: parsed.data.reassignToMemberId })
           .in("id", affectedIds);
+        if (reassignErr) {
+          return errResult("VALIDATION_ERROR", "Target assignee does not belong to this organization.");
+        }
       } else {
         await supabase
           .from("business_cards")
@@ -320,16 +416,16 @@ export const supabaseServerTeamService = {
       role: input.role,
       department: input.department,
     });
-    if (!inv.ok) return errResult(inv.errorCode ?? "FORBIDDEN", inv.error ?? "Invite failed.");
+    if (!inv.ok || !inv.data) return errResult(inv.errorCode ?? "FORBIDDEN", inv.error ?? "Invite failed.");
     return okResult({
-      id: inv.data!.id,
+      id: inv.data.id,
       name: input.name,
       email: input.email,
       role: input.role,
       department: input.department,
       designation: input.designation,
       cardStatus: "pending",
-      joinedAt: inv.data!.sentAt,
+      joinedAt: inv.data.sentAt,
     });
   },
 
@@ -339,8 +435,18 @@ export const supabaseServerTeamService = {
     return this.updateMember(org.id, id, { role });
   },
 
-  async listInvitations() {
-    return [];
+  async listInvitations(): Promise<TeamInvitation[]> {
+    const ctx = await supabaseServerSessionService.getCurrentContext();
+    if (!ctx?.activeOrganization) return [];
+    const supabase = await getSupabaseServerClient();
+    const { data, error } = await supabase
+      .from("organization_invitations")
+      .select("*")
+      .eq("organization_id", ctx.activeOrganization.id)
+      .order("created_at", { ascending: false });
+
+    if (error || !data) return [];
+    return data.map((row) => mapInvitationRow(row, ctx.user.name));
   },
 
   async sendInvitation(input) {
@@ -349,11 +455,51 @@ export const supabaseServerTeamService = {
     return this.invite(org.id, input);
   },
 
-  async revokeInvitation() {
-    return errResult("NOT_FOUND", "Invitation persistence awaits Phase 3 email workflows.");
+  async revokeInvitation(id) {
+    const ctx = await supabaseServerSessionService.getCurrentContext();
+    if (!ctx?.activeOrganization) {
+      return errResult("FORBIDDEN", "No active organization selected.");
+    }
+    const supabase = await getSupabaseServerClient();
+    const { data, error } = await supabase
+      .from("organization_invitations")
+      .update({ status: "revoked" })
+      .eq("id", id)
+      .eq("organization_id", ctx.activeOrganization.id)
+      .select("*")
+      .maybeSingle();
+
+    if (error || !data) {
+      return errResult("FORBIDDEN", "Unable to revoke invitation.");
+    }
+    return okResult(mapInvitationRow(data, ctx.user.name));
   },
 
-  async resendInvitation() {
-    return errResult("NOT_FOUND", "Invitation resending awaits Phase 3 email workflows.");
+  async resendInvitation(id) {
+    const ctx = await supabaseServerSessionService.getCurrentContext();
+    if (!ctx?.activeOrganization) {
+      return errResult("FORBIDDEN", "No active organization selected.");
+    }
+    const { tokenHash } = generateSecureInvitationToken();
+    const expiresAt = new Date(Date.now() + 7 * 86400_000).toISOString();
+
+    const supabase = await getSupabaseServerClient();
+    const { data, error } = await supabase
+      .from("organization_invitations")
+      .update({
+        token_hash: tokenHash,
+        expires_at: expiresAt,
+        status: "pending",
+      })
+      .eq("id", id)
+      .eq("organization_id", ctx.activeOrganization.id)
+      .eq("status", "pending")
+      .select("*")
+      .maybeSingle();
+
+    if (error || !data) {
+      return errResult("FORBIDDEN", "Unable to refresh pending invitation.");
+    }
+    return okResult(mapInvitationRow(data, ctx.user.name));
   },
 } satisfies TeamService;

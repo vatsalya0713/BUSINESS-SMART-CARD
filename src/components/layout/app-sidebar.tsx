@@ -29,14 +29,15 @@ import {
   SidebarRail,
   useSidebar,
 } from "@/components/ui/sidebar";
-import { adminNav, dashboardNav, filterNavByRole, isNavItemActive } from "@/config/navigation";
+import { adminNav, dashboardNav, filterAdminNavByRole, filterNavByRole, isNavItemActive } from "@/config/navigation";
 import { initials } from "@/lib/format";
 import { services } from "@/services";
-import type { TeamRole, User } from "@/types";
+import type { TeamRole, User, UserRole } from "@/types";
 
 export function AppSidebar({
   variant,
   teamRole = "owner",
+  platformRole,
   user,
   homeHref,
   primaryAction,
@@ -45,13 +46,19 @@ export function AppSidebar({
 }: {
   variant: "dashboard" | "admin";
   teamRole?: TeamRole;
+  platformRole?: UserRole;
   user: Pick<User, "name" | "email" | "avatarUrl">;
   homeHref: string;
   primaryAction?: { label: string; href: string };
   footerCard?: React.ReactNode;
   label?: string;
 }) {
-  const groups = variant === "admin" ? adminNav : filterNavByRole(dashboardNav, teamRole);
+  const groups =
+    variant === "admin"
+      ? platformRole
+        ? filterAdminNavByRole(adminNav, platformRole)
+        : adminNav
+      : filterNavByRole(dashboardNav, teamRole);
   const pathname = usePathname();
   const router = useRouter();
   const { setOpenMobile, isMobile, state } = useSidebar();

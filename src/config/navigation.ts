@@ -26,7 +26,8 @@ import {
   FileBarChart,
 } from "lucide-react";
 
-import type { TeamRole } from "@/types";
+import { canAccessAdminPath } from "@/lib/platform-roles";
+import type { TeamRole, UserRole } from "@/types";
 
 export interface NavItem {
   title: string;
@@ -51,7 +52,8 @@ export const marketingNav: NavItem[] = [
   { title: "Features", href: "/features" },
   { title: "Templates", href: "/templates" },
   { title: "Pricing", href: "/pricing" },
-  { title: "About", href: "/about" },
+  { title: "Solutions", href: "/features#teams" },
+  { title: "Resources", href: "/about" },
   { title: "FAQ", href: "/faq" },
 ];
 
@@ -71,6 +73,7 @@ export const footerNav: NavGroup[] = [
     items: [
       { title: "About", href: "/about" },
       { title: "Contact", href: "/contact" },
+      { title: "Resources", href: "/features" },
       { title: "FAQ", href: "/faq" },
     ],
   },
@@ -172,5 +175,15 @@ export function isNavItemActive(item: NavItem, pathname: string) {
 export function filterNavByRole(groups: NavGroup[], role: TeamRole): NavGroup[] {
   return groups
     .map((g) => ({ ...g, items: g.items.filter((i) => !i.roles || i.roles.includes(role)) }))
+    .filter((g) => g.items.length > 0);
+}
+
+/** Filter admin nav groups by platform admin role (UI convenience only; enforced server-side). */
+export function filterAdminNavByRole(groups: NavGroup[], platformRole: UserRole): NavGroup[] {
+  return groups
+    .map((g) => ({
+      ...g,
+      items: g.items.filter((i) => canAccessAdminPath(platformRole, i.href)),
+    }))
     .filter((g) => g.items.length > 0);
 }

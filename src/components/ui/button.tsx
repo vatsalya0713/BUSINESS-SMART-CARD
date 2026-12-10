@@ -9,6 +9,7 @@ const buttonVariants = cva(
     variants: {
       variant: {
         default: "bg-primary text-primary-foreground shadow-xs hover:bg-primary/90",
+        gold: "bg-gold text-navy font-semibold shadow-xs hover:bg-[#b58a36]",
         brand: "bg-foreground text-background shadow-xs hover:bg-foreground/90",
         success: "bg-success text-white shadow-xs hover:bg-success/90",
         outline:

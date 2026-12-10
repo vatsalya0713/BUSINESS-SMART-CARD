@@ -13,6 +13,20 @@ export const themeSpacingSchema = z.enum(["compact", "comfortable", "spacious"])
 export const themeBackgroundStyleSchema = z.enum(["plain", "gradient", "pattern", "image"]);
 export const themeShadowSchema = z.enum(["none", "soft", "elevated"]);
 export const themeBorderStyleSchema = z.enum(["none", "hairline", "bold"]);
+export const physicalCardFinishSchema = z.enum([
+  "matte",
+  "glossy",
+  "metallic",
+  "brushed-metal",
+  "gold-foil",
+]);
+export const physicalCardMaterialPresetSchema = z.enum([
+  "brand",
+  "matte-black",
+  "metallic-gold",
+  "silver",
+  "pearl-white",
+]);
 
 export const cardThemeOverridesSchema = z
   .object({
@@ -30,6 +44,8 @@ export const cardThemeOverridesSchema = z
     backgroundImageUrl: optionalApprovedImageUrlSchema,
     shadow: themeShadowSchema.optional(),
     borderStyle: themeBorderStyleSchema.optional(),
+    cardFinish: physicalCardFinishSchema.optional(),
+    cardMaterialPreset: physicalCardMaterialPresetSchema.optional(),
   })
   .strict();
 

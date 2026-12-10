@@ -37,6 +37,8 @@ export default async function DashboardLayout({ children }: LayoutProps<"/dashbo
   const topbarNotifications = unreadNotifications.map((n) => ({
     id: n.id,
     title: n.title,
+    body: n.body,
+    href: n.href,
     time: formatRelative(n.createdAt),
   }));
 

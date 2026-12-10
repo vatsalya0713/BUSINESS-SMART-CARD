@@ -1,6 +1,12 @@
 import { TEMPLATE_FONTS, type TemplateFontKey } from "@/config/template-fonts";
 import { isApprovedImageUrl } from "@/lib/validations/common.schema";
-import type { CardThemeOverrides, TemplateDefinition, TemplateDesignTokens } from "@/types";
+import type {
+  CardThemeOverrides,
+  PhysicalCardFinish,
+  PhysicalCardMaterialPreset,
+  TemplateDefinition,
+  TemplateDesignTokens,
+} from "@/types";
 
 const ALLOWED_RADII = new Set<TemplateDesignTokens["radius"]>(["none", "sm", "md", "lg", "full"]);
 const ALLOWED_BUTTON_STYLES = new Set<TemplateDesignTokens["buttonStyle"]>(["solid", "outline", "soft", "pill"]);
@@ -13,6 +19,20 @@ const ALLOWED_BACKGROUNDS = new Set<TemplateDesignTokens["backgroundStyle"]>([
 ]);
 const ALLOWED_SHADOWS = new Set<TemplateDesignTokens["shadow"]>(["none", "soft", "elevated"]);
 const ALLOWED_BORDERS = new Set<TemplateDesignTokens["borderStyle"]>(["none", "hairline", "bold"]);
+const ALLOWED_FINISHES = new Set<PhysicalCardFinish>([
+  "matte",
+  "glossy",
+  "metallic",
+  "brushed-metal",
+  "gold-foil",
+]);
+const ALLOWED_MATERIALS = new Set<PhysicalCardMaterialPreset>([
+  "brand",
+  "matte-black",
+  "metallic-gold",
+  "silver",
+  "pearl-white",
+]);
 
 /** Verify hex color so user overrides can never inject arbitrary CSS or properties. */
 export function isSafeHexColor(value: string | undefined): value is string {
@@ -60,11 +80,23 @@ export const DEFAULT_TEMPLATE_TOKENS: TemplateDesignTokens = {
 export function resolveTokens(
   template: TemplateDefinition,
   overrides: CardThemeOverrides = {},
-): TemplateDesignTokens & { backgroundImageUrl?: string } {
+): TemplateDesignTokens & {
+  backgroundImageUrl?: string;
+  cardFinish?: PhysicalCardFinish;
+  cardMaterialPreset?: PhysicalCardMaterialPreset;
+} {
   const t = template.tokens;
   const safeBgUrl =
     overrides.backgroundImageUrl && isApprovedImageUrl(overrides.backgroundImageUrl)
       ? overrides.backgroundImageUrl.trim()
+      : undefined;
+  const safeFinish =
+    overrides.cardFinish && ALLOWED_FINISHES.has(overrides.cardFinish)
+      ? overrides.cardFinish
+      : undefined;
+  const safeMaterial =
+    overrides.cardMaterialPreset && ALLOWED_MATERIALS.has(overrides.cardMaterialPreset)
+      ? overrides.cardMaterialPreset
       : undefined;
 
   return {
@@ -83,5 +115,7 @@ export function resolveTokens(
     shadow: safeEnum(overrides.shadow, ALLOWED_SHADOWS, t.shadow),
     borderStyle: safeEnum(overrides.borderStyle, ALLOWED_BORDERS, t.borderStyle),
     ...(safeBgUrl ? { backgroundImageUrl: safeBgUrl } : {}),
+    ...(safeFinish ? { cardFinish: safeFinish } : {}),
+    ...(safeMaterial ? { cardMaterialPreset: safeMaterial } : {}),
   };
 }

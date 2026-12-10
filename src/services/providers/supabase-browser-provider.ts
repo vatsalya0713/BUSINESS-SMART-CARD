@@ -1,12 +1,94 @@
-import { mockServicesBundle, type ServiceRegistry } from "./mock-provider";
+import type { ServiceRegistry } from "./mock-provider";
+import {
+  supabaseDeferredAnalyticsService,
+  supabaseDeferredBillingService,
+  supabaseDeferredDomainService,
+  supabaseDeferredIntegrationService,
+  supabaseDeferredQrService,
+  supabaseDeferredSupportService,
+} from "./supabase-deferred-services";
+import { staticTemplateService } from "./template-registry-service";
 
 /**
  * Strictly browser-safe Supabase service adapter (`"use client"` compatible).
- * Uses dynamic imports to invoke `"use server"` Server Actions lazily so client
- * bundles and mock-mode tests never eagerly pull server modules.
+ * Zero mock fallbacks are included here — every backed service invokes `"use server"`
+ * Server Actions lazily and deferred modules fail closed with explicit `NOT_IMPLEMENTED` / empty results.
  */
 export const supabaseBrowserServicesBundle: ServiceRegistry = {
-  ...mockServicesBundle,
+  templates: staticTemplateService,
+  enquiries: {
+    submit: async (input) => (await import("@/app/actions/crm.actions")).submitEnquiryAction(input),
+  },
+  leads: {
+    list: async (query) => (await import("@/app/actions/crm.actions")).listLeadsAction(query),
+    listPaginated: async (query) =>
+      (await import("@/app/actions/crm.actions")).listLeadsPaginatedAction(query),
+    getById: async (id) => (await import("@/app/actions/crm.actions")).getLeadByIdAction(id),
+    createManual: async (input) =>
+      (await import("@/app/actions/crm.actions")).createManualLeadAction(input),
+    updateStatus: async (id, status, options) =>
+      (await import("@/app/actions/crm.actions")).updateLeadStatusAction(id, status, options),
+    updatePriority: async (id, priority) =>
+      (await import("@/app/actions/crm.actions")).updateLeadPriorityAction(id, priority),
+    addNote: async (id, input) =>
+      (await import("@/app/actions/crm.actions")).addLeadNoteAction(id, input),
+    assign: async (id, memberId) =>
+      (await import("@/app/actions/crm.actions")).assignLeadAction(id, memberId),
+    scheduleFollowup: async (id, input) =>
+      (await import("@/app/actions/crm.actions")).scheduleLeadFollowupAction(id, input),
+    updateFollowupStatus: async (leadId, followupId, status) =>
+      (await import("@/app/actions/crm.actions")).updateLeadFollowupStatusAction(
+        leadId,
+        followupId,
+        status,
+      ),
+    convertToContact: async (id, options) =>
+      (await import("@/app/actions/crm.actions")).convertLeadToContactAction(id, options),
+    exportCsv: async (query) =>
+      (await import("@/app/actions/crm.actions")).exportLeadsCsvAction(query),
+    delete: async (id) => (await import("@/app/actions/crm.actions")).deleteLeadAction(id),
+    remove: async (id) => (await import("@/app/actions/crm.actions")).deleteLeadAction(id),
+  },
+  contacts: {
+    list: async (query) => (await import("@/app/actions/crm.actions")).listContactsAction(query),
+    listPaginated: async (query) =>
+      (await import("@/app/actions/crm.actions")).listContactsPaginatedAction(query),
+    getById: async (id) => (await import("@/app/actions/crm.actions")).getContactByIdAction(id),
+    findDuplicates: async (input) =>
+      (await import("@/app/actions/crm.actions")).findDuplicateContactsAction(input),
+    create: async (input) => (await import("@/app/actions/crm.actions")).createContactAction(input),
+    update: async (id, patch) =>
+      (await import("@/app/actions/crm.actions")).updateContactAction(id, patch),
+    exportCsv: async (query) =>
+      (await import("@/app/actions/crm.actions")).exportContactsCsvAction(query),
+    delete: async (id) => (await import("@/app/actions/crm.actions")).deleteContactAction(id),
+    remove: async (id) => (await import("@/app/actions/crm.actions")).deleteContactAction(id),
+  },
+  analytics: supabaseDeferredAnalyticsService,
+  billing: supabaseDeferredBillingService,
+  qr: supabaseDeferredQrService,
+  notifications: {
+    listUnread: async (query) =>
+      (await import("@/app/actions/crm.actions")).listUnreadNotificationsAction(query),
+    list: async (query) =>
+      (await import("@/app/actions/crm.actions")).listNotificationsAction(query),
+    markRead: async (id) =>
+      (await import("@/app/actions/crm.actions")).markNotificationReadAction(id),
+    markAllRead: async (query) =>
+      (await import("@/app/actions/crm.actions")).markAllNotificationsReadAction(query),
+  },
+  domains: supabaseDeferredDomainService,
+  integrations: supabaseDeferredIntegrationService,
+  media: {
+    createSignedUploadUrl: async (input) =>
+      (await import("@/app/actions/media.actions")).createSignedMediaUploadAction(input),
+    confirmUpload: async (input) =>
+      (await import("@/app/actions/media.actions")).confirmMediaUploadAction(input),
+    getById: async () => null,
+    remove: async (id) =>
+      (await import("@/app/actions/media.actions")).removeMediaAssetAction(id),
+  },
+  support: supabaseDeferredSupportService,
 
   session: {
     getCurrentUser: async () => (await import("@/app/actions/auth.actions")).getCurrentUserAction(),
@@ -61,11 +143,12 @@ export const supabaseBrowserServicesBundle: ServiceRegistry = {
   },
 
   team: {
-    ...mockServicesBundle.team,
     list: async (orgId, query) =>
       (await import("@/app/actions/org-team.actions")).listTeamMembersAction(orgId, query),
     invite: async (orgId, input) =>
       (await import("@/app/actions/org-team.actions")).inviteTeamMemberAction(orgId, input),
+    acceptInvitation: async (token) =>
+      (await import("@/app/actions/org-team.actions")).acceptTeamInvitationAction(token),
     updateMember: async (orgId, memberId, patch) =>
       (await import("@/app/actions/org-team.actions")).updateTeamMemberAction(orgId, memberId, patch),
     removeMember: async (orgId, memberId) =>
@@ -82,11 +165,33 @@ export const supabaseBrowserServicesBundle: ServiceRegistry = {
       (await import("@/app/actions/org-team.actions")).deleteDepartmentAction(orgId, deptId),
     bulkImportMembers: async (orgId, rows) =>
       (await import("@/app/actions/org-team.actions")).bulkImportMembersAction(orgId, rows),
+    getOrganization: async () =>
+      (await import("@/app/actions/org-team.actions")).getActiveOrganizationAction(),
+    updateOrganization: async (patch) =>
+      (await import("@/app/actions/org-team.actions")).updateActiveOrganizationAction(patch),
+    listMembers: async () =>
+      (await import("@/app/actions/org-team.actions")).listActiveOrgMembersAction(),
+    addMember: async (input) =>
+      (await import("@/app/actions/org-team.actions")).addActiveOrgMemberAction(input),
+    updateMemberRole: async (id, role) =>
+      (await import("@/app/actions/org-team.actions")).updateActiveOrgMemberRoleAction(id, role),
+    listInvitations: async () =>
+      (await import("@/app/actions/org-team.actions")).listTeamInvitationsAction(),
+    sendInvitation: async (input) =>
+      (await import("@/app/actions/org-team.actions")).sendTeamInvitationAction(input),
+    revokeInvitation: async (id) =>
+      (await import("@/app/actions/org-team.actions")).revokeTeamInvitationAction(id),
+    resendInvitation: async (id) =>
+      (await import("@/app/actions/org-team.actions")).resendTeamInvitationAction(id),
   },
 
   cards: {
-    ...mockServicesBundle.cards,
     list: async (query) => (await import("@/app/actions/card.actions")).listCardsAction(query),
+    listPaginated: async (query) =>
+      (await import("@/app/actions/card.actions")).listCardsPaginatedAction(query),
+    getById: async (id) => (await import("@/app/actions/card.actions")).getCardByIdAction(id),
+    getDraft: async (cardId) =>
+      (await import("@/app/actions/card.actions")).getCardDraftAction(cardId),
     create: async (input) => (await import("@/app/actions/card.actions")).createCardAction(input),
     update: async (id, patch, options) =>
       (await import("@/app/actions/card.actions")).updateCardAction(id, patch, options),
@@ -99,12 +204,23 @@ export const supabaseBrowserServicesBundle: ServiceRegistry = {
     archive: async (id) => (await import("@/app/actions/card.actions")).archiveCardAction(id),
     delete: async (id) => (await import("@/app/actions/card.actions")).deleteCardAction(id),
     remove: async (id) => (await import("@/app/actions/card.actions")).deleteCardAction(id),
+    duplicate: async (id) => (await import("@/app/actions/card.actions")).duplicateCardAction(id),
     setStatus: async (id, status) =>
       (await import("@/app/actions/card.actions")).setCardStatusAction(id, status),
+    isSlugAvailable: async (slug, excludeCardId) =>
+      (await import("@/app/actions/card.actions")).isSlugAvailableAction(slug, excludeCardId),
+    resolveSlug: async (slug) => (await import("@/app/actions/card.actions")).resolveSlugAction(slug),
+    getPublishedBySlug: async (slug) =>
+      (await import("@/app/actions/card.actions")).getPublishedCardBySlugAction(slug),
+    getPublishedCardForOwnerPreview: async (cardId) =>
+      (await import("@/app/actions/card.actions")).getPublishedCardForOwnerPreviewAction(cardId),
+    listPublishedSlugs: async () =>
+      (await import("@/app/actions/card.actions")).listPublishedSlugsAction(),
+    listSamplePreviewCards: async () =>
+      (await import("@/app/actions/card.actions")).listSamplePreviewCardsAction(),
   },
 
   admin: {
-    ...mockServicesBundle.admin,
     getMetrics: async () => (await import("@/app/actions/admin.actions")).getAdminMetricsAction(),
     getReports: async (query) =>
       (await import("@/app/actions/admin.actions")).getAdminReportsAction(query),
@@ -120,5 +236,43 @@ export const supabaseBrowserServicesBundle: ServiceRegistry = {
       (await import("@/app/actions/admin.actions")).listAdminOrgsAction(query),
     updateOrganizationStatus: async (id, status) =>
       (await import("@/app/actions/admin.actions")).updateAdminOrgStatusAction(id, status),
+    listCards: async (query) =>
+      (await import("@/app/actions/admin.actions")).listAdminCardsAction(query),
+    updateCard: async (id, patch) =>
+      (await import("@/app/actions/admin.actions")).updateAdminCardAction(id, patch),
+    listTemplates: async (query) =>
+      (await import("@/app/actions/admin.actions")).listAdminTemplatesAction(query),
+    createTemplate: async (input) =>
+      (await import("@/app/actions/admin.actions")).createAdminTemplateAction(input),
+    updateTemplate: async (id, patch) =>
+      (await import("@/app/actions/admin.actions")).updateAdminTemplateAction(id, patch),
+    listCategories: async () =>
+      (await import("@/app/actions/admin.actions")).listAdminCategoriesAction(),
+    saveCategory: async (input) =>
+      (await import("@/app/actions/admin.actions")).saveAdminCategoryAction(input),
+    listSubscriptions: async (query) =>
+      (await import("@/app/actions/admin.actions")).listAdminSubscriptionsAction(query),
+    listPayments: async (query) =>
+      (await import("@/app/actions/admin.actions")).listAdminPaymentsAction(query),
+    refundPayment: async (id) =>
+      (await import("@/app/actions/admin.actions")).refundAdminPaymentAction(id),
+    listNfcOrders: async (query) =>
+      (await import("@/app/actions/admin.actions")).listAdminNfcOrdersAction(query),
+    updateNfcOrderStatus: async (id, status) =>
+      (await import("@/app/actions/admin.actions")).updateAdminNfcOrderStatusAction(id, status),
+    listCoupons: async (query) =>
+      (await import("@/app/actions/admin.actions")).listAdminCouponsAction(query),
+    createCoupon: async (input) =>
+      (await import("@/app/actions/admin.actions")).createAdminCouponAction(input),
+    toggleCoupon: async (id) =>
+      (await import("@/app/actions/admin.actions")).toggleAdminCouponAction(id),
+    listSupportTickets: async (query) =>
+      (await import("@/app/actions/admin.actions")).listAdminSupportTicketsAction(query),
+    updateTicketStatus: async (id, status) =>
+      (await import("@/app/actions/admin.actions")).updateAdminTicketStatusAction(id, status),
+    replyToSupportTicket: async (id, input) =>
+      (await import("@/app/actions/admin.actions")).replyToAdminSupportTicketAction(id, input),
+    listAuditLogs: async (query) =>
+      (await import("@/app/actions/admin.actions")).listAdminAuditLogsAction(query),
   },
 };

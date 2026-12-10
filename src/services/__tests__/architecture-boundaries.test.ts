@@ -97,4 +97,30 @@ describe("Phase 2A architecture boundaries", () => {
 
     expect(violations).toEqual([]);
   });
+
+  it("prevents Supabase providers and server adapters from falling back to mock services", () => {
+    const supabaseTargets = [
+      path.join(SRC_ROOT, "services", "providers", "supabase-browser-provider.ts"),
+      path.join(SRC_ROOT, "services", "providers", "supabase-deferred-services.ts"),
+      path.join(SRC_ROOT, "services", "providers", "template-registry-service.ts"),
+      ...walkFiles(path.join(SRC_ROOT, "services", "server")).filter(
+        (f) => f.endsWith(".supabase.ts"),
+      ),
+    ];
+
+    const violations: string[] = [];
+    for (const file of supabaseTargets) {
+      const content = fs.readFileSync(file, "utf8");
+      if (
+        /from\s+["']@\/services\/mock/.test(content) ||
+        /\bmockServicesBundle\b/.test(content) ||
+        /\bmockAdminService\b/.test(content) ||
+        /\bmockCardService\b/.test(content)
+      ) {
+        violations.push(path.relative(SRC_ROOT, file));
+      }
+    }
+
+    expect(violations).toEqual([]);
+  });
 });

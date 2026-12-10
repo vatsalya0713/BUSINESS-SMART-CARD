@@ -1,6 +1,7 @@
 "use client";
 
-import { Eye, Monitor, Smartphone, Sparkles } from "lucide-react";
+import { Box, Eye, Monitor, Smartphone, Sparkles } from "lucide-react";
+import dynamic from "next/dynamic";
 import Link from "next/link";
 import { useEffect, useMemo, useState } from "react";
 
@@ -21,8 +22,21 @@ import type {
   TemplateTier,
 } from "@/types";
 
+import { Interactive3DTemplatePreview } from "@/features/card-3d/interactive-3d-template-preview";
+import { getMarketplaceSampleCard } from "@/features/card-3d/sample-preview-data";
 import { BusinessCardRenderer } from "./card-renderer";
-import { TemplateThumbnail } from "./template-thumbnail";
+
+const LazyPhysicalCard3D = dynamic(
+  () => import("@/features/card-3d/physical-business-card-3d").then((m) => m.PhysicalBusinessCard3D),
+  {
+    ssr: false,
+    loading: () => (
+      <div className="flex aspect-[1.75/1] w-full max-w-[440px] items-center justify-center rounded-2xl border bg-muted/40 text-xs text-muted-foreground">
+        Loading 3D physical card preview…
+      </div>
+    ),
+  },
+);
 
 export function TemplateMarketplace({
   context,
@@ -45,7 +59,7 @@ export function TemplateMarketplace({
   const [tier, setTier] = useState<TemplateTier | "all">("all");
   const [sort, setSort] = useState<"popular" | "newest" | "name">("popular");
   const [previewTemplate, setPreviewTemplate] = useState<TemplateDefinition | null>(null);
-  const [previewDevice, setPreviewDevice] = useState<"mobile" | "desktop">("mobile");
+  const [previewDevice, setPreviewDevice] = useState<"3d" | "mobile" | "desktop">("3d");
 
   useEffect(() => {
     let active = true;
@@ -88,14 +102,8 @@ export function TemplateMarketplace({
   }, [templates, search, category, tier, sort]);
 
   const sampleCardForPreview = useMemo(() => {
-    if (!previewTemplate || sampleCards.length === 0) return null;
-    const base = sampleCards.find((c) => c.id === previewTemplate.preview.sampleCardId) ?? sampleCards[0];
-    return {
-      ...base,
-      templateId: previewTemplate.id,
-      templateVersion: previewTemplate.version,
-      theme: {},
-    };
+    if (!previewTemplate) return null;
+    return getMarketplaceSampleCard(previewTemplate, sampleCards);
   }, [previewTemplate, sampleCards]);
 
   const getCreateHref = (tpl: TemplateDefinition) =>
@@ -188,11 +196,11 @@ export function TemplateMarketplace({
           {publishedTemplates.map((tpl) => (
             <article
               key={tpl.id}
-              className="group flex flex-col overflow-hidden rounded-xl border bg-card shadow-xs transition-shadow hover:shadow-md"
+              className="group flex flex-col overflow-hidden rounded-xl border bg-card shadow-xs transition-all duration-200 hover:-translate-y-0.5 hover:shadow-lg"
             >
               <div className="relative">
-                <TemplateThumbnail template={tpl} />
-                <div className="absolute top-2.5 right-2.5">
+                <Interactive3DTemplatePreview template={tpl} sampleCards={sampleCards} />
+                <div className="pointer-events-none absolute top-2.5 right-2.5 z-20">
                   <StatusBadge status={tpl.tier} dot={false} />
                 </div>
               </div>
@@ -224,7 +232,10 @@ export function TemplateMarketplace({
                     variant="outline"
                     size="sm"
                     className="flex-1"
-                    onClick={() => setPreviewTemplate(tpl)}
+                    onClick={() => {
+                      setPreviewDevice("3d");
+                      setPreviewTemplate(tpl);
+                    }}
                   >
                     <Eye /> Preview
                   </Button>
@@ -244,7 +255,7 @@ export function TemplateMarketplace({
         </div>
       )}
 
-      {/* Live Preview Modal */}
+      {/* Full-Screen Live Preview Modal */}
       <Dialog open={!!previewTemplate} onOpenChange={(o) => !o && setPreviewTemplate(null)}>
         <DialogContent className="max-w-4xl">
           {previewTemplate && sampleCardForPreview && (
@@ -261,6 +272,15 @@ export function TemplateMarketplace({
                     </DialogDescription>
                   </div>
                   <div className="inline-flex rounded-lg border bg-subtle p-1" role="group" aria-label="Preview viewport">
+                    <button
+                      type="button"
+                      onClick={() => setPreviewDevice("3d")}
+                      className={`inline-flex items-center gap-1.5 rounded-md px-2.5 py-1 text-xs font-medium ${
+                        previewDevice === "3d" ? "bg-card shadow-xs" : "text-muted-foreground"
+                      }`}
+                    >
+                      <Box className="size-3.5" /> 3D Card
+                    </button>
                     <button
                       type="button"
                       onClick={() => setPreviewDevice("mobile")}
@@ -283,15 +303,37 @@ export function TemplateMarketplace({
                 </div>
               </DialogHeader>
 
-              <div className="max-h-[65vh] overflow-y-auto rounded-xl border bg-subtle p-4">
-                <div
-                  className={`mx-auto overflow-hidden rounded-2xl border shadow-md transition-all ${
-                    previewDevice === "mobile" ? "max-w-[380px]" : "max-w-2xl"
-                  }`}
-                >
-                  <BusinessCardRenderer card={sampleCardForPreview} template={previewTemplate} interactive={false} compact={previewDevice === "mobile"} />
+              {previewDevice === "3d" ? (
+                <div className="flex max-h-[68vh] flex-col items-center justify-center overflow-y-auto rounded-xl border bg-subtle px-4 py-6">
+                  <p className="mb-3 text-xs font-medium tracking-wide text-muted-foreground">
+                    Drag to rotate • Click to flip
+                  </p>
+                  <div className="w-full max-w-[460px]">
+                    <LazyPhysicalCard3D
+                      card={sampleCardForPreview}
+                      template={previewTemplate}
+                      interactive={false}
+                      showControls
+                      compact={false}
+                    />
+                  </div>
                 </div>
-              </div>
+              ) : (
+                <div className="max-h-[65vh] overflow-y-auto rounded-xl border bg-subtle p-4">
+                  <div
+                    className={`mx-auto overflow-hidden rounded-2xl border shadow-md transition-all ${
+                      previewDevice === "mobile" ? "max-w-[380px]" : "max-w-2xl"
+                    }`}
+                  >
+                    <BusinessCardRenderer
+                      card={sampleCardForPreview}
+                      template={previewTemplate}
+                      interactive={false}
+                      compact={previewDevice === "mobile"}
+                    />
+                  </div>
+                </div>
+              )}
 
               <div className="flex flex-wrap items-center justify-between gap-2 pt-2">
                 <Button variant="outline" asChild>

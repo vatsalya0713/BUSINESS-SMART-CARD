@@ -1,7 +1,8 @@
 import type { AccountType } from "./card";
 
 /* ------------------------------------------------------------------ Users */
-export type UserRole = "user" | "super_admin";
+export type PlatformAdminRole = "super_admin" | "support_admin";
+export type UserRole = "user" | PlatformAdminRole;
 export type UserStatus = "active" | "invited" | "suspended" | "deactivated";
 
 export interface User {
@@ -21,8 +22,62 @@ export interface User {
 }
 
 /* ------------------------------------------------------------------ Leads */
-export type LeadStatus = "new" | "contacted" | "qualified" | "converted" | "lost";
-export type LeadSource = "enquiry_form" | "qr_scan" | "whatsapp" | "nfc_tap" | "direct";
+export type LeadStatus =
+  | "new"
+  | "contacted"
+  | "qualified"
+  | "proposal_sent"
+  | "converted"
+  | "lost";
+export type LeadPriority = "low" | "medium" | "high" | "urgent";
+export type PreferredContactMethod = "phone" | "whatsapp" | "email";
+export type LeadSource =
+  | "public_website"
+  | "enquiry_form"
+  | "qr_code"
+  | "qr_scan"
+  | "nfc_tap"
+  | "manual"
+  | "referral"
+  | "whatsapp"
+  | "direct"
+  | "other";
+
+export type LeadActivityType =
+  | "lead_created"
+  | "status_changed"
+  | "priority_changed"
+  | "assigned"
+  | "note_added"
+  | "followup_scheduled"
+  | "followup_completed"
+  | "converted_to_contact"
+  | "marked_lost";
+
+export interface LeadActivity {
+  id: string;
+  leadId: string;
+  activityType: LeadActivityType;
+  description: string;
+  metadata?: Record<string, unknown>;
+  performedBy?: string;
+  performedByName?: string;
+  createdAt: string;
+}
+
+export type LeadFollowupStatus = "pending" | "completed" | "cancelled";
+
+export interface LeadFollowup {
+  id: string;
+  leadId: string;
+  assignedMemberId?: string;
+  assignedMemberName?: string;
+  scheduledAt: string;
+  status: LeadFollowupStatus;
+  notes?: string;
+  createdAt: string;
+  updatedAt?: string;
+}
 
 export interface LeadNote {
   id: string;
@@ -34,15 +89,32 @@ export interface LeadNote {
 export interface Lead {
   id: string;
   cardId: string;
+  cardName?: string;
+  cardSlug?: string;
+  ownershipType?: "individual" | "organization";
+  organizationId?: string;
+  contactId?: string;
   name: string;
   email?: string;
   phone?: string;
   company?: string;
+  subject?: string;
   message: string;
+  preferredContactMethod?: PreferredContactMethod;
+  consentGiven?: boolean;
   status: LeadStatus;
+  priority: LeadPriority;
   source: LeadSource;
+  assignedMemberId?: string;
+  assignedMemberName?: string;
+  nextFollowUpAt?: string;
+  convertedAt?: string;
+  lostReason?: string;
   notes: LeadNote[];
+  activities?: LeadActivity[];
+  followups?: LeadFollowup[];
   createdAt: string;
+  updatedAt?: string;
 }
 
 export interface EnquiryInput {
@@ -50,7 +122,13 @@ export interface EnquiryInput {
   name: string;
   email?: string;
   phone?: string;
+  company?: string;
+  subject?: string;
   message: string;
+  preferredContactMethod?: PreferredContactMethod;
+  consent?: boolean;
+  source?: LeadSource;
+  websiteHoneypot?: string;
 }
 
 /* --------------------------------------------------------------- Contacts */
@@ -62,9 +140,14 @@ export interface SavedContact {
   email?: string;
   phone?: string;
   tags: string[];
-  source: "exchanged" | "scanned" | "imported" | "lead";
+  source: "manual" | "exchanged" | "scanned" | "imported" | "lead";
   city?: string;
+  notes?: string;
+  cardId?: string;
+  ownershipType?: "individual" | "organization";
+  organizationId?: string;
   savedAt: string;
+  updatedAt?: string;
 }
 
 /* -------------------------------------------------------------- Analytics */

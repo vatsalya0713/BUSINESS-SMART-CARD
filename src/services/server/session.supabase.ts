@@ -51,8 +51,13 @@ export const supabaseServerSessionService = {
     ]);
 
     const profile = profileRes.data;
+    const rawAdminRole = adminRes.data?.role;
     const platformRole: UserRole =
-      adminRes.data?.role === "super_admin" ? "super_admin" : "user";
+      rawAdminRole === "super_admin"
+        ? "super_admin"
+        : rawAdminRole === "support_admin"
+          ? "support_admin"
+          : "user";
 
     const rawMemberships = membershipRes.data ?? [];
     const memberships: OrganizationMembership[] = [];

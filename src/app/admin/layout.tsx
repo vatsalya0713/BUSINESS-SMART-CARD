@@ -10,6 +10,7 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { SidebarInset, SidebarProvider } from "@/components/ui/sidebar";
 import { formatRelative } from "@/lib/format";
+import { isPlatformAdminRole } from "@/lib/platform-roles";
 import { isSupabaseProviderEnabled } from "@/lib/supabase/env";
 import { getServerServices } from "@/services/server";
 
@@ -29,7 +30,7 @@ export default async function AdminLayout({ children }: LayoutProps<"/admin">) {
     if (!ctx) {
       redirect("/login?redirectTo=/admin");
     }
-    if (ctx.platformRole !== "super_admin") {
+    if (!isPlatformAdminRole(ctx.platformRole)) {
       redirect("/dashboard");
     }
   }
@@ -48,21 +49,27 @@ export default async function AdminLayout({ children }: LayoutProps<"/admin">) {
   const cookieStore = await cookies();
   const defaultOpen = cookieStore.get("sidebar_state")?.value !== "false";
 
+  const isSupportAdmin = isSupabaseProviderEnabled() && ctx?.platformRole === "support_admin";
+
   return (
     <SidebarProvider defaultOpen={defaultOpen}>
       <AppSidebar
         variant="admin"
+        platformRole={ctx?.platformRole}
         user={adminUser}
-        homeHref="/admin"
-        label="Super Admin navigation"
+        homeHref={isSupportAdmin ? "/admin/support" : "/admin"}
+        label="Platform Admin navigation"
         footerCard={
           <div className="mb-1 rounded-lg border bg-subtle p-3">
             <p className="flex items-center gap-1.5 text-xs font-semibold">
-              <ShieldCheck className="size-3.5 text-primary" /> Super Admin Console
+              <ShieldCheck className="size-3.5 text-primary" />
+              {isSupportAdmin ? "Support Operations" : "Super Admin Console"}
             </p>
             <p className="mt-1 text-xs text-muted-foreground">
               {isSupabaseProviderEnabled()
-                ? "Verified platform administrator session."
+                ? isSupportAdmin
+                  ? "Scoped support administrator session (read-only directory & support tools)."
+                  : "Verified super administrator session."
                 : "Demo operations UI — enable Supabase provider for live RBAC."}
             </p>
             <Button asChild size="sm" variant="outline" className="mt-2.5 w-full">
@@ -76,7 +83,7 @@ export default async function AdminLayout({ children }: LayoutProps<"/admin">) {
           notifications={topbarNotifications}
           actions={
             <Badge variant="violet" className="hidden sm:inline-flex">
-              Admin Mode
+              {isSupportAdmin ? "Support Admin" : "Admin Mode"}
             </Badge>
           }
         />

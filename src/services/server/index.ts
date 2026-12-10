@@ -2,17 +2,46 @@ import "server-only";
 
 import { isSupabaseProviderEnabled } from "@/lib/supabase/env";
 import { mockServicesBundle, type ServiceRegistry } from "@/services/providers/mock-provider";
+import {
+  supabaseDeferredAnalyticsService,
+  supabaseDeferredBillingService,
+  supabaseDeferredDomainService,
+  supabaseDeferredIntegrationService,
+  supabaseDeferredQrService,
+  supabaseDeferredSupportService,
+} from "@/services/providers/supabase-deferred-services";
+import { staticTemplateService } from "@/services/providers/template-registry-service";
 
 import { supabaseServerAccountService } from "./account.supabase";
 import { supabaseServerAdminService } from "./admin.supabase";
 import { supabaseServerAuthService } from "./auth.supabase";
 import { supabaseServerCardService } from "./card.supabase";
+import { supabaseServerContactService } from "./contact.supabase";
+import { supabaseServerEnquiryService, supabaseServerLeadService } from "./lead.supabase";
+import { supabaseServerMediaService } from "./media.supabase";
+import { supabaseServerNotificationService } from "./notification.supabase";
 import { supabaseServerOrganizationService } from "./organization.supabase";
 import { supabaseServerSessionService } from "./session.supabase";
 import { supabaseServerTeamService } from "./team.supabase";
 
+/**
+ * Authoritative server-only Supabase service registry with zero mock fallbacks.
+ * Deferred post-Phase 2D modules fail closed with `NOT_IMPLEMENTED` / empty records.
+ */
 const supabaseServerBundle: ServiceRegistry = {
-  ...mockServicesBundle,
+  templates: staticTemplateService,
+  enquiries: supabaseServerEnquiryService,
+  leads: supabaseServerLeadService,
+  contacts: supabaseServerContactService,
+  analytics: supabaseDeferredAnalyticsService,
+  billing: supabaseDeferredBillingService,
+  qr: supabaseDeferredQrService,
+  notifications: supabaseServerNotificationService,
+  domains: supabaseDeferredDomainService,
+  integrations: supabaseDeferredIntegrationService,
+  media: supabaseServerMediaService,
+  support: supabaseDeferredSupportService,
+
   cards: supabaseServerCardService,
   session: supabaseServerSessionService,
   auth: supabaseServerAuthService,

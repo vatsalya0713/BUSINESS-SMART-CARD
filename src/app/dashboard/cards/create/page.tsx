@@ -15,11 +15,21 @@ export default async function CreateCardPage({ searchParams }: PageProps<"/dashb
     serverServices.templates.list(),
     serverServices.session.getCurrentContext(),
   ]);
+
+  const writableOrganizations = (ctx?.memberships ?? []).filter(
+    (m) => m.status === "active" && ["owner", "admin", "manager", "editor"].includes(m.role),
+  );
+  const initialOrgId = ctx?.activeOrganization?.id ?? writableOrganizations[0]?.organizationId;
+  const orgMembers = initialOrgId ? await serverServices.team.list(initialOrgId) : [];
+
   return (
     <CardWizard
       initialTemplateId={template}
       initialTemplates={templates}
-      activeOrganizationId={ctx?.activeOrganization?.id}
+      activeOrganizationId={initialOrgId}
+      initialUser={ctx?.user ?? null}
+      writableOrganizations={writableOrganizations}
+      orgMembers={orgMembers}
     />
   );
 }

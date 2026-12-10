@@ -23,8 +23,14 @@ import {
 export const geistSans = Geist({ variable: "--font-geist-sans", subsets: ["latin"], display: "swap" });
 export const geistMono = Geist_Mono({ variable: "--font-geist-mono", subsets: ["latin"], display: "swap" });
 
-const inter = Inter({ variable: "--font-inter", subsets: ["latin"], display: "swap", preload: false });
-const playfair = Playfair_Display({ variable: "--font-playfair", subsets: ["latin"], display: "swap", preload: false });
+const inter = Inter({ variable: "--font-inter", subsets: ["latin"], display: "swap" });
+const playfair = Playfair_Display({
+  variable: "--font-playfair",
+  subsets: ["latin"],
+  weight: ["400", "500", "600", "700"],
+  style: ["normal", "italic"],
+  display: "swap",
+});
 const cormorant = Cormorant_Garamond({
   variable: "--font-cormorant",
   subsets: ["latin"],
