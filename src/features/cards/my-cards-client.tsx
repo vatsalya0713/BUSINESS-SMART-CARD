@@ -552,6 +552,7 @@ export function MyCardsClient({
           onOpenChange={(o) => !o && setShareCard(null)}
           slug={shareCard.slug}
           cardTitle={shareCard.name}
+          ownerName={shareCard.profile.fullName || shareCard.name}
           status={shareCard.status}
           visibility={shareCard.visibility}
         />

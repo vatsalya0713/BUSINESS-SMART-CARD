@@ -29,11 +29,15 @@ function redirectWithCookies(targetUrl: URL, sourceResponse: NextResponse) {
  * Server Components, Server Actions, and PostgreSQL RLS.
  */
 export async function proxy(request: NextRequest) {
+  const { pathname } = request.nextUrl;
+  if (pathname.startsWith("/api/og/")) {
+    return NextResponse.next();
+  }
+
   if (!isSupabaseProviderEnabled()) {
     return NextResponse.next();
   }
 
-  const { pathname } = request.nextUrl;
   let response = NextResponse.next({ request });
 
   const { url, publishableKey } = getSupabasePublicEnv();

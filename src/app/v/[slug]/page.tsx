@@ -5,6 +5,7 @@ import { Download, MessageCircle, Phone } from "lucide-react";
 
 import { PublicCard3DShowcase } from "@/features/card-3d/public-card-3d-showcase";
 import { BusinessCardRenderer } from "@/features/templates/components/card-renderer";
+import { buildPublicCardMetadata } from "@/lib/og/card-og";
 import { telHref, whatsappHref } from "@/lib/safe-url";
 import { getServerServices } from "@/services/server";
 
@@ -25,27 +26,7 @@ export async function generateMetadata({ params }: PageProps<"/v/[slug]">): Prom
     };
   }
 
-  const title = `${card.profile.fullName} — ${card.profile.designation}`;
-  const description = card.business.tagline ?? card.profile.bio.slice(0, 150);
-  const canonicalPath = `/v/${encodeURIComponent(card.slug)}`;
-
-  return {
-    title,
-    description,
-    alternates: card.visibility === "public" ? { canonical: canonicalPath } : undefined,
-    robots: card.visibility === "public" ? { index: true, follow: true } : { index: false, follow: false },
-    openGraph: {
-      title,
-      description,
-      type: "profile",
-      url: canonicalPath,
-    },
-    twitter: {
-      card: "summary",
-      title,
-      description,
-    },
-  };
+  return buildPublicCardMetadata(card);
 }
 
 export default async function PublicBusinessCardPage({ params }: PageProps<"/v/[slug]">) {

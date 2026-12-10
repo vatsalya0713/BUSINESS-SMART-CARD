@@ -9,6 +9,7 @@ import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
 import { isLocalhostUrl, usePublicCardUrl } from "@/hooks/use-public-card-url";
+import { buildWhatsAppShareHref, buildWhatsAppShareMessage } from "@/lib/share";
 import type { CardStatus, CardVisibility } from "@/types";
 
 export function CardShareDialog({
@@ -16,6 +17,7 @@ export function CardShareDialog({
   onOpenChange,
   slug,
   cardTitle,
+  ownerName,
   status,
   visibility,
 }: {
@@ -23,6 +25,7 @@ export function CardShareDialog({
   onOpenChange: (open: boolean) => void;
   slug: string;
   cardTitle: string;
+  ownerName?: string;
   status?: CardStatus;
   visibility?: CardVisibility;
 }) {
@@ -57,7 +60,9 @@ export function CardShareDialog({
     }
   }
 
-  const shareText = `Connect with ${cardTitle}: ${url}`;
+  const resolvedOwner = (ownerName ?? "").trim() || cardTitle;
+  const shareText = buildWhatsAppShareMessage(resolvedOwner, url);
+  const whatsappHref = buildWhatsAppShareHref(resolvedOwner, url);
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
@@ -118,7 +123,7 @@ export function CardShareDialog({
 
           <div className="grid grid-cols-3 gap-2">
             <Button variant="outline" size="sm" asChild>
-              <a href={`https://wa.me/?text=${encodeURIComponent(shareText)}`} target="_blank" rel="noopener noreferrer">
+              <a href={whatsappHref} target="_blank" rel="noopener noreferrer">
                 WhatsApp <ExternalLink className="size-3" />
               </a>
             </Button>

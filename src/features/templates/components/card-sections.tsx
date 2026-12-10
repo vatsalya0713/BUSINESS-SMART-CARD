@@ -28,6 +28,7 @@ import { SocialPlatformIcon } from "@/components/shared/social-icon";
 import { usePublicCardUrl } from "@/hooks/use-public-card-url";
 import { initials } from "@/lib/format";
 import { directionsHref, mailtoHref, prettyUrl, telHref, toSafeWebUrl, whatsappHref } from "@/lib/safe-url";
+import { buildWhatsAppShareMessage } from "@/lib/share";
 import { isSupabaseProviderEnabled } from "@/lib/supabase/env";
 import { optionalEmailSchema, optionalPhoneSchema } from "@/lib/validation";
 import { downloadVCard } from "@/lib/vcard";
@@ -156,7 +157,11 @@ export function CardActionStrip({
     if (!interactive) return;
     if (typeof navigator !== "undefined" && navigator.share) {
       try {
-        await navigator.share({ title: `${card.profile.fullName} · ${card.business.companyName}`, url });
+        await navigator.share({
+          title: `${card.profile.fullName} | Digital Business Card`,
+          text: buildWhatsAppShareMessage(card.profile.fullName, url),
+          url,
+        });
         return;
       } catch {
         // user cancelled or unsupported — fall through to dialog
@@ -284,7 +289,15 @@ export function CardActionStrip({
         </button>
       </div>
 
-      {interactive && <CardShareDialog open={shareOpen} onOpenChange={setShareOpen} slug={card.slug} cardTitle={card.profile.fullName} />}
+      {interactive && (
+        <CardShareDialog
+          open={shareOpen}
+          onOpenChange={setShareOpen}
+          slug={card.slug}
+          cardTitle={card.profile.fullName}
+          ownerName={card.profile.fullName}
+        />
+      )}
     </div>
   );
 }
