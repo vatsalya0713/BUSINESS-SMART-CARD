@@ -367,7 +367,7 @@ export function PhysicalCardFrontFace({
 
       {/* Center-lower editorial typography identity block */}
       <div className={`relative z-10 flex items-end ${compactPreview ? "gap-2.5" : "gap-3.5"}`}>
-        {safePhoto && (
+        {safePhoto ? (
           // eslint-disable-next-line @next/next/no-img-element -- approved uploaded profile photo URL
           <img
             src={safePhoto}
@@ -378,6 +378,21 @@ export function PhysicalCardFrontFace({
             }`}
             style={{ borderColor: appearance.materialConfig.foilColor ?? appearance.accentColor }}
           />
+        ) : (
+          surfaceMode === "standard" &&
+          !compactPreview && (
+            <div
+              aria-hidden
+              className="flex size-13 shrink-0 items-center justify-center rounded-full border text-base font-bold shadow-sm sm:size-14 sm:text-lg"
+              style={{
+                borderColor: appearance.materialConfig.foilColor ?? appearance.accentColor,
+                background: `linear-gradient(135deg, ${appearance.accentColor}26 0%, ${appearance.accentColor}0D 100%)`,
+                color: appearance.materialConfig.foilColor ?? appearance.textColor,
+              }}
+            >
+              {initials(card.profile.fullName) || "BC"}
+            </div>
+          )
         )}
 
         <div className="min-w-0 flex-1">

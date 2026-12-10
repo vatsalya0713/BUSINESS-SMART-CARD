@@ -1,4 +1,16 @@
 /**
+ * Builds the canonical WhatsApp direct-contact prefilled message when opening
+ * a card owner's WhatsApp chat from the public business card.
+ */
+export function buildWhatsAppContactMessage(personName: string): string {
+  const cleanName = personName.trim();
+  if (cleanName) {
+    return `Hello ${cleanName}, I found your digital business card and would like to connect.`;
+  }
+  return "Hello, I found your digital business card and would like to connect.";
+}
+
+/**
  * Builds the rich multi-line WhatsApp share message using the card owner's name
  * and canonical public URL so recipients immediately recognize whose card is shared.
  */

@@ -72,6 +72,7 @@ export function PhysicalBusinessCard3D({
   template: providedTemplate,
   interactive = true,
   compact = false,
+  large = false,
   showControls = true,
   showOpenProfileAction = false,
   onOpenFullProfile,
@@ -81,6 +82,7 @@ export function PhysicalBusinessCard3D({
   template?: TemplateDefinition | null;
   interactive?: boolean;
   compact?: boolean;
+  large?: boolean;
   showControls?: boolean;
   showOpenProfileAction?: boolean;
   onOpenFullProfile?: () => void;
@@ -95,6 +97,8 @@ export function PhysicalBusinessCard3D({
   const [rotationState, setRotationState] = useState({ x: 6, y: -10 });
   const [autoRotate, setAutoRotate] = useState(false);
   const [isDragging, setIsDragging] = useState(false);
+  const [isStageVisible, setIsStageVisible] = useState(true);
+  const [isDocumentHidden, setIsDocumentHidden] = useState(false);
 
   const dragRef = useRef<{
     active: boolean;
@@ -217,7 +221,7 @@ export function PhysicalBusinessCard3D({
     [rawX, rawY],
   );
 
-  const effectiveAutoRotate = autoRotate && !prefersReducedMotion;
+  const effectiveAutoRotate = autoRotate && !prefersReducedMotion && isStageVisible && !isDocumentHidden;
 
   // Sync reduced motion reset if user toggles OS accessibility preference
   useEffect(() => {
@@ -227,6 +231,32 @@ export function PhysicalBusinessCard3D({
       tiltY.set(0);
     }
   }, [prefersReducedMotion, rawX, tiltX, tiltY]);
+
+  // Pause decorative animation when tab is hidden or stage is offscreen
+  useEffect(() => {
+    const handleVisibility = () => {
+      setIsDocumentHidden(typeof document !== "undefined" ? document.hidden : false);
+    };
+    handleVisibility();
+    document.addEventListener("visibilitychange", handleVisibility);
+
+    let observer: IntersectionObserver | null = null;
+    if (typeof IntersectionObserver !== "undefined" && stageRef.current) {
+      observer = new IntersectionObserver(
+        (entries) => {
+          const entry = entries[0];
+          if (entry) setIsStageVisible(entry.isIntersecting);
+        },
+        { threshold: 0.05 },
+      );
+      observer.observe(stageRef.current);
+    }
+
+    return () => {
+      document.removeEventListener("visibilitychange", handleVisibility);
+      observer?.disconnect();
+    };
+  }, []);
 
   // Smooth optional auto-rotation loop
   useEffect(() => {
@@ -247,19 +277,29 @@ export function PhysicalBusinessCard3D({
     return () => cancelAnimationFrame(rafId);
   }, [effectiveAutoRotate, isDragging, rawY]);
 
-  const flipCard = useCallback(() => {
+  const showFront = useCallback(() => {
     setAutoRotate(false);
     const currentY = rawY.get();
-    const currentlyBack = isBackSideFacing(currentY);
-    const snapNearestHalf = Math.round(currentY / 180) * 180;
-    const targetY = currentlyBack
-      ? snapNearestHalf + (normalizeAngleMod360(snapNearestHalf) === 180 ? 180 : 0)
-      : snapNearestHalf + (normalizeAngleMod360(snapNearestHalf) === 0 ? 180 : 0);
-    // Guarantee +/-180 progression when rounding lands on same parity
-    const finalY = targetY === currentY ? currentY + 180 : targetY;
-    const resetX = prefersReducedMotion ? 0 : 4;
-    commitRotation(resetX, finalY);
+    const turns = Math.round(currentY / 360);
+    const targetY = turns * 360 + (prefersReducedMotion ? 0 : -8);
+    commitRotation(prefersReducedMotion ? 0 : 4, targetY);
   }, [commitRotation, prefersReducedMotion, rawY]);
+
+  const showBack = useCallback(() => {
+    setAutoRotate(false);
+    const currentY = rawY.get();
+    const baseTurn = Math.round((currentY - 180) / 360);
+    const targetY = baseTurn * 360 + 180;
+    commitRotation(prefersReducedMotion ? 0 : 4, targetY);
+  }, [commitRotation, prefersReducedMotion, rawY]);
+
+  const flipCard = useCallback(() => {
+    if (isBackSideFacing(rawY.get())) {
+      showFront();
+    } else {
+      showBack();
+    }
+  }, [rawY, showBack, showFront]);
 
   const rotateBy = useCallback(
     (deltaY: number) => {
@@ -398,7 +438,7 @@ export function PhysicalBusinessCard3D({
       <div
         className={cn(
           "relative flex w-full items-center justify-center py-4 sm:py-6",
-          compact ? "max-w-[330px]" : "max-w-[330px] sm:max-w-[440px]",
+          compact ? "max-w-[330px]" : large ? "max-w-[340px] sm:max-w-[500px]" : "max-w-[330px] sm:max-w-[440px]",
         )}
         style={{ perspective: "1400px" }}
       >
@@ -440,7 +480,7 @@ export function PhysicalBusinessCard3D({
             isDragging ? "cursor-grabbing" : "cursor-grab",
           )}
           style={{
-            touchAction: "none",
+            touchAction: "pan-y",
             transformStyle: "preserve-3d",
             rotateX: finalRotateX,
             rotateY: finalRotateY,
@@ -510,10 +550,44 @@ export function PhysicalBusinessCard3D({
 
       {/* Subtle User Guidance & Accessible Controls */}
       {showControls && (
-        <div className="mt-2 flex w-full max-w-[440px] flex-col items-center gap-2.5">
-          <p className="text-center text-xs font-medium text-muted-foreground">
-            Drag to explore your card · Tap to flip
-          </p>
+        <div className={cn("mt-2 flex w-full flex-col items-center gap-2.5", large ? "max-w-[500px]" : "max-w-[440px]")}>
+          <div className="flex flex-wrap items-center justify-center gap-2">
+            <div
+              role="group"
+              aria-label="Card side indicator"
+              className="inline-flex items-center rounded-full border border-[#DECAA8] bg-[#FAF6EE] p-0.5 text-xs dark:border-border dark:bg-secondary"
+            >
+              <button
+                type="button"
+                onClick={showFront}
+                aria-pressed={!backFacing}
+                className={cn(
+                  "rounded-full px-3 py-1 font-medium transition-colors",
+                  !backFacing
+                    ? "bg-[#101F3C] text-white dark:bg-[#C69A43] dark:text-[#101F3C]"
+                    : "text-muted-foreground hover:text-foreground",
+                )}
+              >
+                Front
+              </button>
+              <button
+                type="button"
+                onClick={showBack}
+                aria-pressed={backFacing}
+                className={cn(
+                  "rounded-full px-3 py-1 font-medium transition-colors",
+                  backFacing
+                    ? "bg-[#101F3C] text-white dark:bg-[#C69A43] dark:text-[#101F3C]"
+                    : "text-muted-foreground hover:text-foreground",
+                )}
+              >
+                Back
+              </button>
+            </div>
+            <p className="text-center text-xs font-medium text-muted-foreground">
+              Drag to explore your card · Tap to flip
+            </p>
+          </div>
 
           <div className="flex flex-wrap items-center justify-center gap-1.5">
             <Button

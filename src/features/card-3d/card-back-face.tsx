@@ -5,7 +5,9 @@ import { toast } from "sonner";
 
 import { SocialPlatformIcon } from "@/components/shared/social-icon";
 import { TEMPLATE_FONTS } from "@/config/template-fonts";
-import { mailtoHref, prettyUrl, telHref, toSafeWebUrl, whatsappHref } from "@/lib/safe-url";
+import { usePublicCardUrl } from "@/hooks/use-public-card-url";
+import { directionsHref, mailtoHref, prettyUrl, telHref, toSafeWebUrl, whatsappHref } from "@/lib/safe-url";
+import { buildWhatsAppContactMessage } from "@/lib/share";
 import { downloadVCard } from "@/lib/vcard";
 import type { BusinessCard, CardPublicView, TemplateDesignTokens } from "@/types";
 
@@ -29,14 +31,16 @@ export function PhysicalCardBackFace({
   const bodyFont = TEMPLATE_FONTS[tokens.bodyFont]?.family ?? TEMPLATE_FONTS.inter.family;
   const isTerminal = appearance.layoutVariant === "terminal-cli";
   const foilOrAccent = appearance.materialConfig.foilColor ?? appearance.accentColor;
+  const publicUrl = usePublicCardUrl(card.slug);
 
   const tel = telHref(card.contact.phone);
   const wa = whatsappHref(
     card.contact.whatsapp,
-    `Hi ${card.profile.fullName}, I connected via your Business Smart Card.`,
+    buildWhatsAppContactMessage(card.profile.fullName),
   );
   const mail = mailtoHref(card.contact.email);
   const web = toSafeWebUrl(card.contact.website);
+  const maps = directionsHref(card.contact.mapQuery || card.contact.address);
 
   const safeSocials = card.socials
     .map((s) => ({ ...s, safeUrl: toSafeWebUrl(s.url) }))
@@ -53,14 +57,14 @@ export function PhysicalCardBackFace({
       toast.info("Preview mode — open the public card to download the vCard.");
       return;
     }
-    downloadVCard(card);
+    downloadVCard(card, publicUrl);
     toast.success(`Saved ${card.profile.fullName}.vcf`);
   }
 
   return (
     <div
       className={`relative flex h-full w-full flex-col justify-between overflow-hidden select-none ${
-        compactPreview ? "rounded-[16px] p-3 sm:p-3.5" : "rounded-[18px] px-6 py-4 sm:px-7 sm:py-5"
+        compactPreview ? "rounded-[16px] p-3 sm:p-3.5" : "rounded-[18px] px-4 py-3 sm:px-7 sm:py-5"
       }`}
       style={{
         background: appearance.backBackground,
@@ -107,14 +111,14 @@ export function PhysicalCardBackFace({
         className={`relative z-10 my-auto grid items-center ${
           compactPreview
             ? "grid-cols-[72px_minmax(0,1fr)] gap-2.5 py-1"
-            : "grid-cols-[106px_minmax(0,1fr)] gap-4 py-1.5 sm:grid-cols-[118px_minmax(0,1fr)] sm:gap-5"
+            : "grid-cols-[88px_minmax(0,1fr)] gap-3 py-1 sm:grid-cols-[118px_minmax(0,1fr)] sm:gap-5 sm:py-1.5"
         }`}
       >
         {/* Left: Framed QR Plate + Save vCard Action */}
-        <div className={`flex flex-col items-center justify-center ${compactPreview ? "gap-1" : "gap-1.5"}`}>
+        <div className={`flex flex-col items-center justify-center ${compactPreview ? "gap-1" : "gap-1 sm:gap-1.5"}`}>
           <div
             className={`flex items-center justify-center rounded-xl border shadow-xs ${
-              compactPreview ? "size-16 rounded-lg p-1" : "size-24 p-1.5 sm:size-26"
+              compactPreview ? "size-16 rounded-lg p-1" : "size-18 p-1 sm:size-24 sm:p-1.5"
             }`}
             style={{
               backgroundColor: appearance.qrPlateBg,
@@ -150,7 +154,7 @@ export function PhysicalCardBackFace({
                 onPointerDown={stopDrag}
                 onClick={handleSaveVCard}
                 aria-label="Download vCard contact"
-                className="inline-flex w-full items-center justify-center gap-1 rounded-md border px-2 py-1 text-[10.5px] font-semibold transition-opacity hover:opacity-85"
+                className="inline-flex w-full items-center justify-center gap-1 rounded-md border px-1.5 py-0.5 text-[9.5px] font-semibold transition-opacity hover:opacity-85 sm:px-2 sm:py-1 sm:text-[10.5px]"
                 style={{
                   borderColor: appearance.innerBorderColor,
                   backgroundColor: `${foilOrAccent}1E`,
@@ -222,10 +226,25 @@ export function PhysicalCardBackFace({
           )}
 
           {!compactPreview && card.contact.address && (
-            <p className="flex min-w-0 items-start gap-1.5" style={{ color: appearance.mutedTextColor }}>
-              <MapPin className="mt-0.5 size-3 shrink-0" style={{ color: foilOrAccent }} />
-              <span className="line-clamp-1">{card.contact.address}</span>
-            </p>
+            maps && interactive ? (
+              <a
+                href={maps}
+                target="_blank"
+                rel="noopener noreferrer"
+                onPointerDown={stopDrag}
+                onClick={stopDrag}
+                className="flex min-w-0 items-start gap-1.5 hover:underline"
+                style={{ color: appearance.mutedTextColor }}
+              >
+                <MapPin className="mt-0.5 size-3 shrink-0" style={{ color: foilOrAccent }} />
+                <span className="line-clamp-1">{card.contact.address}</span>
+              </a>
+            ) : (
+              <p className="flex min-w-0 items-start gap-1.5" style={{ color: appearance.mutedTextColor }}>
+                <MapPin className="mt-0.5 size-3 shrink-0" style={{ color: foilOrAccent }} />
+                <span className="line-clamp-1">{card.contact.address}</span>
+              </p>
+            )
           )}
 
           {safeSocials.length > 0 && (
