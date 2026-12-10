@@ -25,7 +25,7 @@ import { toast } from "sonner";
 import { z } from "zod";
 
 import { SocialPlatformIcon } from "@/components/shared/social-icon";
-import { publicCardUrl } from "@/config/site";
+import { usePublicCardUrl } from "@/hooks/use-public-card-url";
 import { initials } from "@/lib/format";
 import { directionsHref, mailtoHref, prettyUrl, telHref, toSafeWebUrl, whatsappHref } from "@/lib/safe-url";
 import { isSupabaseProviderEnabled } from "@/lib/supabase/env";
@@ -132,7 +132,7 @@ export function CardActionStrip({
   const wa = whatsappHref(card.contact.whatsapp, `Hi ${card.profile.fullName}, I found your Business Smart Card.`);
   const mail = mailtoHref(card.contact.email, `Enquiry for ${card.business.companyName}`);
   const web = toSafeWebUrl(card.contact.website);
-  const url = publicCardUrl(card.slug);
+  const url = usePublicCardUrl(card.slug);
 
   const handleSave = () => {
     if (!interactive) return;

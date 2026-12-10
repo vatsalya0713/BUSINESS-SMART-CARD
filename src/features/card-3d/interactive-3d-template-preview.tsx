@@ -12,8 +12,8 @@ import { FlipHorizontal, RotateCcw } from "lucide-react";
 import QRCode from "qrcode";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 
-import { publicCardUrl } from "@/config/site";
 import { resolveTokens } from "@/features/templates/tokens";
+import { usePublicCardUrl } from "@/hooks/use-public-card-url";
 import { cn } from "@/lib/utils";
 import type { BusinessCard, CardPublicView, TemplateDefinition } from "@/types";
 
@@ -109,11 +109,12 @@ export function Interactive3DTemplatePreview({
     baseY: prefersReducedMotion ? 0 : -8,
   });
 
+  const targetUrl = usePublicCardUrl(resolvedCard.slug);
+
   // Lazy-generate QR bitmap only after the card is flipped/interacted with to avoid 16 eager canvas draws
   useEffect(() => {
     if (!isFlipped || qrDataUrl) return;
     let active = true;
-    const targetUrl = publicCardUrl(resolvedCard.slug);
     QRCode.toDataURL(targetUrl, {
       width: 160,
       margin: 1,
@@ -126,7 +127,7 @@ export function Interactive3DTemplatePreview({
     return () => {
       active = false;
     };
-  }, [isFlipped, qrDataUrl, resolvedCard.slug]);
+  }, [isFlipped, qrDataUrl, targetUrl]);
 
   const restX = prefersReducedMotion ? 0 : 4;
   const restY = prefersReducedMotion ? 0 : -8;

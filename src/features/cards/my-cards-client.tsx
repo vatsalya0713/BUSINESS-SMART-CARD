@@ -547,7 +547,14 @@ export function MyCardsClient({
       )}
 
       {shareCard && (
-        <CardShareDialog open={!!shareCard} onOpenChange={(o) => !o && setShareCard(null)} slug={shareCard.slug} cardTitle={shareCard.name} />
+        <CardShareDialog
+          open={!!shareCard}
+          onOpenChange={(o) => !o && setShareCard(null)}
+          slug={shareCard.slug}
+          cardTitle={shareCard.name}
+          status={shareCard.status}
+          visibility={shareCard.visibility}
+        />
       )}
 
       <Dialog open={!!previewCard} onOpenChange={(o) => !o && setPreviewCard(null)}>

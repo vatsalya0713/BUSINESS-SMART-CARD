@@ -12,7 +12,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
-import { publicCardUrl } from "@/config/site";
+import { usePublicCardUrl } from "@/hooks/use-public-card-url";
 import { formatDate } from "@/lib/format";
 import { services } from "@/services";
 import type { BusinessCard, QrRecord } from "@/types";
@@ -38,7 +38,8 @@ export function QrManagerClient({
   const [copied, setCopied] = useState(false);
 
   const selectedCard = cards.find((c) => c.id === selectedCardId) ?? cards[0];
-  const targetUrl = selectedCard ? publicCardUrl(selectedCard.slug) : "";
+  const liveTargetUrl = usePublicCardUrl(selectedCard?.slug ?? "");
+  const targetUrl = selectedCard ? liveTargetUrl : "";
 
   useEffect(() => {
     if (!targetUrl) return;

@@ -21,8 +21,8 @@ import QRCode from "qrcode";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 
 import { Button } from "@/components/ui/button";
-import { publicCardUrl } from "@/config/site";
 import { DEFAULT_TEMPLATE_TOKENS, resolveTokens } from "@/features/templates/tokens";
+import { usePublicCardUrl } from "@/hooks/use-public-card-url";
 import { cn } from "@/lib/utils";
 import { services } from "@/services";
 import type { BusinessCard, CardPublicView, TemplateDefinition } from "@/types";
@@ -157,8 +157,8 @@ export function PhysicalBusinessCard3D({
     [matchedTemplate.id, tokens, card.theme],
   );
 
-  // Generate scannable QR code from canonical card public URL
-  const targetUrl = useMemo(() => publicCardUrl(card.slug), [card.slug]);
+  // Generate scannable QR code from runtime/canonical card public URL
+  const targetUrl = usePublicCardUrl(card.slug);
   useEffect(() => {
     let active = true;
     QRCode.toDataURL(targetUrl, {

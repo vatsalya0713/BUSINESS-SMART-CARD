@@ -1,6 +1,6 @@
 "use client";
 
-import { Check, Copy, ExternalLink, QrCode, Share2 } from "lucide-react";
+import { AlertTriangle, Check, Copy, ExternalLink, Info, QrCode, Share2 } from "lucide-react";
 import QRCode from "qrcode";
 import { useEffect, useState } from "react";
 import { toast } from "sonner";
@@ -8,22 +8,30 @@ import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
-import { publicCardUrl } from "@/config/site";
+import { isLocalhostUrl, usePublicCardUrl } from "@/hooks/use-public-card-url";
+import type { CardStatus, CardVisibility } from "@/types";
 
 export function CardShareDialog({
   open,
   onOpenChange,
   slug,
   cardTitle,
+  status,
+  visibility,
 }: {
   open: boolean;
   onOpenChange: (open: boolean) => void;
   slug: string;
   cardTitle: string;
+  status?: CardStatus;
+  visibility?: CardVisibility;
 }) {
-  const url = publicCardUrl(slug);
+  const url = usePublicCardUrl(slug);
   const [qrDataUrl, setQrDataUrl] = useState<string | null>(null);
   const [copied, setCopied] = useState(false);
+
+  const isNotPubliclyAccessible = (status !== undefined && status !== "published") || visibility === "private";
+  const isLocal = isLocalhostUrl(url);
 
   useEffect(() => {
     if (!open) return;
@@ -72,6 +80,33 @@ export function CardShareDialog({
             )}
             <p className="mt-2.5 text-xs text-muted-foreground">Scan with any phone camera</p>
           </div>
+
+          {isNotPubliclyAccessible && (
+            <div
+              role="status"
+              className="flex items-start gap-2 rounded-lg border border-amber-300/70 bg-amber-50/80 px-3 py-2 text-xs text-amber-900 dark:border-amber-700/60 dark:bg-amber-950/40 dark:text-amber-200"
+            >
+              <AlertTriangle className="mt-0.5 size-4 shrink-0 text-amber-600 dark:text-amber-400" />
+              <span>
+                This card is currently{" "}
+                <strong>{visibility === "private" ? "Private" : status === "draft" ? "Draft" : "Unpublished"}</strong>.
+                Publish it as Public or Unlisted before visitors can open the link.
+              </span>
+            </div>
+          )}
+
+          {isLocal && (
+            <div
+              role="note"
+              className="flex items-start gap-2 rounded-lg border border-border bg-muted/60 px-3 py-2 text-xs text-muted-foreground"
+            >
+              <Info className="mt-0.5 size-4 shrink-0 text-primary" />
+              <span>
+                This is a <code className="font-mono text-[11px]">localhost</code> link that only works on this device.
+                Deploy to a live URL (e.g. Vercel or custom domain) before sharing on WhatsApp or phones.
+              </span>
+            </div>
+          )}
 
           <div className="flex items-center gap-2">
             <Input readOnly value={url} aria-label="Public card URL" className="font-mono text-xs" />
