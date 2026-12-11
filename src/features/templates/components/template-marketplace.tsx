@@ -24,6 +24,7 @@ import type {
 
 import { Interactive3DTemplatePreview } from "@/features/card-3d/interactive-3d-template-preview";
 import { getMarketplaceSampleCard } from "@/features/card-3d/sample-preview-data";
+import { cn } from "@/lib/utils";
 import { BusinessCardRenderer } from "./card-renderer";
 
 const LazyPhysicalCard3D = dynamic(
@@ -304,14 +305,37 @@ export function TemplateMarketplace({
               </DialogHeader>
 
               {previewDevice === "3d" ? (
-                <div className="flex max-h-[68vh] flex-col items-center justify-center overflow-y-auto rounded-xl border bg-subtle px-4 py-6">
-                  <p className="mb-3 text-xs font-medium tracking-wide text-muted-foreground">
+                <div
+                  className={cn(
+                    "flex max-h-[68vh] flex-col items-center justify-center overflow-y-auto rounded-xl border px-4 py-6",
+                    previewTemplate.id === "atelier"
+                      ? "border-[#C6A46A]/55 bg-[radial-gradient(circle_at_50%_30%,#FAF7F0_0%,#F2E7D4_75%,#E6D5B8_100%)]"
+                      : previewTemplate.id === "aurora"
+                        ? "border-[#9F793D]/45 bg-[radial-gradient(circle_at_50%_30%,#191A1E_0%,#101114_70%,#08090C_100%)] text-[#F7F4EC]"
+                        : "bg-subtle",
+                  )}
+                >
+                  <p
+                    className={cn(
+                      "mb-3 text-xs font-medium tracking-wide",
+                      previewTemplate.id === "atelier"
+                        ? "text-[#827464]"
+                        : previewTemplate.id === "aurora"
+                          ? "text-[#B9B4AA]"
+                          : "text-muted-foreground",
+                    )}
+                  >
                     Drag to rotate • Click to flip
                   </p>
                   <div className="w-full max-w-[460px]">
                     <LazyPhysicalCard3D
                       card={sampleCardForPreview}
                       template={previewTemplate}
+                      variant={
+                        previewTemplate.id === "atelier" || previewTemplate.id === "aurora"
+                          ? "luxury"
+                          : "default"
+                      }
                       interactive={false}
                       showControls
                       compact={false}

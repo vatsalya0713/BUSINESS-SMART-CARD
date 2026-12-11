@@ -6,6 +6,7 @@ import type {
   BillingService,
   CardService,
   ContactService,
+  CustomStudioService,
   DomainService,
   EnquiryService,
   IntegrationService,
@@ -28,6 +29,7 @@ import { mockCardService } from "../mock/card.mock";
 import { mockDomainService } from "../mock/domain.mock";
 import { mockIntegrationService } from "../mock/integration.mock";
 import { mockContactService, mockEnquiryService, mockLeadService } from "../mock/leads.mock";
+import { mockCustomStudioService } from "../mock/custom-studio.mock";
 import { mockMediaService } from "../mock/media.mock";
 import { mockNotificationService } from "../mock/notification.mock";
 import { mockOrganizationService } from "../mock/organization.mock";
@@ -42,6 +44,7 @@ export type ServiceProvider = "mock" | "supabase";
 export interface ServiceRegistry {
   readonly cards: CardService;
   readonly templates: TemplateService;
+  readonly customStudio: CustomStudioService;
   readonly enquiries: EnquiryService;
   readonly session: SessionService;
   readonly auth: AuthService;
@@ -64,6 +67,7 @@ export interface ServiceRegistry {
 export const mockServicesBundle: ServiceRegistry = {
   cards: mockCardService,
   templates: mockTemplateService,
+  customStudio: mockCustomStudioService,
   enquiries: mockEnquiryService,
   session: mockSessionService,
   auth: mockAuthService,

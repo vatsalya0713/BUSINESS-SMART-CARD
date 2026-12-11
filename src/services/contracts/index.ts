@@ -5,6 +5,7 @@ export * from "./auth.contract";
 export * from "./billing.contract";
 export * from "./card.contract";
 export * from "./contact.contract";
+export * from "./custom-studio.contract";
 export * from "./domain.contract";
 export * from "./integration.contract";
 export * from "./lead.contract";

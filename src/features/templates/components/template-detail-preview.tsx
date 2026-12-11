@@ -66,8 +66,28 @@ export function TemplateDetailPreview({
       </div>
 
       {device === "3d" ? (
-        <div className="mx-auto max-w-[460px] py-2">
-          <LazyPhysicalCard3D card={card} template={template} interactive={false} showControls compact={false} />
+        <div
+          className={
+            (template?.id ?? card.templateId) === "atelier"
+              ? "mx-auto max-w-[480px] rounded-xl border border-[#C6A46A]/45 bg-[radial-gradient(circle_at_50%_32%,#FAF7F0_0%,#F2E7D4_75%,#E6D5B8_100%)] px-4 py-5"
+              : (template?.id ?? card.templateId) === "aurora"
+                ? "mx-auto max-w-[480px] rounded-xl border border-[#9F793D]/45 bg-[radial-gradient(circle_at_50%_32%,#191A1E_0%,#101114_70%,#08090C_100%)] px-4 py-5"
+                : "mx-auto max-w-[460px] py-2"
+          }
+        >
+          <LazyPhysicalCard3D
+            card={card}
+            template={template}
+            variant={
+              (template?.id ?? card.templateId) === "atelier" ||
+              (template?.id ?? card.templateId) === "aurora"
+                ? "luxury"
+                : "default"
+            }
+            interactive={false}
+            showControls
+            compact={false}
+          />
         </div>
       ) : (
         <div

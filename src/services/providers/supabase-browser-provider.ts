@@ -15,6 +15,32 @@ import { staticTemplateService } from "./template-registry-service";
  */
 export const supabaseBrowserServicesBundle: ServiceRegistry = {
   templates: staticTemplateService,
+  customStudio: {
+    getAIStatus: async () =>
+      (await import("@/app/actions/custom-studio.actions")).getCustomStudioAIStatusAction(),
+    generateDesign: async (input) =>
+      (await import("@/app/actions/custom-studio.actions")).generateAIDesignAction(input),
+    createVariation: async (input) =>
+      (await import("@/app/actions/custom-studio.actions")).createAIVariationAction(input),
+    validateDesign: async (design) =>
+      (await import("@/app/actions/custom-studio.actions")).validateCustomDesignAction(design),
+    listMyTemplates: async (query) =>
+      (await import("@/app/actions/custom-studio.actions")).listCustomTemplatesAction(query),
+    getCustomTemplate: async (id) =>
+      (await import("@/app/actions/custom-studio.actions")).getCustomTemplateAction(id),
+    saveCustomTemplate: async (input) =>
+      (await import("@/app/actions/custom-studio.actions")).saveCustomTemplateAction(input),
+    updateCustomTemplate: async (id, patch) =>
+      (await import("@/app/actions/custom-studio.actions")).updateCustomTemplateAction(id, patch),
+    duplicateCustomTemplate: async (id) =>
+      (await import("@/app/actions/custom-studio.actions")).duplicateCustomTemplateAction(id),
+    archiveCustomTemplate: async (id) =>
+      (await import("@/app/actions/custom-studio.actions")).archiveCustomTemplateAction(id),
+    deleteCustomTemplate: async (id) =>
+      (await import("@/app/actions/custom-studio.actions")).deleteCustomTemplateAction(id),
+    applyTemplateToNewCard: async (input) =>
+      (await import("@/app/actions/custom-studio.actions")).applyCustomTemplateToNewCardAction(input),
+  },
   enquiries: {
     submit: async (input) => (await import("@/app/actions/crm.actions")).submitEnquiryAction(input),
   },

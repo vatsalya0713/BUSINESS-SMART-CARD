@@ -1,3 +1,5 @@
+import type { CardDesignDocument } from "./custom-studio";
+
 /**
  * Business card domain contract.
  *
@@ -171,6 +173,10 @@ export interface CardThemeOverrides {
   borderStyle?: "none" | "hairline" | "bold";
   cardFinish?: PhysicalCardFinish;
   cardMaterialPreset?: PhysicalCardMaterialPreset;
+  /** Optional saved Custom Studio template ID applied when creating/updating this card. */
+  customTemplateId?: string;
+  /** Optional validated declarative Custom Studio front/back & 3D design snapshot. */
+  customDesign?: CardDesignDocument;
 }
 
 export type CardOwnershipType = "individual" | "organization";

@@ -871,4 +871,96 @@ describe("PostgreSQL real migrations, RLS policies & cross-tenant security (PGli
     );
     expect(fuCount.rows).toHaveLength(1);
   });
+
+  it("enforces Migration 0010 custom_card_templates ownership isolation, org RBAC, and anti-transfer triggers", async () => {
+    const sampleDesign = JSON.stringify({
+      schemaVersion: 1,
+      designName: "Studio Onyx",
+      category: "luxury",
+      description: "Test blueprint",
+      baseTemplateId: "noir-luxe",
+      front: { background: "#101114", layout: "executive-minimal", elements: [] },
+      back: { background: "#101114", layout: "contact-qr", elements: [] },
+      theme: {
+        primary: "#C6A15A",
+        accent: "#E5CB91",
+        surface: "#191A1E",
+        text: "#F7F4EC",
+        mutedText: "#B9B4AA",
+        border: "#8E6934",
+      },
+      typography: { heading: "cormorant", body: "manrope" },
+      material: { surface: "matte-black", finish: "gold-foil", edge: "metallic-gold" },
+      physical: { cornerRadius: 16, thickness: 14 },
+    });
+
+    // 1. Anonymous visitor cannot read or write custom_card_templates
+    await expect(
+      asUser(null, (tx) => tx.query("SELECT id FROM public.custom_card_templates")),
+    ).rejects.toThrow(/permission denied/i);
+
+    // 2. Owner saves private personal custom template; outsider is completely isolated
+    const privRes = await asUser(USER_OWNER, (tx) =>
+      tx.query<{ id: string }>(`
+        INSERT INTO public.custom_card_templates (
+          owner_type, owner_user_id, created_by_user_id, name, description,
+          category, visibility, design_config
+        ) VALUES (
+          'individual', '${USER_OWNER}', '${USER_OWNER}', 'Private Noir Blueprint',
+          'Executive bespoke', 'luxury', 'private', '${sampleDesign}'::jsonb
+        ) RETURNING id
+      `),
+    );
+    const privTplId = privRes.rows[0].id;
+
+    const outsiderReadPriv = await asUser(USER_OUTSIDER, (tx) =>
+      tx.query(`SELECT id FROM public.custom_card_templates WHERE id = '${privTplId}'`),
+    );
+    expect(outsiderReadPriv.rows).toHaveLength(0);
+
+    // 3. Anti-transfer trigger prevents arbitrary ownership reassignment
+    await expect(
+      asUser(USER_OWNER, (tx) =>
+        tx.query(`UPDATE public.custom_card_templates SET owner_user_id = '${USER_ADMIN}' WHERE id = '${privTplId}'`),
+      ),
+    ).rejects.toThrow(/ownership transfer is not permitted/i);
+
+    // 4. Org Editor can create an organization template; Org Viewer can read it but cannot modify or delete it
+    const orgRes = await asUser(USER_EDITOR, (tx) =>
+      tx.query<{ id: string }>(`
+        INSERT INTO public.custom_card_templates (
+          owner_type, organization_id, created_by_user_id, name, description,
+          category, visibility, design_config
+        ) VALUES (
+          'organization', '${org1Id}', '${USER_EDITOR}', 'Acme Org Master',
+          'Shared corporate layout', 'corporate', 'organization', '${sampleDesign}'::jsonb
+        ) RETURNING id
+      `),
+    );
+    const orgTplId = orgRes.rows[0].id;
+
+    const viewerReadOrg = await asUser(USER_VIEWER, (tx) =>
+      tx.query(`SELECT id FROM public.custom_card_templates WHERE id = '${orgTplId}'`),
+    );
+    expect(viewerReadOrg.rows).toHaveLength(1);
+
+    const viewerUpdateOrg = await asUser(USER_VIEWER, (tx) =>
+      tx.query(`UPDATE public.custom_card_templates SET name = 'Hijacked' WHERE id = '${orgTplId}'`),
+    );
+    expect(viewerUpdateOrg.affectedRows).toBe(0);
+
+    await expect(
+      asUser(USER_VIEWER, (tx) =>
+        tx.query(`
+          INSERT INTO public.custom_card_templates (
+            owner_type, organization_id, created_by_user_id, name, description,
+            category, visibility, design_config
+          ) VALUES (
+            'organization', '${org1Id}', '${USER_VIEWER}', 'Viewer Template',
+            'Should fail RLS', 'corporate', 'organization', '${sampleDesign}'::jsonb
+          )
+        `),
+      ),
+    ).rejects.toThrow(/row-level security/i);
+  });
 });

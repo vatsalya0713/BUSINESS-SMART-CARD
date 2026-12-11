@@ -29,8 +29,19 @@ export function CardMaterialRenderer({
   className?: string;
 }) {
   const { roughness, metallic } = appearance.materialConfig;
-  const microOpacity = Math.max(0.32, Math.min(0.85, roughness * 0.85 + 0.15));
-  const studioKeyOpacity = appearance.isDark ? 0.14 + metallic * 0.1 : 0.42 + (1 - roughness) * 0.18;
+  const isAtelierCouture = appearance.layoutVariant === "atelier-couture";
+  const isAuroraBlackGold = appearance.layoutVariant === "aurora-prism" && appearance.isDark;
+  const microOpacity =
+    isAtelierCouture || isAuroraBlackGold
+      ? 0.78
+      : Math.max(0.32, Math.min(0.85, roughness * 0.85 + 0.15));
+  const studioKeyOpacity = appearance.isDark
+    ? isAuroraBlackGold
+      ? 0.12
+      : 0.14 + metallic * 0.1
+    : isAtelierCouture
+      ? 0.48
+      : 0.42 + (1 - roughness) * 0.18;
 
   return (
     <div aria-hidden className={cn("pointer-events-none absolute inset-0", roundedClass, className)}>
@@ -48,11 +59,19 @@ export function CardMaterialRenderer({
       <div
         className={cn("absolute inset-0", roundedClass)}
         style={{
-          backgroundImage: `radial-gradient(ellipse 88% 72% at 14% 8%, rgba(255,255,255,${studioKeyOpacity.toFixed(
-            2,
-          )}) 0%, rgba(255,255,255,0.03) 48%, transparent 72%), linear-gradient(150deg, rgba(255,250,240,0.08) 0%, transparent 45%, rgba(16,31,60,${
-            appearance.isDark ? "0.24" : "0.05"
-          }) 100%)`,
+          backgroundImage: isAtelierCouture && !appearance.isDark
+            ? `radial-gradient(ellipse 88% 70% at 16% 10%, rgba(250,247,240,${studioKeyOpacity.toFixed(
+                2,
+              )}) 0%, rgba(229,203,145,0.12) 45%, transparent 74%), linear-gradient(155deg, rgba(250,247,240,0.28) 0%, transparent 48%, rgba(56,39,25,0.06) 100%)`
+            : isAuroraBlackGold
+              ? `radial-gradient(ellipse 82% 68% at 14% 10%, rgba(241,213,141,${studioKeyOpacity.toFixed(
+                  2,
+                )}) 0%, rgba(198,161,90,0.04) 44%, transparent 72%), linear-gradient(150deg, rgba(241,213,141,0.05) 0%, transparent 42%, rgba(8,9,12,0.34) 100%)`
+              : `radial-gradient(ellipse 88% 72% at 14% 8%, rgba(255,255,255,${studioKeyOpacity.toFixed(
+                  2,
+                )}) 0%, rgba(255,255,255,0.03) 48%, transparent 72%), linear-gradient(150deg, rgba(255,250,240,0.08) 0%, transparent 45%, rgba(16,31,60,${
+                  appearance.isDark ? "0.24" : "0.05"
+                }) 100%)`,
         }}
       />
 

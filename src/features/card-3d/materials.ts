@@ -61,6 +61,7 @@ export type TemplateMaterialType =
 export type TemplateMaterialTexture =
   | "fine-grain"
   | "cotton-fiber"
+  | "silk-cotton"
   | "linen-weave"
   | "brushed-horizontal"
   | "velvet-matte"
@@ -100,6 +101,9 @@ const SVG_PAPER_GRAIN =
 const SVG_COTTON_FIBER =
   "url(\"data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='48' height='48' viewBox='0 0 48 48'%3E%3Cg stroke='%230f172a' stroke-opacity='0.036' stroke-width='0.6' fill='none'%3E%3Cpath d='M4 8l6-2M19 14l5 2M34 6l7 1M9 26l6 3M26 24l6-2M39 29l5-2M6 40l7-1M22 39l6 3M36 43l5-3'/%3E%3C/g%3E%3Cg stroke='%23ffffff' stroke-opacity='0.05' stroke-width='0.5' fill='none'%3E%3Cpath d='M12 10l4 3M30 16l4-3M16 32l5-2M33 36l4 2'/%3E%3C/g%3E%3C/svg%3E\")";
 
+const SVG_SILK_COTTON =
+  "url(\"data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='56' height='56' viewBox='0 0 56 56'%3E%3Cg stroke='%23382719' stroke-opacity='0.028' stroke-width='0.55' fill='none'%3E%3Cpath d='M4 10q8-3 15 0M26 8q7 2 14-1M8 24q9 3 17-1M31 27q8-2 16 1M5 42q8-2 16 1M29 45q7 2 15-1M46 15q4 5 2 12'/%3E%3C/g%3E%3Cg stroke='%23FAF7F0' stroke-opacity='0.14' stroke-width='0.55' fill='none'%3E%3Cpath d='M0 14h56M0 32h56M0 49h56M14 0v56M38 0v56'/%3E%3C/g%3E%3Cg fill='%23B18A4A' fill-opacity='0.03'%3E%3Ccircle cx='12' cy='19' r='0.6'/%3E%3Ccircle cx='34' cy='11' r='0.55'/%3E%3Ccircle cx='44' cy='38' r='0.6'/%3E%3Ccircle cx='21' cy='46' r='0.55'/%3E%3C/g%3E%3C/svg%3E\")";
+
 const SVG_LINEN_WEAVE =
   "url(\"data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='20' height='20' viewBox='0 0 20 20'%3E%3Cpath d='M0 5h20M0 15h20' stroke='%23422b18' stroke-opacity='0.045' stroke-width='0.8'/%3E%3Cpath d='M5 0v20M15 0v20' stroke='%23422b18' stroke-opacity='0.032' stroke-width='0.8'/%3E%3Cpath d='M0 10h20M10 0v20' stroke='%23ffffff' stroke-opacity='0.05' stroke-width='0.6'/%3E%3C/svg%3E\")";
 
@@ -117,6 +121,8 @@ const SVG_DOT_MATRIX =
 
 export function getMicroTextureUrl(texture: TemplateMaterialTexture): string {
   switch (texture) {
+    case "silk-cotton":
+      return SVG_SILK_COTTON;
     case "cotton-fiber":
       return SVG_COTTON_FIBER;
     case "linen-weave":
@@ -151,31 +157,31 @@ interface Template3DProfile {
 
 export const TEMPLATE_3D_PROFILES: Record<string, Template3DProfile> = {
   aurora: {
-    finish: "metallic",
-    material: "brand",
-    finishLabel: "Aurora Violet Metallic",
+    finish: "gold-foil",
+    material: "matte-black",
+    finishLabel: "Matte Black · Champagne Gold Foil",
     layoutVariant: "aurora-prism",
-    badgeTag: "AURORA EDITION",
+    badgeTag: "AURORA BLACK GOLD",
     materialConfig: {
-      materialType: "metallic-satin",
-      baseColor: "#3B177C",
-      roughness: 0.34,
-      metallic: 0.72,
-      texture: "brushed-horizontal",
-      edgeFinish: "silver-bevel",
-      edgeLayerColors: ["#5B21B6", "#DDD6FE", "#1E1B4B"],
-      foilColor: "#E0D7FF",
+      materialType: "soft-touch-matte",
+      baseColor: "#101114",
+      roughness: 0.86,
+      metallic: 0.28,
+      texture: "velvet-matte",
+      edgeFinish: "gold-foil-gilt",
+      edgeLayerColors: ["#191A1E", "#C6A15A", "#08090C"],
+      foilColor: "#C6A15A",
       embossStyle: "foil-stamped",
-      reflectionStrength: 0.52,
-      layoutArchetype: "modern-satin",
+      reflectionStrength: 0.34,
+      layoutArchetype: "luxury-crest",
     },
     customFrontBg:
-      "radial-gradient(ellipse 85% 75% at 16% 12%, rgba(196,181,253,0.34), transparent 52%), radial-gradient(circle at 88% 84%, rgba(99,102,241,0.32), transparent 50%), linear-gradient(135deg, #270F5A 0%, #451B8A 46%, #28236E 100%)",
+      "radial-gradient(ellipse 82% 68% at 18% 12%, rgba(241,213,141,0.08), transparent 52%), linear-gradient(145deg, #191A1E 0%, #101114 55%, #08090C 100%)",
     customBackBg:
-      "radial-gradient(circle at 82% 85%, rgba(139,92,246,0.28), transparent 52%), linear-gradient(155deg, #1A1642 0%, #371066 55%, #1A1642 100%)",
-    customAccent: "#DDD6FE",
-    customEdge: "#1E1B4B",
-    customEdgeHighlight: "#EDE9FE",
+      "radial-gradient(circle at 80% 82%, rgba(198,161,90,0.09), transparent 52%), linear-gradient(155deg, #08090C 0%, #101114 56%, #191A1E 100%)",
+    customAccent: "#C6A15A",
+    customEdge: "#08090C",
+    customEdgeHighlight: "#C6A15A",
   },
   "noir-luxe": {
     finish: "gold-foil",
@@ -554,24 +560,24 @@ export const TEMPLATE_3D_PROFILES: Record<string, Template3DProfile> = {
     badgeTag: "HAUTE ATELIER",
     materialConfig: {
       materialType: "cotton-paper",
-      baseColor: "#F8F0E2",
+      baseColor: "#F2E7D4",
       roughness: 0.72,
-      metallic: 0.22,
-      texture: "cotton-fiber",
+      metallic: 0.24,
+      texture: "silk-cotton",
       edgeFinish: "bronze-gilt",
-      edgeLayerColors: ["#EFE0C5", "#BE8E4B", "#DBC39B"],
-      foilColor: "#8A5A2B",
+      edgeLayerColors: ["#FAF7F0", "#B18A4A", "#C6A46A"],
+      foilColor: "#B18A4A",
       embossStyle: "foil-stamped",
-      reflectionStrength: 0.32,
+      reflectionStrength: 0.36,
       layoutArchetype: "luxury-crest",
     },
     customFrontBg:
-      "radial-gradient(circle at 22% 18%, #FFFDF8 0%, #F7EDE0 56%, #EBDBC3 100%)",
+      "radial-gradient(circle at 22% 16%, #FAF7F0 0%, #F2E7D4 58%, #E6D5B8 100%)",
     customBackBg:
-      "linear-gradient(160deg, #ECE0CA 0%, #FFFBF2 60%, #F6EAD7 100%)",
-    customAccent: "#8A5A2B",
-    customEdge: "#BE8E4B",
-    customEdgeHighlight: "#FFFBEB",
+      "linear-gradient(158deg, #EAE0CC 0%, #FAF7F0 52%, #F2E7D4 100%)",
+    customAccent: "#B18A4A",
+    customEdge: "#C6A46A",
+    customEdgeHighlight: "#E5CB91",
   },
 };
 
@@ -724,23 +730,27 @@ export function resolvePhysicalCardAppearance(
   switch (material) {
     case "matte-black":
       isDark = true;
-      baseTop = "#1B202B";
-      baseBottom = "#0A0D13";
-      textColor = "#F8FAFC";
-      mutedTextColor = "#A3B1C6";
+      baseTop = templateId === "aurora" ? "#191A1E" : "#1B202B";
+      baseBottom = templateId === "aurora" ? "#08090C" : "#0A0D13";
+      textColor = templateId === "aurora" ? "#F7F4EC" : "#F8FAFC";
+      mutedTextColor = templateId === "aurora" ? "#B9B4AA" : "#A3B1C6";
       accentColor =
-        finish === "gold-foil"
-          ? "#E8C66A"
-          : !hasMaterialOverride && profile.customAccent
-            ? profile.customAccent
-            : tokens.accentColor;
-      edgeColor = profile.customEdge ?? "#090B10";
+        templateId === "aurora"
+          ? "#C6A15A"
+          : finish === "gold-foil"
+            ? "#E8C66A"
+            : !hasMaterialOverride && profile.customAccent
+              ? profile.customAccent
+              : tokens.accentColor;
+      edgeColor = profile.customEdge ?? "#08090C";
       edgeHighlightColor =
-        finish === "gold-foil"
-          ? "#D9AF52"
-          : !hasMaterialOverride && profile.customEdgeHighlight
-            ? profile.customEdgeHighlight
-            : "#475569";
+        templateId === "aurora"
+          ? "#C6A15A"
+          : finish === "gold-foil"
+            ? "#D9AF52"
+            : !hasMaterialOverride && profile.customEdgeHighlight
+              ? profile.customEdgeHighlight
+              : "#475569";
       break;
     case "metallic-gold":
       isDark = false;
@@ -777,8 +787,17 @@ export function resolvePhysicalCardAppearance(
       const surfaceLum = luminance(tokens.surfaceColor);
       const bgLum = luminance(tokens.backgroundColor);
       const darkBrandIds = new Set(["aurora", "meridian", "slate-pro", "counsel", "ledger", "verve"]);
-      const lightOverrideIds = new Set(["estate-prime", "studio-folio", "scholar", "hearth", "atelier", "canvas", "clinic-care", "zen"]);
-      if (!hasMaterialOverride && lightOverrideIds.has(templateId)) {
+      const lightOverrideIds = new Set(["estate-prime", "studio-folio", "scholar", "hearth", "canvas", "clinic-care", "zen"]);
+      if (!hasMaterialOverride && templateId === "atelier") {
+        isDark = false;
+        baseTop = "#FAF7F0";
+        baseBottom = "#F2E7D4";
+        textColor = "#382719";
+        mutedTextColor = "#827464";
+        accentColor = profile.customAccent ?? "#B18A4A";
+        edgeColor = profile.customEdge ?? "#C6A46A";
+        edgeHighlightColor = profile.customEdgeHighlight ?? "#E5CB91";
+      } else if (!hasMaterialOverride && lightOverrideIds.has(templateId)) {
         isDark = false;
         baseTop = adjustHex(profile.materialConfig.baseColor, 6);
         baseBottom = adjustHex(profile.materialConfig.baseColor, -14);
@@ -817,7 +836,10 @@ export function resolvePhysicalCardAppearance(
   }
 
   const effectiveMaterialConfig: TemplateMaterialConfig =
-    material === "matte-black" && templateId !== "noir-luxe" && templateId !== "terminal"
+    material === "matte-black" &&
+    templateId !== "noir-luxe" &&
+    templateId !== "terminal" &&
+    templateId !== "aurora"
       ? {
           ...profile.materialConfig,
           materialType: "soft-touch-matte",
@@ -847,8 +869,12 @@ export function resolvePhysicalCardAppearance(
   const foilGradient =
     finish === "gold-foil"
       ? isDark
-        ? "linear-gradient(135deg, #FFF2BD 0%, #E8C66A 34%, #B98727 68%, #FCE694 100%)"
-        : "linear-gradient(135deg, #6E471B 0%, #9E6E2E 42%, #7D5220 72%, #B4833E 100%)"
+        ? templateId === "aurora"
+          ? "linear-gradient(135deg, #F7F4EC 0%, #F1D58D 42%, #C6A15A 78%, #8E6934 100%)"
+          : "linear-gradient(135deg, #FFF2BD 0%, #E8C66A 34%, #B98727 68%, #FCE694 100%)"
+        : templateId === "atelier"
+          ? "linear-gradient(135deg, #241A14 0%, #382719 42%, #7D5B2B 78%, #B18A4A 100%)"
+          : "linear-gradient(135deg, #6E471B 0%, #9E6E2E 42%, #7D5220 72%, #B4833E 100%)"
       : finish === "metallic" || finish === "brushed-metal"
         ? isDark
           ? "linear-gradient(135deg, #FFFFFF 0%, #CBD5E1 52%, #F8FAFC 100%)"
@@ -857,7 +883,9 @@ export function resolvePhysicalCardAppearance(
 
   const embossShadow = isDark
     ? "0 1px 0 rgba(255,255,255,0.14), 0 -1px 1px rgba(0,0,0,0.72)"
-    : "0 1px 0 rgba(255,255,255,0.92), 0 -0.5px 0 rgba(15,23,42,0.14)";
+    : templateId === "atelier"
+      ? "0 1px 0 rgba(250,247,240,0.95), 0 -0.5px 0 rgba(36,26,20,0.16)"
+      : "0 1px 0 rgba(255,255,255,0.92), 0 -0.5px 0 rgba(15,23,42,0.14)";
 
   const useCustomGradient =
     !overrides?.backgroundColor &&
@@ -865,39 +893,75 @@ export function resolvePhysicalCardAppearance(
     !overrides?.cardMaterialPreset &&
     Boolean(profile.customFrontBg);
 
+  const customDesign = overrides?.customDesign;
+  const customIsDark = customDesign ? luminance(customDesign.front.background) < 0.28 : isDark;
+  const customEdgePair: { edge: string; highlight: string } | null = customDesign
+    ? customDesign.material.edge === "metallic-gold"
+      ? { edge: "#8E6934", highlight: "#E5CB91" }
+      : customDesign.material.edge === "bronze-gilt"
+        ? { edge: "#B18A4A", highlight: "#FAF7F0" }
+        : customDesign.material.edge === "silver-bevel"
+          ? { edge: "#64748B", highlight: "#F8FAFC" }
+          : customDesign.material.edge === "pearl-edge"
+            ? { edge: "#D6CBB8", highlight: "#FFFFFF" }
+            : { edge: "#191A1E", highlight: customDesign.theme.border }
+    : null;
+
   return {
     finish,
     finishLabel,
     material,
-    materialConfig: effectiveMaterialConfig,
+    materialConfig: customEdgePair
+      ? {
+          ...effectiveMaterialConfig,
+          edgeLayerColors: [customEdgePair.edge, customEdgePair.highlight, customEdgePair.edge],
+        }
+      : effectiveMaterialConfig,
     microTextureUrl: getMicroTextureUrl(effectiveMaterialConfig.texture),
     layoutVariant: profile.layoutVariant,
     badgeTag: profile.badgeTag,
-    isDark,
-    frontBackground: useCustomGradient
-      ? (profile.customFrontBg as string)
-      : `linear-gradient(145deg, ${baseTop} 0%, ${baseBottom} 100%)`,
-    backBackground: useCustomGradient
-      ? (profile.customBackBg ?? (profile.customFrontBg as string))
-      : `linear-gradient(160deg, ${baseBottom} 0%, ${baseTop} 100%)`,
-    textColor,
-    mutedTextColor,
-    accentColor,
+    isDark: customIsDark,
+    frontBackground: customDesign
+      ? customDesign.front.backgroundSecondary
+        ? `linear-gradient(145deg, ${customDesign.front.backgroundSecondary} 0%, ${customDesign.front.background} 100%)`
+        : customDesign.front.background
+      : useCustomGradient
+        ? (profile.customFrontBg as string)
+        : `linear-gradient(145deg, ${baseTop} 0%, ${baseBottom} 100%)`,
+    backBackground: customDesign
+      ? customDesign.back.backgroundSecondary
+        ? `linear-gradient(155deg, ${customDesign.back.backgroundSecondary} 0%, ${customDesign.back.background} 100%)`
+        : customDesign.back.background
+      : useCustomGradient
+        ? (profile.customBackBg ?? (profile.customFrontBg as string))
+        : `linear-gradient(160deg, ${baseBottom} 0%, ${baseTop} 100%)`,
+    textColor: customDesign ? customDesign.theme.text : textColor,
+    mutedTextColor: customDesign ? customDesign.theme.mutedText : mutedTextColor,
+    accentColor: customDesign ? customDesign.theme.primary : accentColor,
     foilGradient,
-    edgeColor,
-    edgeHighlightColor,
+    edgeColor: customEdgePair ? customEdgePair.edge : edgeColor,
+    edgeHighlightColor: customEdgePair ? customEdgePair.highlight : edgeHighlightColor,
     innerBorderColor:
       finish === "gold-foil"
         ? isDark
-          ? "rgba(232, 198, 106, 0.48)"
-          : "rgba(138, 90, 43, 0.34)"
+          ? templateId === "aurora"
+            ? "rgba(159, 121, 61, 0.56)"
+            : "rgba(232, 198, 106, 0.48)"
+          : templateId === "atelier"
+            ? "rgba(198, 164, 106, 0.52)"
+            : "rgba(138, 90, 43, 0.34)"
         : isDark
           ? "rgba(255, 255, 255, 0.16)"
           : "rgba(15, 23, 42, 0.14)",
     embossShadow,
     textureOverlay,
     specularIntensity: Math.max(specularIntensity, effectiveMaterialConfig.reflectionStrength),
-    qrPlateBg: "#FFFFFF",
-    qrPlateBorder: finish === "gold-foil" ? "rgba(198, 154, 67, 0.65)" : "rgba(148, 163, 184, 0.42)",
+    qrPlateBg: templateId === "atelier" && !isDark ? "#FAF7F0" : "#FFFFFF",
+    qrPlateBorder:
+      finish === "gold-foil"
+        ? templateId === "atelier"
+          ? "rgba(198, 164, 106, 0.72)"
+          : "rgba(198, 154, 67, 0.65)"
+        : "rgba(148, 163, 184, 0.42)",
   };
 }

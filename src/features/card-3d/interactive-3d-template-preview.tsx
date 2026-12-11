@@ -19,6 +19,7 @@ import type { BusinessCard, CardPublicView, TemplateDefinition } from "@/types";
 
 import { PhysicalCardBackFace } from "./card-back-face";
 import { PhysicalCardFrontFace } from "./card-front-face";
+import { CardMaterialRenderer } from "./card-material-renderer";
 import { resolvePhysicalCardAppearance } from "./materials";
 import { getMarketplaceSampleCard } from "./sample-preview-data";
 
@@ -81,6 +82,9 @@ export function Interactive3DTemplatePreview({
     () => resolvePhysicalCardAppearance(template.id, tokens, resolvedCard.theme),
     [template.id, tokens, resolvedCard.theme],
   );
+  const isAtelierStudio = template.id === "atelier" && !appearance.isDark;
+  const isAuroraStudio = template.id === "aurora" && appearance.isDark;
+  const useStudioMaterialRenderer = isAtelierStudio || isAuroraStudio;
 
   const [isFlipped, setIsFlipped] = useState(false);
   const [hasDraggedCustomAngle, setHasDraggedCustomAngle] = useState(false);
@@ -327,14 +331,26 @@ export function Interactive3DTemplatePreview({
         aria-hidden
         className="pointer-events-none absolute inset-0"
         style={{
-          background:
-            "radial-gradient(circle at 50% 35%, rgba(148,163,184,0.16) 0%, rgba(15,23,42,0.06) 72%, rgba(15,23,42,0.12) 100%)",
+          background: isAtelierStudio
+            ? "radial-gradient(circle at 50% 34%, rgba(250,247,240,0.92) 0%, rgba(242,231,212,0.72) 56%, rgba(198,164,106,0.24) 100%)"
+            : isAuroraStudio
+              ? "radial-gradient(circle at 50% 34%, rgba(198,161,90,0.16) 0%, #191A1E 54%, #08090C 100%)"
+              : "radial-gradient(circle at 50% 35%, rgba(148,163,184,0.16) 0%, rgba(15,23,42,0.06) 72%, rgba(15,23,42,0.12) 100%)",
         }}
       />
 
       {/* Finish chip */}
       {showFinishBadge && (
-        <div className="pointer-events-none absolute top-2.5 left-2.5 z-20 rounded-full border border-white/25 bg-black/45 px-2 py-0.5 text-[10px] font-medium text-white backdrop-blur-xs">
+        <div
+          className={cn(
+            "pointer-events-none absolute top-2.5 left-2.5 z-20 rounded-full border px-2 py-0.5 text-[10px] font-medium backdrop-blur-xs",
+            isAtelierStudio
+              ? "border-[#C6A46A]/65 bg-[#FAF7F0]/92 text-[#382719] shadow-2xs"
+              : isAuroraStudio
+                ? "border-[#C6A15A]/55 bg-[#101114]/92 text-[#F1D58D] shadow-2xs"
+                : "border-white/25 bg-black/45 text-white",
+          )}
+        >
           {appearance.finishLabel}
         </div>
       )}
@@ -348,7 +364,14 @@ export function Interactive3DTemplatePreview({
               onClick={handleReset}
               aria-label={`Reset ${template.name} preview angle`}
               title="Reset view"
-              className="inline-flex size-6 items-center justify-center rounded-full border border-border/80 bg-background/85 text-foreground shadow-xs backdrop-blur-xs transition-colors hover:bg-background"
+              className={cn(
+                "inline-flex size-6 items-center justify-center rounded-full border shadow-xs backdrop-blur-xs transition-colors",
+                isAtelierStudio
+                  ? "border-[#C6A46A]/70 bg-[#FAF7F0]/95 text-[#382719] hover:bg-white"
+                  : isAuroraStudio
+                    ? "border-[#9F793D]/80 bg-[#101114]/95 text-[#F1D58D] hover:bg-[#191A1E]"
+                    : "border-border/80 bg-background/85 text-foreground hover:bg-background",
+              )}
             >
               <RotateCcw className="size-3" />
             </button>
@@ -358,7 +381,14 @@ export function Interactive3DTemplatePreview({
             onClick={handleFlip}
             aria-label={`Flip ${template.name} card preview`}
             title={isFlipped ? "Show front" : "Flip to back"}
-            className="inline-flex items-center gap-1 rounded-full border border-border/80 bg-background/85 px-2 py-0.5 text-[10px] font-medium text-foreground shadow-xs backdrop-blur-xs transition-colors hover:bg-background"
+            className={cn(
+              "inline-flex items-center gap-1 rounded-full border px-2 py-0.5 text-[10px] font-medium shadow-xs backdrop-blur-xs transition-colors",
+              isAtelierStudio
+                ? "border-[#C6A46A]/70 bg-[#FAF7F0]/95 text-[#382719] hover:bg-white"
+                : isAuroraStudio
+                  ? "border-[#9F793D]/80 bg-[#101114]/95 text-[#F1D58D] hover:bg-[#191A1E]"
+                  : "border-border/80 bg-background/85 text-foreground hover:bg-background",
+            )}
           >
             <FlipHorizontal className="size-2.5" />
             <span>{isFlipped ? "Front" : "Flip"}</span>
@@ -369,7 +399,14 @@ export function Interactive3DTemplatePreview({
       {/* Dynamic studio shadow sitting outside the preserve-3d volume (CSS filter on preserve-3d flattens 3D children!) */}
       <motion.div
         aria-hidden
-        className="pointer-events-none absolute bottom-3 h-5 w-[72%] max-w-[230px] rounded-[100%] bg-slate-900/22 blur-md"
+        className={cn(
+          "pointer-events-none absolute bottom-3 h-5 w-[72%] max-w-[230px] rounded-[100%] blur-md",
+          isAtelierStudio
+            ? "bg-[#382719]/24"
+            : isAuroraStudio
+              ? "bg-black/65"
+              : "bg-slate-900/22",
+        )}
         style={{ x: prefersReducedMotion ? 0 : floorShadowX }}
       />
 
@@ -386,18 +423,24 @@ export function Interactive3DTemplatePreview({
       >
         {/* Hollow physical card perimeter edge stack */}
         {!prefersReducedMotion &&
-          SLAB_THICKNESS_LAYERS.map((z, idx) => (
-            <div
-              key={z}
-              aria-hidden
-              className="pointer-events-none absolute inset-0 rounded-[16px]"
-              style={{
-                transform: `translateZ(${z}px)`,
-                border: `2.5px solid ${idx % 2 === 0 ? appearance.edgeColor : appearance.edgeHighlightColor}`,
-                backgroundColor: "transparent",
-              }}
-            />
-          ))}
+          SLAB_THICKNESS_LAYERS.map((z, idx) => {
+            const layerColors = appearance.materialConfig.edgeLayerColors;
+            const color =
+              layerColors[idx % layerColors.length] ??
+              (idx % 2 === 0 ? appearance.edgeColor : appearance.edgeHighlightColor);
+            return (
+              <div
+                key={z}
+                aria-hidden
+                className="pointer-events-none absolute inset-0 rounded-[16px]"
+                style={{
+                  transform: `translateZ(${z}px)`,
+                  border: `2.5px solid ${color}`,
+                  backgroundColor: "transparent",
+                }}
+              />
+            );
+          })}
 
         {/* FRONT FACE */}
         <div
@@ -415,6 +458,15 @@ export function Interactive3DTemplatePreview({
             appearance={appearance}
             compactPreview
           />
+          {useStudioMaterialRenderer && (
+            <CardMaterialRenderer
+              appearance={appearance}
+              roundedClass="rounded-[16px]"
+              insetRoundedClass="rounded-[11px]"
+              insetPaddingClass="inset-[6px]"
+              reducedMotion={prefersReducedMotion}
+            />
+          )}
           {!prefersReducedMotion && (
             <motion.div
               aria-hidden
@@ -442,6 +494,15 @@ export function Interactive3DTemplatePreview({
             qrDataUrl={qrDataUrl}
             compactPreview
           />
+          {useStudioMaterialRenderer && (
+            <CardMaterialRenderer
+              appearance={appearance}
+              roundedClass="rounded-[16px]"
+              insetRoundedClass="rounded-[11px]"
+              insetPaddingClass="inset-[6px]"
+              reducedMotion={prefersReducedMotion}
+            />
+          )}
           {!prefersReducedMotion && (
             <motion.div
               aria-hidden

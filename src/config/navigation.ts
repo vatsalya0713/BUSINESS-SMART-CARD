@@ -1,4 +1,4 @@
-import { LuChartColumn as BarChart3, LuBlocks as Blocks, LuBuilding2 as Building2, LuCreditCard as CreditCard, LuFileClock as FileClock, LuFolderTree as FolderTree, LuGauge as Gauge, LuGlobe as Globe, LuCircleHelp as HelpCircle, LuInbox as Inbox, LuLayoutDashboard as LayoutDashboard, LuLayoutTemplate as LayoutTemplate, LuLifeBuoy as LifeBuoy, LuNfc as Nfc, LuQrCode as QrCode, LuReceipt as Receipt, LuSettings as Settings, LuShieldCheck as ShieldCheck, LuContact as Contact, LuTicket as Ticket, LuUsers as Users, LuWalletCards as WalletCards, LuIdCard as IdCard, LuFileChartColumn as FileBarChart } from "react-icons/lu";
+import { LuChartColumn as BarChart3, LuBlocks as Blocks, LuBuilding2 as Building2, LuCreditCard as CreditCard, LuFileClock as FileClock, LuFolderTree as FolderTree, LuGauge as Gauge, LuGlobe as Globe, LuCircleHelp as HelpCircle, LuInbox as Inbox, LuLayoutDashboard as LayoutDashboard, LuLayoutTemplate as LayoutTemplate, LuLifeBuoy as LifeBuoy, LuNfc as Nfc, LuQrCode as QrCode, LuReceipt as Receipt, LuSettings as Settings, LuShieldCheck as ShieldCheck, LuContact as Contact, LuSparkles as Sparkles, LuTicket as Ticket, LuUsers as Users, LuWalletCards as WalletCards, LuIdCard as IdCard, LuFileChartColumn as FileBarChart } from "react-icons/lu";
 import type { IconType } from "react-icons";
 
 import { canAccessAdminPath } from "@/lib/platform-roles";
@@ -78,6 +78,7 @@ export const dashboardNav: NavGroup[] = [
     items: [
       { title: "Overview", href: "/dashboard", icon: LayoutDashboard, exact: true },
       { title: "My Cards", href: "/dashboard/cards", icon: IdCard },
+      { title: "AI Custom Studio", href: "/dashboard/custom-studio", icon: Sparkles, badge: "New" },
       { title: "Templates", href: "/dashboard/templates", icon: LayoutTemplate },
       { title: "Leads", href: "/dashboard/leads", icon: Inbox, badge: "4" },
       { title: "Contacts", href: "/dashboard/contacts", icon: Contact },

@@ -122,11 +122,12 @@ function loadLocalFontFallback(
 async function loadStudioFonts(): Promise<SatoriFontSpec[]> {
   if (!cachedFontsPromise) {
     cachedFontsPromise = (async () => {
-      const [inter400, inter600, inter700, playfair600] = await Promise.all([
+      const [inter400, inter600, inter700, playfair600, cormorant600] = await Promise.all([
         fetchGoogleFontTtf("Inter", "Inter", 400),
         fetchGoogleFontTtf("Inter", "Inter", 600),
         fetchGoogleFontTtf("Inter", "Inter", 700),
         fetchGoogleFontTtf("Playfair+Display", "Playfair Display", 600),
+        fetchGoogleFontTtf("Cormorant+Garamond", "Cormorant Garamond", 600),
       ]);
       const specs = [
         inter400 ??
@@ -151,6 +152,12 @@ async function loadStudioFonts(): Promise<SatoriFontSpec[]> {
           loadLocalFontFallback(
             ["/System/Library/Fonts/Supplemental/Georgia Bold.ttf", "/usr/share/fonts/truetype/dejavu/DejaVuSerif-Bold.ttf"],
             "Playfair Display",
+            600,
+          ),
+        cormorant600 ??
+          loadLocalFontFallback(
+            ["/System/Library/Fonts/Supplemental/Georgia Bold.ttf", "/usr/share/fonts/truetype/dejavu/DejaVuSerif-Bold.ttf"],
+            "Cormorant Garamond",
             600,
           ),
       ].filter((f): f is SatoriFontSpec => Boolean(f));
@@ -281,8 +288,9 @@ function renderSatoriBrandEmblem(variant: Template3DLayoutVariant, color: string
     case "aurora-prism":
       inner = (
         <>
-          <path d="M18 5 30 26.5H6L18 5Z" stroke={color} strokeWidth={sw} strokeLinejoin="round" />
-          <path d="M18 5v21.5M12 16l6 10.5M24 16l-6 10.5" stroke={color} strokeOpacity="0.6" strokeWidth="1.1" />
+          <polygon points="18,4 30,11 30,25 18,32 6,25 6,11" stroke={color} strokeWidth="1.25" strokeLinejoin="round" />
+          <path d="M12.2 24.5 18 10.5l5.8 14M14.4 20.2h7.2" stroke={color} strokeWidth="1.4" strokeLinecap="round" strokeLinejoin="round" />
+          <circle cx="18" cy="7.5" r="1.1" fill={color} />
         </>
       );
       break;
@@ -374,9 +382,10 @@ function renderSatoriBrandEmblem(variant: Template3DLayoutVariant, color: string
     default:
       inner = (
         <>
-          <path d="M18 5.5 29.5 18 18 30.5 6.5 18 18 5.5Z" stroke={color} strokeWidth="1.3" />
-          <path d="M18 10.5 24.5 18 18 25.5 11.5 18 18 10.5Z" stroke={color} strokeOpacity="0.65" strokeWidth="1.1" />
-          <circle cx="18" cy="18" r="1.8" fill={color} />
+          <path d="M18 4.2 31.8 18 18 31.8 4.2 18 18 4.2Z" stroke={color} strokeWidth="1.2" />
+          <path d="M18 8.4 27.6 18 18 27.6 8.4 18 18 8.4Z" stroke={color} strokeOpacity="0.58" strokeWidth="0.95" />
+          <path d="M13 22 18 10.5 23 22M14.8 18.4h6.4" stroke={color} strokeWidth="1.35" strokeLinecap="round" strokeLinejoin="round" />
+          <circle cx="18" cy="24.2" r="1.3" fill={color} />
         </>
       );
       break;
@@ -400,7 +409,6 @@ function renderSatoriPrintedArtwork(
   switch (variant) {
     case "noir-luxe-foil":
     case "estate-prime-crest":
-    case "atelier-couture":
       return (
         <svg
           width={EXACT_CARD_WIDTH}
@@ -415,7 +423,40 @@ function renderSatoriPrintedArtwork(
           <path d="M182,260 C266,232 322,188 420,208" fill="none" stroke={foilStroke} strokeOpacity={isDark ? 0.22 : 0.18} strokeWidth="0.7" />
         </svg>
       );
+    case "atelier-couture":
+      return (
+        <svg
+          width={EXACT_CARD_WIDTH}
+          height={EXACT_CARD_HEIGHT}
+          viewBox="0 0 420 260"
+          preserveAspectRatio="none"
+          style={{ position: "absolute", top: 0, left: 0 }}
+        >
+          <rect x="10" y="10" width="400" height="240" rx="12" fill="none" stroke={borderColor} strokeOpacity={isDark ? 0.42 : 0.48} strokeWidth="0.85" />
+          <path d="M18 26 V18 H26 M394 18 H402 V26 M18 234 V242 H26 M394 242 H402 V234" fill="none" stroke={foilStroke} strokeOpacity={isDark ? 0.55 : 0.48} strokeWidth="1.1" />
+          <path d="M124,256 C214,226 276,174 418,186 L418,256 L124,256 Z" fill={foilStroke} fillOpacity={isDark ? 0.1 : 0.065} />
+          <path d="M132,254 C216,220 282,174 416,184" fill="none" stroke={foilStroke} strokeOpacity={isDark ? 0.56 : 0.46} strokeWidth="1.1" />
+          <path d="M158,256 C236,227 298,184 416,196" fill="none" stroke="#E5CB91" strokeOpacity={isDark ? 0.42 : 0.65} strokeWidth="0.95" />
+          <path d="M196,256 C264,234 318,198 416,208" fill="none" stroke={foilStroke} strokeOpacity={isDark ? 0.28 : 0.24} strokeWidth="0.7" />
+        </svg>
+      );
     case "aurora-prism":
+      return (
+        <svg
+          width={EXACT_CARD_WIDTH}
+          height={EXACT_CARD_HEIGHT}
+          viewBox="0 0 420 260"
+          preserveAspectRatio="none"
+          style={{ position: "absolute", top: 0, left: 0 }}
+        >
+          <rect x="10" y="10" width="400" height="240" rx="12" fill="none" stroke={borderColor} strokeOpacity={0.55} strokeWidth="0.9" />
+          <path d="M18 27 V18 H27 M393 18 H402 V27 M18 233 V242 H27 M393 242 H402 V233" fill="none" stroke={foilStroke} strokeOpacity={0.68} strokeWidth="1.15" />
+          <path d="M275,10 L410,92" fill="none" stroke={foilStroke} strokeOpacity={0.14} strokeWidth="0.85" />
+          <path d="M116,256 C206,222 270,168 418,182 L418,256 L116,256 Z" fill={foilStroke} fillOpacity={0.07} />
+          <path d="M128,256 C214,218 282,168 416,184" fill="none" stroke={foilStroke} strokeOpacity={0.56} strokeWidth="1.15" />
+          <path d="M162,258 C240,226 300,180 416,196" fill="none" stroke="#F1D58D" strokeOpacity={0.34} strokeWidth="0.8" />
+        </svg>
+      );
     case "verve-gradient":
       return (
         <svg
@@ -878,17 +919,25 @@ export async function renderExactWebsiteCardFaces(
   );
 
   const serifFamily =
-    fonts.some((f) => f.name === "Playfair Display") &&
-    (tokens.headingFont === "playfair" || tokens.headingFont === "cormorant" || tokens.headingFont === "fraunces")
-      ? "Playfair Display, Georgia, serif"
-      : fonts.some((f) => f.name === "Inter")
-        ? "Inter, sans-serif"
-        : "sans-serif";
+    tokens.headingFont === "cormorant" && fonts.some((f) => f.name === "Cormorant Garamond")
+      ? "Cormorant Garamond, Georgia, serif"
+      : fonts.some((f) => f.name === "Playfair Display") &&
+          (tokens.headingFont === "playfair" || tokens.headingFont === "cormorant" || tokens.headingFont === "fraunces")
+        ? "Playfair Display, Georgia, serif"
+        : fonts.some((f) => f.name === "Inter")
+          ? "Inter, sans-serif"
+          : "sans-serif";
   const bodyFamily = isTerminal
     ? "monospace"
     : fonts.some((f) => f.name === "Inter")
       ? "Inter, sans-serif"
       : "sans-serif";
+  const isAtelierCouture = appearance.layoutVariant === "atelier-couture";
+  const isAuroraBlackGold = appearance.layoutVariant === "aurora-prism";
+  const isEditorialGold = isAtelierCouture || isAuroraBlackGold;
+  const footerRightLabel = isEditorialGold
+    ? truncateOgText(card.contact.address || initials(companyName || fullName), 30).toUpperCase()
+    : appearance.materialConfig.materialType.replace("-", " ").toUpperCase();
 
   try {
     const frontRes = new ImageResponse(
@@ -1152,7 +1201,7 @@ export async function renderExactWebsiteCardFaces(
                   color: foilOrAccent,
                 }}
               >
-                {appearance.materialConfig.materialType.replace("-", " ").toUpperCase()}
+                {isEditorialGold ? footerRightLabel : appearance.materialConfig.materialType.replace("-", " ").toUpperCase()}
               </span>
             </div>
           </div>
@@ -1206,6 +1255,21 @@ export async function renderExactWebsiteCardFaces(
               <rect x="0" y="0" width="1400" height="800" fill="url(#backGlare)" />
             </svg>
 
+            {/* Couture / Black Gold hairline + curve accent on reverse side */}
+            {isEditorialGold ? (
+              <svg
+                width={EXACT_CARD_WIDTH}
+                height={EXACT_CARD_HEIGHT}
+                viewBox="0 0 420 260"
+                preserveAspectRatio="none"
+                style={{ position: "absolute", top: 0, left: 0 }}
+              >
+                <rect x="10" y="10" width="400" height="240" rx="12" fill="none" stroke={appearance.innerBorderColor} strokeOpacity={0.55} strokeWidth="0.85" />
+                <path d="M-6,232 C110,205 245,250 426,188" fill="none" stroke={foilOrAccent} strokeOpacity={isAuroraBlackGold ? 0.36 : 0.28} strokeWidth="0.95" />
+                <path d="M-6,244 C122,220 260,254 426,202" fill="none" stroke={isAuroraBlackGold ? "#F1D58D" : "#E5CB91"} strokeOpacity={isAuroraBlackGold ? 0.28 : 0.48} strokeWidth="0.8" />
+              </svg>
+            ) : null}
+
             {/* Top header bar */}
             <div
               style={{
@@ -1221,17 +1285,26 @@ export async function renderExactWebsiteCardFaces(
                 paddingBottom: "22px",
               }}
             >
-              <span
-                style={{
-                  fontSize: "31px",
-                  fontWeight: 600,
-                  letterSpacing: "0.18em",
-                  color: foilOrAccent,
-                }}
-              >
-                {(companyName || fullName).toUpperCase()}
-              </span>
-              <div style={{ display: "flex", alignItems: "center", opacity: 0.78 }}>
+              <div style={{ display: "flex", alignItems: "center", gap: "18px" }}>
+                {isEditorialGold ? renderSatoriBrandEmblem(appearance.layoutVariant, foilOrAccent, 46) : null}
+                <span
+                  style={{
+                    fontFamily: isEditorialGold ? serifFamily : bodyFamily,
+                    fontSize: "31px",
+                    fontWeight: 600,
+                    letterSpacing: "0.18em",
+                    color: foilOrAccent,
+                  }}
+                >
+                  {(companyName || fullName).toUpperCase()}
+                </span>
+              </div>
+              <div style={{ display: "flex", alignItems: "center", gap: "20px", opacity: 0.82 }}>
+                {isEditorialGold ? (
+                  <span style={{ fontSize: "22px", letterSpacing: "0.18em", color: appearance.mutedTextColor }}>
+                    {appearance.badgeTag}
+                  </span>
+                ) : null}
                 {renderSatoriNfcIcon(foilOrAccent, 44)}
               </div>
             </div>
@@ -1296,7 +1369,11 @@ export async function renderExactWebsiteCardFaces(
                   height: `${vcardBtnH}px`,
                   borderRadius: "18px",
                   border: `3px solid ${appearance.innerBorderColor}`,
-                  backgroundColor: parseHexToRgba(foilOrAccent, 0.14),
+                  backgroundColor: isAtelierCouture && !appearance.isDark
+                    ? "#FAF7F0"
+                    : isAuroraBlackGold
+                      ? "#191A1E"
+                      : parseHexToRgba(foilOrAccent, 0.14),
                   display: "flex",
                   alignItems: "center",
                   justifyContent: "center",
@@ -1307,7 +1384,7 @@ export async function renderExactWebsiteCardFaces(
                 }}
               >
                 {renderSmallIcon("download", foilOrAccent, 32)}
-                <span>Save vCard</span>
+                <span>{isEditorialGold ? "Save Contact" : "Save vCard"}</span>
               </div>
             </div>
 

@@ -2,6 +2,7 @@
 
 import { LuWifi as Wifi } from "react-icons/lu";
 
+import { CustomDesignFaceRenderer } from "@/features/custom-studio/custom-design-face-renderer";
 import { TEMPLATE_FONTS } from "@/config/template-fonts";
 import { initials } from "@/lib/format";
 import { isApprovedImageUrl } from "@/lib/validations/common.schema";
@@ -28,7 +29,6 @@ function TemplatePrintedArtwork({
   switch (variant) {
     case "noir-luxe-foil":
     case "estate-prime-crest":
-    case "atelier-couture":
       return (
         <svg
           aria-hidden
@@ -66,7 +66,127 @@ function TemplatePrintedArtwork({
         </svg>
       );
 
-    case "aurora-prism":
+    case "atelier-couture": {
+      const ribbonStroke = foilColor ?? accentColor;
+      const frameStroke = borderColor;
+      return (
+        <svg
+          aria-hidden
+          viewBox="0 0 420 260"
+          preserveAspectRatio="none"
+          className="pointer-events-none absolute inset-0 h-full w-full"
+        >
+          {/* Delicate couture double-hairline frame & corner miters */}
+          <rect
+            x="10"
+            y="10"
+            width="400"
+            height="240"
+            rx="12"
+            fill="none"
+            stroke={frameStroke}
+            strokeOpacity={isDark ? 0.42 : 0.48}
+            strokeWidth="0.85"
+          />
+          <path
+            d="M18 26 V18 H26 M394 18 H402 V26 M18 234 V242 H26 M394 242 H402 V234"
+            fill="none"
+            stroke={ribbonStroke}
+            strokeOpacity={isDark ? 0.55 : 0.48}
+            strokeWidth="1.1"
+          />
+          {/* Flowing silk-ribbon filigree sweep */}
+          <path
+            d="M124,256 C214,226 276,174 418,186 L418,256 L124,256 Z"
+            fill={ribbonStroke}
+            fillOpacity={isDark ? 0.1 : 0.065}
+          />
+          <path
+            d="M132,254 C216,220 282,174 416,184"
+            fill="none"
+            stroke={ribbonStroke}
+            strokeOpacity={isDark ? 0.56 : 0.46}
+            strokeWidth="1.1"
+          />
+          <path
+            d="M158,256 C236,227 298,184 416,196"
+            fill="none"
+            stroke="#E5CB91"
+            strokeOpacity={isDark ? 0.42 : 0.65}
+            strokeWidth="0.95"
+          />
+          <path
+            d="M196,256 C264,234 318,198 416,208"
+            fill="none"
+            stroke={ribbonStroke}
+            strokeOpacity={isDark ? 0.28 : 0.24}
+            strokeWidth="0.7"
+          />
+          <circle cx="384" cy="48" r="22" fill="none" stroke={ribbonStroke} strokeOpacity={0.1} strokeWidth="0.8" />
+        </svg>
+      );
+    }
+
+    case "aurora-prism": {
+      const goldStroke = foilColor ?? accentColor;
+      const fineBorder = borderColor;
+      return (
+        <svg
+          aria-hidden
+          viewBox="0 0 420 260"
+          preserveAspectRatio="none"
+          className="pointer-events-none absolute inset-0 h-full w-full"
+        >
+          {/* Precision matte black & gold perimeter frame + angular corner accents */}
+          <rect
+            x="10"
+            y="10"
+            width="400"
+            height="240"
+            rx="12"
+            fill="none"
+            stroke={fineBorder}
+            strokeOpacity={0.55}
+            strokeWidth="0.9"
+          />
+          <path
+            d="M18 27 V18 H27 M393 18 H402 V27 M18 233 V242 H27 M393 242 H402 V233"
+            fill="none"
+            stroke={goldStroke}
+            strokeOpacity={0.68}
+            strokeWidth="1.15"
+          />
+          {/* Subtle architectural angular facet + dual fine gold horizon waves */}
+          <path
+            d="M275,10 L410,92"
+            fill="none"
+            stroke={goldStroke}
+            strokeOpacity={0.14}
+            strokeWidth="0.85"
+          />
+          <path
+            d="M116,256 C206,222 270,168 418,182 L418,256 L116,256 Z"
+            fill={goldStroke}
+            fillOpacity={0.07}
+          />
+          <path
+            d="M128,256 C214,218 282,168 416,184"
+            fill="none"
+            stroke={goldStroke}
+            strokeOpacity={0.56}
+            strokeWidth="1.15"
+          />
+          <path
+            d="M162,258 C240,226 300,180 416,196"
+            fill="none"
+            stroke="#F1D58D"
+            strokeOpacity={0.34}
+            strokeWidth="0.8"
+          />
+        </svg>
+      );
+    }
+
     case "verve-gradient":
       return (
         <svg
@@ -307,9 +427,24 @@ export function PhysicalCardFrontFace({
       };
 
   const isTerminal = appearance.layoutVariant === "terminal-cli";
+  const isAtelierCouture = appearance.layoutVariant === "atelier-couture";
+  const isAuroraBlackGold = appearance.layoutVariant === "aurora-prism";
+  const useEditorialHeader = isAtelierCouture || isAuroraBlackGold;
   const archetype = appearance.materialConfig.layoutArchetype;
   const isHeritageOrLuxury =
     archetype === "luxury-crest" || archetype === "heritage-letterpress";
+
+  if (card.theme?.customDesign) {
+    return (
+      <CustomDesignFaceRenderer
+        design={card.theme.customDesign}
+        side="front"
+        card={card}
+        appearance={appearance}
+        compactPreview={compactPreview}
+      />
+    );
+  }
 
   return (
     <div
@@ -367,6 +502,7 @@ export function PhysicalCardFrontFace({
                   compactPreview ? "text-[10px]" : "text-[11px]"
                 }`}
                 style={{
+                  fontFamily: useEditorialHeader ? headingFont : undefined,
                   color: appearance.materialConfig.foilColor ?? appearance.accentColor,
                   textShadow: appearance.embossShadow,
                 }}
@@ -405,7 +541,19 @@ export function PhysicalCardFrontFace({
             className={`shrink-0 rounded-full border object-cover shadow-sm ${
               compactPreview ? "size-10" : "size-13 sm:size-14"
             }`}
-            style={{ borderColor: appearance.materialConfig.foilColor ?? appearance.accentColor }}
+            style={
+              isAtelierCouture
+                ? {
+                    borderColor: "#C6A46A",
+                    boxShadow: "0 0 0 2px #FAF7F0, 0 0 0 3px rgba(177, 138, 74, 0.45), 0 6px 14px rgba(56, 39, 25, 0.12)",
+                  }
+                : isAuroraBlackGold
+                  ? {
+                      borderColor: "#C6A15A",
+                      boxShadow: "0 0 0 2px #101114, 0 0 0 3px rgba(198, 161, 90, 0.5), 0 8px 18px rgba(0, 0, 0, 0.55)",
+                    }
+                  : { borderColor: appearance.materialConfig.foilColor ?? appearance.accentColor }
+            }
           />
         ) : (
           surfaceMode === "standard" && (
@@ -414,11 +562,31 @@ export function PhysicalCardFrontFace({
               className={`flex shrink-0 items-center justify-center rounded-full border font-bold shadow-sm ${
                 compactPreview ? "size-10 text-sm" : "size-13 text-base sm:size-14 sm:text-lg"
               }`}
-              style={{
-                borderColor: appearance.materialConfig.foilColor ?? appearance.accentColor,
-                background: `linear-gradient(135deg, ${appearance.accentColor}26 0%, ${appearance.accentColor}0D 100%)`,
-                color: appearance.materialConfig.foilColor ?? appearance.textColor,
-              }}
+              style={
+                isAtelierCouture && !appearance.isDark
+                  ? {
+                      fontFamily: headingFont,
+                      borderColor: "#B18A4A",
+                      background: "linear-gradient(145deg, #FAF7F0 0%, #EFE2CD 100%)",
+                      color: "#382719",
+                      boxShadow:
+                        "inset 0 1px 3px rgba(36, 26, 20, 0.1), 0 0 0 2px #FAF7F0, 0 0 0 3px rgba(198, 164, 106, 0.42)",
+                    }
+                  : isAuroraBlackGold
+                    ? {
+                        fontFamily: headingFont,
+                        borderColor: "#C6A15A",
+                        background: "linear-gradient(145deg, #191A1E 0%, #08090C 100%)",
+                        color: "#F1D58D",
+                        boxShadow:
+                          "inset 0 1px 2px rgba(241, 213, 141, 0.16), 0 0 0 2px #101114, 0 0 0 3px rgba(159, 121, 61, 0.55)",
+                      }
+                    : {
+                        borderColor: appearance.materialConfig.foilColor ?? appearance.accentColor,
+                        background: `linear-gradient(135deg, ${appearance.accentColor}26 0%, ${appearance.accentColor}0D 100%)`,
+                        color: appearance.materialConfig.foilColor ?? appearance.textColor,
+                      }
+              }
             >
               {initials(card.profile.fullName) || "BC"}
             </div>
@@ -460,10 +628,14 @@ export function PhysicalCardFrontFace({
 
           {card.business.tagline && (
             <p
-              className={`line-clamp-1 leading-snug ${
-                compactPreview ? "mt-1 text-[9.5px]" : "mt-1.5 text-[11px]"
-              }`}
-              style={{ color: appearance.mutedTextColor, opacity: 0.86 }}
+              className={`${
+                useEditorialHeader && !compactPreview
+                  ? isAtelierCouture
+                    ? "line-clamp-2 italic"
+                    : "line-clamp-2"
+                  : "line-clamp-1"
+              } leading-snug ${compactPreview ? "mt-1 text-[9.5px]" : "mt-1.5 text-[11px]"}`}
+              style={{ color: appearance.mutedTextColor, opacity: 0.9 }}
             >
               {card.business.tagline}
             </p>
@@ -481,12 +653,15 @@ export function PhysicalCardFrontFace({
       >
         <span className="truncate font-mono">/{card.slug}</span>
         <span
-          className="max-w-[48%] truncate font-semibold"
+          className="inline-flex max-w-[48%] items-center gap-1 truncate font-semibold"
           style={{ color: appearance.materialConfig.foilColor ?? appearance.accentColor }}
         >
-          {compactPreview
+          {useEditorialHeader || compactPreview
             ? card.contact.address || initials(card.business.companyName || card.profile.fullName)
             : appearance.materialConfig.materialType.replace("-", " ")}
+          {useEditorialHeader && (
+            <span aria-hidden className="inline-block size-1 rotate-45 bg-current opacity-80" />
+          )}
         </span>
       </div>
     </div>

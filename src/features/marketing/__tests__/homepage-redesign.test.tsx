@@ -154,8 +154,8 @@ describe("Homepage Redesign Components", () => {
     expect(screen.getByTestId("template-collection-background")).toBeTruthy();
     expect(screen.getByTestId("marble-display-platform")).toBeTruthy();
     expect(screen.getByTestId("marble-parade-contact-shadow")).toBeTruthy();
-    expect(auroraCard.getAttribute("data-material-type")).toBe("metallic-satin");
-    expect(auroraCard.getAttribute("data-edge-finish")).toBe("silver-bevel");
+    expect(auroraCard.getAttribute("data-material-type")).toBe("soft-touch-matte");
+    expect(auroraCard.getAttribute("data-edge-finish")).toBe("gold-foil-gilt");
     expect(frontCard.querySelectorAll('[data-physical-edge-layer="true"]').length).toBe(7);
     expect(auroraCard.querySelectorAll('[data-physical-edge-layer="true"]').length).toBe(1);
 

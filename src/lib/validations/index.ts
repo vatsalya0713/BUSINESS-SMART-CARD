@@ -15,3 +15,4 @@ export * from "./support.schema";
 export * from "./team.schema";
 export * from "./template.schema";
 export * from "./theme.schema";
+export * from "./custom-studio.schema";

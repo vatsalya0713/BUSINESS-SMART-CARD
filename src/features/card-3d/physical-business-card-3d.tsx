@@ -28,6 +28,7 @@ import type { BusinessCard, CardPublicView, TemplateDefinition } from "@/types";
 
 import { PhysicalCardBackFace } from "./card-back-face";
 import { PhysicalCardFrontFace } from "./card-front-face";
+import { CardMaterialRenderer } from "./card-material-renderer";
 import { resolvePhysicalCardAppearance } from "./materials";
 
 const CORE_SLAB_LAYERS = [-4.5, -3.5, -2.5, -1.5, -0.5, 0.5, 1.5, 2.5, 3.5, 4.5];
@@ -508,6 +509,9 @@ export function PhysicalBusinessCard3D({
 
   const backFacing = isBackSideFacing(rotationState.y);
   const isLuxury = variant === "luxury";
+  const isAtelierIvoryStudio = matchedTemplate.id === "atelier" && !appearance.isDark;
+  const isAuroraGoldStudio = matchedTemplate.id === "aurora" && appearance.isDark;
+  const edgeColors = appearance.materialConfig.edgeLayerColors;
 
   function handleOpen3DInspector() {
     if (onOpenExpandedView) {
@@ -611,18 +615,24 @@ export function PhysicalBusinessCard3D({
           }}
         >
           {/* Extruded physical thickness layers & beveled chamfer rim */}
-          {CORE_SLAB_LAYERS.map((zOffset, idx) => (
-            <div
-              key={zOffset}
-              aria-hidden
-              className="pointer-events-none absolute inset-0 rounded-[18px]"
-              style={{
-                transform: `translateZ(${zOffset}px)`,
-                backgroundColor: idx % 2 === 0 ? appearance.edgeColor : appearance.edgeHighlightColor,
-                border: `1px solid ${idx === 0 || idx === CORE_SLAB_LAYERS.length - 1 ? appearance.edgeHighlightColor : appearance.edgeColor}`,
-              }}
-            />
-          ))}
+          {CORE_SLAB_LAYERS.map((zOffset, idx) => {
+            const layerColor =
+              edgeColors[idx % edgeColors.length] ??
+              (idx % 2 === 0 ? appearance.edgeColor : appearance.edgeHighlightColor);
+            const isOuterRim = idx === 0 || idx === CORE_SLAB_LAYERS.length - 1;
+            return (
+              <div
+                key={zOffset}
+                aria-hidden
+                className="pointer-events-none absolute inset-0 rounded-[18px]"
+                style={{
+                  transform: `translateZ(${zOffset}px)`,
+                  backgroundColor: layerColor,
+                  border: `1px solid ${isOuterRim ? appearance.edgeHighlightColor : appearance.edgeColor}`,
+                }}
+              />
+            );
+          })}
 
           {/* FRONT SIDE */}
           <div
@@ -631,14 +641,23 @@ export function PhysicalBusinessCard3D({
               transform: "translateZ(5px)",
               backfaceVisibility: "hidden",
               WebkitBackfaceVisibility: "hidden",
-              boxShadow: "0 24px 52px -18px rgba(0,0,0,0.65)",
+              boxShadow: isAtelierIvoryStudio
+                ? "0 22px 46px -18px rgba(56,39,25,0.42)"
+                : "0 24px 52px -18px rgba(0,0,0,0.65)",
             }}
           >
             <PhysicalCardFrontFace card={card} tokens={tokens} appearance={appearance} />
+            <CardMaterialRenderer
+              appearance={appearance}
+              reducedMotion={prefersReducedMotion}
+            />
             {!prefersReducedMotion && (
               <motion.div
                 aria-hidden
-                className="pointer-events-none absolute inset-0 rounded-[18px] mix-blend-screen"
+                className={cn(
+                  "pointer-events-none absolute inset-0 rounded-[18px]",
+                  isAtelierIvoryStudio ? "mix-blend-soft-light" : "mix-blend-screen",
+                )}
                 style={{ backgroundImage: glareBg }}
               />
             )}
@@ -651,7 +670,9 @@ export function PhysicalBusinessCard3D({
               transform: "rotateY(180deg) translateZ(5px)",
               backfaceVisibility: "hidden",
               WebkitBackfaceVisibility: "hidden",
-              boxShadow: "0 24px 52px -18px rgba(0,0,0,0.65)",
+              boxShadow: isAtelierIvoryStudio
+                ? "0 22px 46px -18px rgba(56,39,25,0.42)"
+                : "0 24px 52px -18px rgba(0,0,0,0.65)",
             }}
           >
             <PhysicalCardBackFace
@@ -661,10 +682,17 @@ export function PhysicalBusinessCard3D({
               interactive={interactive}
               qrDataUrl={qrDataUrl}
             />
+            <CardMaterialRenderer
+              appearance={appearance}
+              reducedMotion={prefersReducedMotion}
+            />
             {!prefersReducedMotion && (
               <motion.div
                 aria-hidden
-                className="pointer-events-none absolute inset-0 rounded-[18px] mix-blend-screen"
+                className={cn(
+                  "pointer-events-none absolute inset-0 rounded-[18px]",
+                  isAtelierIvoryStudio ? "mix-blend-soft-light" : "mix-blend-screen",
+                )}
                 style={{ backgroundImage: glareBg }}
               />
             )}
@@ -680,7 +708,12 @@ export function PhysicalBusinessCard3D({
               <div
                 role="group"
                 aria-label="Card side indicator"
-                className="inline-flex items-center rounded-full border border-[#C6A15A]/40 bg-[#15171D] p-0.5 text-xs"
+                className={cn(
+                  "inline-flex items-center rounded-full border p-0.5 text-xs",
+                  isAtelierIvoryStudio
+                    ? "border-[#C6A46A]/65 bg-[#FAF7F0] shadow-2xs"
+                    : "border-[#C6A15A]/40 bg-[#15171D]",
+                )}
               >
                 <button
                   type="button"
@@ -689,8 +722,12 @@ export function PhysicalBusinessCard3D({
                   className={cn(
                     "rounded-full px-3 py-1 font-medium transition-colors",
                     !backFacing
-                      ? "bg-[#C6A15A] text-[#090B10]"
-                      : "text-[#A7A7A7] hover:text-white",
+                      ? isAtelierIvoryStudio
+                        ? "bg-[#382719] text-[#FAF7F0]"
+                        : "bg-[#C6A15A] text-[#090B10]"
+                      : isAtelierIvoryStudio
+                        ? "text-[#827464] hover:text-[#382719]"
+                        : "text-[#A7A7A7] hover:text-white",
                   )}
                 >
                   Front
@@ -702,14 +739,18 @@ export function PhysicalBusinessCard3D({
                   className={cn(
                     "rounded-full px-3 py-1 font-medium transition-colors",
                     backFacing
-                      ? "bg-[#C6A15A] text-[#090B10]"
-                      : "text-[#A7A7A7] hover:text-white",
+                      ? isAtelierIvoryStudio
+                        ? "bg-[#382719] text-[#FAF7F0]"
+                        : "bg-[#C6A15A] text-[#090B10]"
+                      : isAtelierIvoryStudio
+                        ? "text-[#827464] hover:text-[#382719]"
+                        : "text-[#A7A7A7] hover:text-white",
                   )}
                 >
                   Back
                 </button>
               </div>
-              <p className="text-center text-xs text-[#A7A7A7]">
+              <p className={cn("text-center text-xs", isAtelierIvoryStudio ? "text-[#827464]" : "text-[#A7A7A7]")}>
                 Drag to rotate · Pinch or zoom · Tap to flip
               </p>
             </div>
@@ -721,9 +762,14 @@ export function PhysicalBusinessCard3D({
                 variant="outline"
                 onClick={resetView}
                 aria-label="Reset view"
-                className="h-9 border-[#C6A15A]/40 bg-[#15171D] px-3 text-xs font-medium text-white hover:border-[#E8C982] hover:bg-[#1B1E27] hover:text-white"
+                className={cn(
+                  "h-9 px-3 text-xs font-medium",
+                  isAtelierIvoryStudio
+                    ? "border-[#C6A46A]/70 bg-[#FAF7F0] text-[#382719] shadow-xs hover:border-[#B18A4A] hover:bg-white hover:text-[#241A14]"
+                    : "border-[#C6A15A]/40 bg-[#15171D] text-white hover:border-[#E8C982] hover:bg-[#1B1E27] hover:text-white",
+                )}
               >
-                <RotateCcw className="size-3.5 text-[#C6A15A]" />
+                <RotateCcw className={cn("size-3.5", isAtelierIvoryStudio ? "text-[#B18A4A]" : "text-[#C6A15A]")} />
                 <span>Reset</span>
               </Button>
               <Button
@@ -731,9 +777,14 @@ export function PhysicalBusinessCard3D({
                 variant="outline"
                 onClick={flipCard}
                 aria-label={backFacing ? "Flip card to front" : "Flip card to back"}
-                className="h-9 border-[#C6A15A]/55 bg-[#15171D] px-3 text-xs font-medium text-white hover:border-[#E8C982] hover:bg-[#1B1E27] hover:text-white"
+                className={cn(
+                  "h-9 px-3 text-xs font-medium",
+                  isAtelierIvoryStudio
+                    ? "border-[#C6A46A] bg-[#F2E7D4] text-[#382719] shadow-xs hover:border-[#B18A4A] hover:bg-[#FAF7F0] hover:text-[#241A14]"
+                    : "border-[#C6A15A]/55 bg-[#15171D] text-white hover:border-[#E8C982] hover:bg-[#1B1E27] hover:text-white",
+                )}
               >
-                <Repeat className="size-3.5 text-[#E8C982]" />
+                <Repeat className={cn("size-3.5", isAtelierIvoryStudio ? "text-[#B18A4A]" : "text-[#E8C982]")} />
                 <span>Flip Card</span>
               </Button>
               <Button
@@ -741,10 +792,15 @@ export function PhysicalBusinessCard3D({
                 variant="outline"
                 onClick={handleOpen3DInspector}
                 aria-label="Open 3D view"
-                className="h-9 border-[#C6A15A]/40 bg-[#15171D] px-3 text-xs font-medium text-white hover:border-[#E8C982] hover:bg-[#1B1E27] hover:text-white"
+                className={cn(
+                  "h-9 px-3 text-xs font-medium",
+                  isAtelierIvoryStudio
+                    ? "border-[#C6A46A]/70 bg-[#FAF7F0] text-[#382719] shadow-xs hover:border-[#B18A4A] hover:bg-white hover:text-[#241A14]"
+                    : "border-[#C6A15A]/40 bg-[#15171D] text-white hover:border-[#E8C982] hover:bg-[#1B1E27] hover:text-white",
+                )}
               >
-                <Maximize2 className="size-3.5 text-[#C6A15A]" />
-                <span>3D View</span>
+                <Maximize2 className={cn("size-3.5", isAtelierIvoryStudio ? "text-[#B18A4A]" : "text-[#C6A15A]")} />
+                <span>{isAtelierIvoryStudio || isAuroraGoldStudio ? "3D Live" : "3D View"}</span>
               </Button>
             </div>
 

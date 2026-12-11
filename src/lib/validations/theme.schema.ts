@@ -2,7 +2,8 @@ import { z } from "zod";
 
 import { TEMPLATE_FONTS, type TemplateFontKey } from "@/config/template-fonts";
 
-import { hexColorSchema, optionalApprovedImageUrlSchema } from "./common.schema";
+import { hexColorSchema, idSchema, optionalApprovedImageUrlSchema } from "./common.schema";
+import { cardDesignDocumentSchema } from "./custom-studio.schema";
 
 const FONT_KEYS = Object.keys(TEMPLATE_FONTS) as [TemplateFontKey, ...TemplateFontKey[]];
 
@@ -46,6 +47,8 @@ export const cardThemeOverridesSchema = z
     borderStyle: themeBorderStyleSchema.optional(),
     cardFinish: physicalCardFinishSchema.optional(),
     cardMaterialPreset: physicalCardMaterialPresetSchema.optional(),
+    customTemplateId: idSchema.optional(),
+    customDesign: cardDesignDocumentSchema.optional(),
   })
   .strict();
 

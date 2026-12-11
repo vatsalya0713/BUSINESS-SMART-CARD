@@ -17,6 +17,7 @@ import { supabaseServerAuthService } from "./auth.supabase";
 import { supabaseServerBillingService } from "./billing.supabase";
 import { supabaseServerCardService } from "./card.supabase";
 import { supabaseServerContactService } from "./contact.supabase";
+import { supabaseServerCustomStudioService } from "./custom-studio.supabase";
 import { supabaseServerEnquiryService, supabaseServerLeadService } from "./lead.supabase";
 import { supabaseServerMediaService } from "./media.supabase";
 import { supabaseServerNotificationService } from "./notification.supabase";
@@ -30,6 +31,7 @@ import { supabaseServerTeamService } from "./team.supabase";
  */
 const supabaseServerBundle: ServiceRegistry = {
   templates: staticTemplateService,
+  customStudio: supabaseServerCustomStudioService,
   enquiries: supabaseServerEnquiryService,
   leads: supabaseServerLeadService,
   contacts: supabaseServerContactService,

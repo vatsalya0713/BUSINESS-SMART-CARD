@@ -74,18 +74,20 @@ export function TemplateBrandEmblem({ variant, color, size = 32 }: TemplateBrand
     case "aurora-prism":
       return (
         <svg width={size} height={size} viewBox="0 0 36 36" fill="none" aria-hidden>
-          <path
-            d="M18 5 30 26.5H6L18 5Z"
+          <polygon
+            points="18,4 30,11 30,25 18,32 6,25 6,11"
             stroke={color}
-            strokeWidth={strokeWidth}
+            strokeWidth="1.25"
             strokeLinejoin="round"
           />
           <path
-            d="M18 5v21.5M12 16l6 10.5M24 16l-6 10.5"
+            d="M12.2 24.5 18 10.5l5.8 14M14.4 20.2h7.2"
             stroke={color}
-            strokeOpacity="0.6"
-            strokeWidth="1.1"
+            strokeWidth="1.4"
+            strokeLinecap="round"
+            strokeLinejoin="round"
           />
+          <circle cx="18" cy="7.5" r="1.1" fill={color} />
         </svg>
       );
 
@@ -231,17 +233,24 @@ export function TemplateBrandEmblem({ variant, color, size = 32 }: TemplateBrand
       return (
         <svg width={size} height={size} viewBox="0 0 36 36" fill="none" aria-hidden>
           <path
-            d="M18 5.5 29.5 18 18 30.5 6.5 18 18 5.5Z"
+            d="M18 4.2 31.8 18 18 31.8 4.2 18 18 4.2Z"
             stroke={color}
-            strokeWidth="1.3"
+            strokeWidth="1.2"
           />
           <path
-            d="M18 10.5 24.5 18 18 25.5 11.5 18 18 10.5Z"
+            d="M18 8.4 27.6 18 18 27.6 8.4 18 18 8.4Z"
             stroke={color}
-            strokeOpacity="0.65"
-            strokeWidth="1.1"
+            strokeOpacity="0.58"
+            strokeWidth="0.95"
           />
-          <circle cx="18" cy="18" r="1.8" fill={color} />
+          <path
+            d="M13 22 18 10.5 23 22M14.8 18.4h6.4"
+            stroke={color}
+            strokeWidth="1.35"
+            strokeLinecap="round"
+            strokeLinejoin="round"
+          />
+          <circle cx="18" cy="24.2" r="1.3" fill={color} />
         </svg>
       );
   }

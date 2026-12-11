@@ -671,6 +671,64 @@ export interface Database {
         };
         Relationships: Rel[];
       };
+      custom_card_templates: {
+        Row: {
+          id: string;
+          owner_type: "individual" | "organization";
+          owner_user_id: string | null;
+          organization_id: string | null;
+          created_by_user_id: string;
+          name: string;
+          description: string;
+          category: string;
+          visibility: "private" | "organization";
+          status: "active" | "archived";
+          version: number;
+          schema_version: number;
+          base_renderer_key: string;
+          design_config: Json;
+          preview_storage_path: string | null;
+          source_prompt: string | null;
+          created_at: string;
+          updated_at: string;
+          archived_at: string | null;
+        };
+        Insert: {
+          id?: string;
+          owner_type: "individual" | "organization";
+          owner_user_id?: string | null;
+          organization_id?: string | null;
+          created_by_user_id: string;
+          name: string;
+          description?: string;
+          category?: string;
+          visibility?: "private" | "organization";
+          status?: "active" | "archived";
+          version?: number;
+          schema_version?: number;
+          base_renderer_key?: string;
+          design_config: Json;
+          preview_storage_path?: string | null;
+          source_prompt?: string | null;
+          created_at?: string;
+          updated_at?: string;
+          archived_at?: string | null;
+        };
+        Update: {
+          name?: string;
+          description?: string;
+          category?: string;
+          status?: "active" | "archived";
+          version?: number;
+          schema_version?: number;
+          base_renderer_key?: string;
+          design_config?: Json;
+          preview_storage_path?: string | null;
+          archived_at?: string | null;
+          updated_at?: string;
+        };
+        Relationships: Rel[];
+      };
     };
     Views: {
       public_published_cards: {
