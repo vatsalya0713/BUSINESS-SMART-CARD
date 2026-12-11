@@ -106,6 +106,40 @@ describe("Interactive Public Digital Business Card Experience", () => {
     expect(cardRoot.dataset.side).toBe("front");
   });
 
+  it("supports luxury 3D card variant with Reset, Flip Card, and 3D View inspection modal", async () => {
+    const { container } = render(
+      <PhysicalBusinessCard3D
+        card={SAMPLE_PUBLIC_CARD}
+        template={TEMPLATE_REGISTRY[1]}
+        variant="luxury"
+        interactive
+        large
+      />,
+    );
+
+    const cardRoot = container.querySelector('[data-testid="physical-card-3d"]') as HTMLElement;
+    expect(cardRoot.dataset.variant).toBe("luxury");
+    expect(cardRoot.dataset.side).toBe("front");
+
+    fireEvent.click(screen.getByRole("button", { name: /flip card to back/i }));
+    expect(cardRoot.dataset.side).toBe("back");
+
+    fireEvent.click(screen.getByRole("button", { name: "Reset view" }));
+    expect(cardRoot.dataset.side).toBe("front");
+
+    fireEvent.click(screen.getByRole("button", { name: /open 3d view/i }));
+    const modal = await screen.findByTestId("card-3d-expanded-modal");
+    expect(modal).toBeTruthy();
+
+    fireEvent.click(screen.getByRole("button", { name: /zoom in 3d card/i }));
+    expect(screen.getByText("121%")).toBeTruthy();
+
+    fireEvent.click(screen.getByRole("button", { name: /close 3d studio view/i }));
+    await waitFor(() => {
+      expect(screen.queryByTestId("card-3d-expanded-modal")).toBeNull();
+    });
+  });
+
   it("renders valid WhatsApp, Call, Email, Website, Directions, Social, vCard, and Share actions while hiding empty or unsafe fields", async () => {
     const createObjectUrlSpy = vi
       .spyOn(URL, "createObjectURL")
@@ -177,31 +211,66 @@ describe("Interactive Public Digital Business Card Experience", () => {
     expect(frontPngLink.getAttribute("href")).toBe("/api/og/card/dr-ananya-rao");
     expect(backPngLink.getAttribute("href")).toBe("/api/og/card/dr-ananya-rao/back");
     expect(
-      (screen.getByRole("link", { name: /download interactive 2-page pdf/i }) as HTMLAnchorElement).getAttribute(
+      (screen.getByRole("link", { name: /download luxury one-page pdf/i }) as HTMLAnchorElement).getAttribute(
         "href",
       ),
-    ).toBe("/api/cards/dr-ananya-rao/pdf?download=1");
+    ).toBe("/api/cards/dr-ananya-rao/pdf?mode=luxury&layout=desktop&download=1");
+    expect(
+      (screen.getByRole("link", { name: /download interactive flip pdf/i }) as HTMLAnchorElement).getAttribute(
+        "href",
+      ),
+    ).toBe("/api/cards/dr-ananya-rao/pdf?mode=flip&download=1");
 
     cleanup();
 
-    // Open Download 3D PDF preview modal, test 3D PDF download, then switch to Standard 2-Page PDF tab
+    // Open Download Interactive PDF modal (defaults to Luxury One-Page PDF), test Desktop & Mobile downloads, then switch to Flip, Standard & 3D tabs
     const fetchSpy = vi
       .spyOn(globalThis, "fetch")
       .mockResolvedValue(new Response(new Uint8Array([0x25, 0x50, 0x44, 0x46]), { status: 200 }));
     render(<PublicCardContactActions card={SAMPLE_PUBLIC_CARD} />);
-    fireEvent.click(screen.getByRole("button", { name: /download 3d pdf/i }));
-    await screen.findByTestId("pdf-3d-preview-stage");
-    expect(screen.getByText(/best viewed in adobe acrobat reader/i)).toBeTruthy();
+    const liveCardCta = screen.getByRole("link", { name: /open live digital card/i }) as HTMLAnchorElement;
+    expect(liveCardCta.getAttribute("href")).toContain("/v/dr-ananya-rao#full-profile");
 
-    fireEvent.click(screen.getByRole("button", { name: /download 3d interactive pdf/i }));
+    fireEvent.click(screen.getByRole("button", { name: /download interactive pdf/i }));
+    const luxuryStage = await screen.findByTestId("pdf-luxury-preview-stage");
+    expect(luxuryStage.getAttribute("data-layout")).toBe("desktop");
+
+    fireEvent.click(screen.getByRole("button", { name: /download luxury pdf \(desktop a4\)/i }));
     await waitFor(() => {
       expect(fetchSpy).toHaveBeenCalledWith(
-        "/api/cards/dr-ananya-rao/pdf?mode=3d&download=1",
+        "/api/cards/dr-ananya-rao/pdf?mode=luxury&layout=desktop&download=1",
         { method: "GET" },
       );
     });
 
-    fireEvent.click(screen.getByRole("tab", { name: /standard 2-page pdf/i }));
+    fireEvent.click(screen.getByRole("button", { name: /mobile · a4 portrait/i }));
+    expect(luxuryStage.getAttribute("data-layout")).toBe("mobile");
+    fireEvent.click(screen.getByRole("button", { name: /download luxury pdf \(mobile a4\)/i }));
+    await waitFor(() => {
+      expect(fetchSpy).toHaveBeenCalledWith(
+        "/api/cards/dr-ananya-rao/pdf?mode=luxury&layout=mobile&download=1",
+        { method: "GET" },
+      );
+    });
+
+    fireEvent.click(screen.getByRole("tab", { name: /interactive flip pdf/i }));
+    const flipStage = await screen.findByTestId("pdf-flip-preview-stage");
+    expect(flipStage.getAttribute("data-side")).toBe("front");
+
+    fireEvent.click(screen.getByRole("button", { name: /^flip$/i }));
+    expect(flipStage.getAttribute("data-side")).toBe("back");
+    fireEvent.click(screen.getByRole("button", { name: /^front$/i }));
+    expect(flipStage.getAttribute("data-side")).toBe("front");
+
+    fireEvent.click(screen.getByRole("button", { name: /download interactive flip pdf/i }));
+    await waitFor(() => {
+      expect(fetchSpy).toHaveBeenCalledWith(
+        "/api/cards/dr-ananya-rao/pdf?mode=flip&download=1",
+        { method: "GET" },
+      );
+    });
+
+    fireEvent.click(screen.getByRole("tab", { name: /standard pdf/i }));
     const sheet = await screen.findByTestId("pdf-preview-sheet");
     expect(sheet.getAttribute("data-page")).toBe("1");
 
@@ -218,6 +287,10 @@ describe("Interactive Public Digital Business Card Experience", () => {
         { method: "GET" },
       );
     });
+
+    fireEvent.click(screen.getByRole("tab", { name: /3d acrobat \(beta\)/i }));
+    await screen.findByTestId("pdf-3d-preview-stage");
+    expect(screen.getByText(/best viewed in adobe acrobat reader desktop/i)).toBeTruthy();
 
     cleanup();
 

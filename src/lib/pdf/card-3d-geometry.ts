@@ -50,7 +50,7 @@ export interface BuildCard3DGeometryOptions {
   width?: number;
   /** Standard physical visiting card height in millimeters (2.0 in = 50.8 mm). */
   height?: number;
-  /** Luxury laminated card thickness in millimeters (default 1.6 mm for crisp edge visibility). */
+  /** Luxury laminated card thickness in millimeters (default 2.0 mm for crisp edge visibility). */
   thickness?: number;
   /** Rounded corner radius in millimeters. */
   cornerRadius?: number;
@@ -116,9 +116,9 @@ export function buildBusinessCard3DGeometry(
 ): BusinessCard3DGeometry {
   const width = options.width ?? 88.9;
   const height = options.height ?? 50.8;
-  const thickness = options.thickness ?? 1.6;
+  const thickness = options.thickness ?? 2.0;
   const cornerRadius = options.cornerRadius ?? 4.0;
-  const bevelSize = options.bevelSize ?? 0.35;
+  const bevelSize = options.bevelSize ?? 0.42;
   const cornerSegments = options.cornerSegments ?? 8;
 
   const halfW = width / 2;

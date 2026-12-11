@@ -95,31 +95,32 @@ function round4(n: number): number {
 }
 
 /**
- * Computes an ISO 32000-1 Camera-to-World (`/C2W`) 12-number row-vector matrix
- * looking from `eye` toward `target` with right-handed camera coordinates (`-Z` forward).
+ * Computes an ISO 32000-1 Section 13.6.5 Camera-to-World (`/C2W`) 12-number row-vector
+ * matrix `[left, up, view, eye]` looking from `eye` toward `target` along `+Z` (`view`),
+ * with screen-up `+Y` (`up`) and `+X` (`left = up × view`) forming a proper rigid rotation (`det = +1`).
  */
 export function buildLookAtC2W(
   eye: Vec3,
   target: Vec3 = { x: 0, y: 0, z: 0 },
   worldUp: Vec3 = { x: 0, y: 1, z: 0 },
 ): { matrix: number[]; co: number } {
-  const offset = vecSub(eye, target);
-  const co = Math.hypot(offset.x, offset.y, offset.z);
-  const zAxis = vecNorm(offset);
-  const xAxis = vecNorm(vecCross(worldUp, zAxis));
-  const yAxis = vecCross(zAxis, xAxis);
+  const toTarget = vecSub(target, eye);
+  const co = Math.hypot(toTarget.x, toTarget.y, toTarget.z);
+  const view = vecNorm(toTarget);
+  const left = vecNorm(vecCross(worldUp, view));
+  const up = vecNorm(vecCross(view, left));
 
   return {
     matrix: [
-      round4(xAxis.x),
-      round4(xAxis.y),
-      round4(xAxis.z),
-      round4(yAxis.x),
-      round4(yAxis.y),
-      round4(yAxis.z),
-      round4(zAxis.x),
-      round4(zAxis.y),
-      round4(zAxis.z),
+      round4(left.x),
+      round4(left.y),
+      round4(left.z),
+      round4(up.x),
+      round4(up.y),
+      round4(up.z),
+      round4(view.x),
+      round4(view.y),
+      round4(view.z),
       round4(eye.x),
       round4(eye.y),
       round4(eye.z),
@@ -136,7 +137,7 @@ export function buildCard3DPdfFilename(card: Pick<CardPublicView, "profile" | "n
 }
 
 export function computeCard3DPdfVersion(card: CardPublicView): string {
-  return `3d-${computeCardPdfVersion(card, "complete", "digital")}`;
+  return `3d-v2-${computeCardPdfVersion(card, "complete", "digital")}`;
 }
 
 function addPdfUriLinkAnnotation(
@@ -315,7 +316,7 @@ export async function generate3DInteractiveCardPdf(
   });
   const qrImage = await pdfDoc.embedPng(Uint8Array.from(qrPngBytes));
 
-  // Build 4 Named 3DViews
+  // Build 4 Named 3DViews aligned for ISO 32000-1 +Z-forward camera views
   const viewConfigs: Array<{
     name: string;
     internal: string;
@@ -325,25 +326,25 @@ export async function generate3DInteractiveCardPdf(
     {
       name: "Front View",
       internal: "FrontView",
-      eye: { x: 0, y: 0, z: 156 },
+      eye: { x: 20, y: -9, z: 138 },
       bg: [247 / 255, 244 / 255, 237 / 255],
     },
     {
       name: "Back View",
       internal: "BackView",
-      eye: { x: 0, y: 0, z: -156 },
+      eye: { x: -20, y: -9, z: -138 },
       bg: [247 / 255, 244 / 255, 237 / 255],
     },
     {
       name: "Perspective View",
       internal: "PerspectiveView",
-      eye: { x: 78, y: 38, z: 128 },
+      eye: { x: 64, y: 28, z: 112 },
       bg: [247 / 255, 244 / 255, 237 / 255],
     },
     {
       name: "Edge View",
       internal: "EdgeView",
-      eye: { x: 112, y: 22, z: 46 },
+      eye: { x: 122, y: 18, z: 52 },
       bg: [247 / 255, 244 / 255, 237 / 255],
     },
   ];
@@ -359,8 +360,8 @@ export async function generate3DInteractiveCardPdf(
       CO: cam.co,
       P: {
         Subtype: "P",
-        FOV: 35,
-        OB: "Min",
+        CS: "XNF",
+        FOV: 32,
         PS: "Min",
       },
       LS: {
@@ -391,15 +392,31 @@ export async function generate3DInteractiveCardPdf(
   const stream3DRef = pdfDoc.context.register(stream3D);
 
   // Normal Appearance Stream (/AP /N) — visible before Acrobat activation and in non-3D viewers
-  const apCardW = 414;
-  const apCardH = 236.5;
-  const apCardX = (rectW - apCardW) / 2;
-  const apCardY = 128;
+  const apCardW = 408;
+  const apCardH = 233;
+  const apCardX = (rectW - apCardW) / 2 - 4;
+  const apCardY = 132;
+  const edgeR = materials.edge.diffuse.r;
+  const edgeG = materials.edge.diffuse.g;
+  const edgeB = materials.edge.diffuse.b;
 
   const line1 = "3D INTERACTIVE MODEL (ECMA-363 U3D) EMBEDDED";
-  const line2Top = "For the full interactive 3D experience, open this PDF in a compatible";
-  const line2Bottom = "Adobe Acrobat Reader version.";
-  const line3 = "Views: Front View | Back View | Perspective View | Edge View";
+  const line2Top = "OPEN IN ADOBE ACROBAT READER DESKTOP TO ROTATE 360° & INSPECT BACK SIDE.";
+  const line2Bottom = "Browser / WhatsApp PDF previews show the static front appearance only.";
+  const line3 = "Named Views: Front View | Back View | Perspective View | Edge View";
+
+  const rimSteps = [6, 5, 4, 3, 2, 1].flatMap((step) => {
+    const shade = 0.68 + (6 - step) * 0.055;
+    return [
+      setFillingRgbColor(
+        Math.min(1, edgeR * shade),
+        Math.min(1, edgeG * shade),
+        Math.min(1, edgeB * shade),
+      ),
+      rectangle(apCardX + step * 1.15, apCardY - step * 1.15, apCardW, apCardH),
+      fill(),
+    ];
+  });
 
   const apOperators = [
     pushGraphicsState(),
@@ -408,41 +425,58 @@ export async function generate3DInteractiveCardPdf(
     setLineWidth(1.2),
     rectangle(0.6, 0.6, rectW - 1.2, rectH - 1.2),
     fillAndStroke(),
-    // Soft shadow plate
-    setFillingRgbColor(212 / 255, 201 / 255, 184 / 255),
-    rectangle(apCardX + 8, apCardY - 8, apCardW, apCardH),
+    // Soft ambient + contact shadow plates
+    setFillingRgbColor(226 / 255, 217 / 255, 203 / 255),
+    rectangle(apCardX + 14, apCardY - 14, apCardW, apCardH),
     fill(),
+    setFillingRgbColor(204 / 255, 193 / 255, 176 / 255),
+    rectangle(apCardX + 9, apCardY - 9, apCardW, apCardH),
+    fill(),
+    // 6-step beveled metallic physical edge thickness extrusion
+    ...rimSteps,
     // Crisp Front PNG texture
     pushGraphicsState(),
     concatTransformationMatrix(apCardW, 0, 0, apCardH, apCardX, apCardY),
     drawObject("ImFront"),
     popGraphicsState(),
+    // Subtle corner badge indicating embedded U3D asset
+    setFillingRgbColor(16 / 255, 31 / 255, 60 / 255),
+    setStrokingRgbColor(198 / 255, 154 / 255, 67 / 255),
+    setLineWidth(0.8),
+    rectangle(20, rectH - 36, 156, 18),
+    fillAndStroke(),
+    beginText(),
+    setFontAndSize("F2", 7.2),
+    setFillingRgbColor(232 / 255, 198 / 255, 106 / 255),
+    moveText(28, rectH - 29.5),
+    showText(sansBold.encodeText("EMBEDDED 3D U3D MODEL")),
+    endText(),
     // Bottom viewer guidance box inside AP
     setFillingRgbColor(16 / 255, 31 / 255, 60 / 255),
-    rectangle(20, 24, rectW - 40, 74),
+    rectangle(20, 22, rectW - 40, 78),
     fill(),
     beginText(),
-    setFontAndSize("F2", 9.5),
+    setFontAndSize("F2", 9.2),
     setFillingRgbColor(232 / 255, 198 / 255, 106 / 255),
-    moveText(34, 76),
+    moveText(32, 78),
     showText(sansBold.encodeText(line1)),
     endText(),
     beginText(),
-    setFontAndSize("F1", 8),
+    setFontAndSize("F2", 7.6),
     setFillingRgbColor(1, 1, 1),
-    moveText(34, 58),
-    showText(sans.encodeText(line2Top)),
+    moveText(32, 60),
+    showText(sansBold.encodeText(line2Top)),
     endText(),
     beginText(),
-    setFontAndSize("F1", 8),
-    setFillingRgbColor(1, 1, 1),
-    moveText(34, 46),
+    setFontAndSize("F1", 7.6),
+    setFillingRgbColor(228 / 255, 222 / 255, 212 / 255),
+    moveText(32, 47),
     showText(sans.encodeText(line2Bottom)),
     endText(),
     beginText(),
-    setFontAndSize("F2", 7.8),
+    setFontAndSize("F2", 7.5),
     setFillingRgbColor(214 / 255, 203 / 255, 184 / 255),
-    moveText(34, 32),
+    moveText(32, 32),
     showText(sansBold.encodeText(line3)),
     endText(),
     popGraphicsState(),
@@ -460,8 +494,11 @@ export async function generate3DInteractiveCardPdf(
   const annot3D = pdfDoc.context.obj({
     Type: "Annot",
     Subtype: "3D",
+    P: page.ref,
+    NM: PDFString.of("BusinessCard3D"),
     Rect: annotRect,
-    F: 68, // Print + Locked
+    F: 4, // Print flag
+    "3DI": true,
     Contents: PDFString.of("Interactive 3D Business Card — Drag to rotate or switch views"),
     "3DD": stream3DRef,
     "3DV": viewRefs[0],
@@ -471,7 +508,7 @@ export async function generate3DInteractiveCardPdf(
       D: "PC", // Deactivate when Page Closes
       DIS: "I",
       TB: true, // Show Adobe 3D toolbar
-      NP: true, // Show navigation/view selector
+      NP: false, // Keep Model Tree collapsed so card fills viewport
     },
     AP: {
       N: apFormRef,

@@ -338,7 +338,7 @@ export function MyCardsClient({
                           <span className="flex size-7 items-center justify-center rounded-lg border border-[#E9DDCC]/80 bg-[#F7F4ED] text-[#101F3C] dark:border-border dark:bg-secondary dark:text-foreground">
                             <FileText className="size-3.5 text-[#C69A43]" />
                           </span>
-                          <span>Download 3D Interactive PDF</span>
+                          <span>Download Luxury PDF</span>
                         </DropdownMenuItem>
                         <DropdownMenuSeparator className="my-1 bg-[#E9DDCC]/70 dark:bg-border" />
                         {card.status !== "published" ? (

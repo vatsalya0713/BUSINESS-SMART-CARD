@@ -1,7 +1,6 @@
 "use client";
 
 import {
-  ArrowDown,
   Download,
   ExternalLink,
   FileText,
@@ -30,13 +29,15 @@ import {
 } from "@/lib/safe-url";
 import { buildWhatsAppContactMessage } from "@/lib/share";
 import { downloadVCard } from "@/lib/vcard";
-import type { CardPublicView } from "@/types";
+import type { CardPublicView, TemplateDefinition } from "@/types";
 
 export function PublicCardContactActions({
   card,
+  template,
   onOpenFullProfile,
 }: {
   card: CardPublicView;
+  template?: TemplateDefinition | null;
   onOpenFullProfile?: () => void;
 }) {
   const [shareOpen, setShareOpen] = useState(false);
@@ -68,191 +69,181 @@ export function PublicCardContactActions({
     <>
       <div
         data-testid="public-card-contact-actions"
-        className="flex flex-col justify-between rounded-2xl border border-[#DECAA8] bg-[#FAF6EE]/90 p-5 shadow-xs dark:border-border dark:bg-card/90 sm:p-6"
+        className="flex flex-col gap-4"
       >
-        <div className="space-y-4">
-          {/* Card Identity Summary */}
-          <div className="border-b border-[#E9DDCC] pb-3.5 dark:border-border">
-            <p className="text-[11px] font-semibold uppercase tracking-[0.16em] text-[#8A661F] dark:text-[#E5C158]">
-              Direct Connect
-            </p>
-            <h2 className="mt-1 font-editorial text-2xl font-semibold tracking-tight text-[#101F3C] dark:text-foreground">
-              {card.profile.fullName}
-            </h2>
-            {(card.profile.designation || card.business.companyName) && (
-              <p className="mt-0.5 text-sm text-[#5C5346] dark:text-muted-foreground">
-                {[card.profile.designation, card.business.companyName].filter(Boolean).join(" · ")}
-              </p>
-            )}
-          </div>
-
-          {/* Primary High-Contrast CTAs: WhatsApp + Save Contact */}
-          <div className="grid gap-2.5 sm:grid-cols-2">
-            {wa && (
-              <Button
-                asChild
-                size="lg"
-                className="h-11 bg-[#1B5E44] text-white shadow-xs hover:bg-[#154A36]"
-              >
-                <a href={wa} target="_blank" rel="noopener noreferrer">
-                  <MessageCircle className="size-4" /> WhatsApp
-                </a>
-              </Button>
-            )}
+        {/* Compact Luxury Horizontal Contact Action Row (2/3-col on mobile, equal single row on desktop) */}
+        <div className="grid grid-cols-2 gap-2 sm:grid-cols-3 lg:grid-flow-col lg:auto-cols-fr">
+          {tel && (
             <Button
-              type="button"
-              size="lg"
-              onClick={handleSaveContact}
-              className={`h-11 bg-[#101F3C] text-white shadow-xs hover:bg-[#19305C] dark:bg-[#C69A43] dark:text-[#101F3C] ${
-                wa ? "" : "sm:col-span-2"
-              }`}
+              asChild
+              variant="outline"
+              className="min-h-11 justify-center rounded-xl border-[#C6A15A]/35 bg-[#15171D] px-3 text-xs font-medium text-white transition-colors hover:border-[#E8C982] hover:bg-[#1B1E27] hover:text-white lg:h-10 lg:min-h-10"
             >
-              <Download className="size-4 text-[#E5C158] dark:text-[#101F3C]" /> Save Contact
+              <a href={tel}>
+                <Phone className="size-3.5 shrink-0 text-[#C6A15A]" />
+                <span>Call</span>
+              </a>
             </Button>
-          </div>
+          )}
 
-          {/* Direct Contact Actions Grid (Only Publicly Available Validated Fields) */}
-          <div className="grid grid-cols-2 gap-2">
-            {tel && (
-              <Button
-                asChild
-                variant="outline"
-                className="h-10 justify-start border-[#DECAA8] bg-white text-[#101F3C] hover:border-[#C69A43] hover:bg-[#FFF9F1] dark:border-border dark:bg-background dark:text-foreground"
+          {wa && (
+            <Button
+              asChild
+              variant="outline"
+              className="min-h-11 justify-center rounded-xl border-[#C6A15A]/35 bg-[#15171D] px-3 text-xs font-medium text-white transition-colors hover:border-[#E8C982] hover:bg-[#1B1E27] hover:text-white lg:h-10 lg:min-h-10"
+            >
+              <a href={wa} target="_blank" rel="noopener noreferrer">
+                <MessageCircle className="size-3.5 shrink-0 text-[#C6A15A]" />
+                <span>WhatsApp</span>
+              </a>
+            </Button>
+          )}
+
+          {mail && (
+            <Button
+              asChild
+              variant="outline"
+              className="min-h-11 justify-center rounded-xl border-[#C6A15A]/35 bg-[#15171D] px-3 text-xs font-medium text-white transition-colors hover:border-[#E8C982] hover:bg-[#1B1E27] hover:text-white lg:h-10 lg:min-h-10"
+            >
+              <a href={mail}>
+                <Mail className="size-3.5 shrink-0 text-[#C6A15A]" />
+                <span>Email</span>
+              </a>
+            </Button>
+          )}
+
+          {web && (
+            <Button
+              asChild
+              variant="outline"
+              className="min-h-11 justify-center rounded-xl border-[#C6A15A]/35 bg-[#15171D] px-3 text-xs font-medium text-white transition-colors hover:border-[#E8C982] hover:bg-[#1B1E27] hover:text-white lg:h-10 lg:min-h-10"
+            >
+              <a
+                href={web}
+                target="_blank"
+                rel="noopener noreferrer"
+                title={prettyUrl(card.contact.website)}
               >
-                <a href={tel}>
-                  <Phone className="size-4 text-[#8A661F]" />
-                  <span className="truncate">Call</span>
-                </a>
-              </Button>
-            )}
+                <Globe className="size-3.5 shrink-0 text-[#C6A15A]" />
+                <span>Website</span>
+              </a>
+            </Button>
+          )}
 
-            {mail && (
-              <Button
-                asChild
-                variant="outline"
-                className="h-10 justify-start border-[#DECAA8] bg-white text-[#101F3C] hover:border-[#C69A43] hover:bg-[#FFF9F1] dark:border-border dark:bg-background dark:text-foreground"
-              >
-                <a href={mail}>
-                  <Mail className="size-4 text-[#8A661F]" />
-                  <span className="truncate">Email</span>
-                </a>
-              </Button>
-            )}
+          {maps && (
+            <Button
+              asChild
+              variant="outline"
+              className="min-h-11 justify-center rounded-xl border-[#C6A15A]/35 bg-[#15171D] px-3 text-xs font-medium text-white transition-colors hover:border-[#E8C982] hover:bg-[#1B1E27] hover:text-white lg:h-10 lg:min-h-10"
+            >
+              <a href={maps} target="_blank" rel="noopener noreferrer">
+                <MapPin className="size-3.5 shrink-0 text-[#C6A15A]" />
+                <span>Directions</span>
+              </a>
+            </Button>
+          )}
 
-            {web && (
-              <Button
-                asChild
-                variant="outline"
-                className="h-10 justify-start px-3 border-[#DECAA8] bg-white text-[#101F3C] hover:border-[#C69A43] hover:bg-[#FFF9F1] dark:border-border dark:bg-background dark:text-foreground sm:px-4"
-              >
-                <a href={web} target="_blank" rel="noopener noreferrer" title={prettyUrl(card.contact.website)}>
-                  <Globe className="size-4 shrink-0 text-[#8A661F]" />
-                  <span className="truncate">Website</span>
-                  <ExternalLink className="ml-auto hidden size-3 opacity-60 sm:inline-block" />
-                </a>
-              </Button>
-            )}
+          <Button
+            type="button"
+            variant="outline"
+            onClick={handleSaveContact}
+            className="min-h-11 justify-center rounded-xl border-[#C6A15A]/75 bg-[#C6A15A]/15 px-3 text-xs font-semibold text-[#F6E4BA] transition-colors hover:border-[#E8C982] hover:bg-[#C6A15A]/25 hover:text-white lg:h-10 lg:min-h-10"
+          >
+            <Download className="size-3.5 shrink-0 text-[#E8C982]" />
+            <span>Save Contact</span>
+          </Button>
+        </div>
 
-            {maps && (
-              <Button
-                asChild
-                variant="outline"
-                className="h-10 justify-start px-3 border-[#DECAA8] bg-white text-[#101F3C] hover:border-[#C69A43] hover:bg-[#FFF9F1] dark:border-border dark:bg-background dark:text-foreground sm:px-4"
-              >
-                <a href={maps} target="_blank" rel="noopener noreferrer">
-                  <MapPin className="size-4 shrink-0 text-[#8A661F]" />
-                  <span className="truncate">Directions</span>
-                  <ExternalLink className="ml-auto hidden size-3 opacity-60 sm:inline-block" />
-                </a>
-              </Button>
-            )}
-
+        {/* Secondary Luxury Bar: Share & QR + Interactive PDF Export + Social Links */}
+        <div className="flex flex-wrap items-center justify-between gap-2.5 border-t border-[#C6A15A]/18 pt-3.5">
+          <div className="flex flex-wrap items-center gap-2">
             <Button
               type="button"
               variant="outline"
+              size="sm"
               aria-label="Share card & QR code"
               onClick={() => setShareOpen(true)}
-              className="h-10 justify-center border-[#DECAA8] bg-white text-[#101F3C] hover:border-[#C69A43] hover:bg-[#FFF9F1] dark:border-border dark:bg-background dark:text-foreground"
+              className="h-9 rounded-lg border-[#C6A15A]/35 bg-[#15171D] px-3 text-xs font-medium text-white hover:border-[#E8C982] hover:bg-[#1B1E27] hover:text-white"
             >
-              <Share2 className="size-4 text-[#8A661F]" />
-              <span className="truncate">Share &amp; QR</span>
+              <Share2 className="size-3.5 text-[#C6A15A]" />
+              <span>Share &amp; QR</span>
             </Button>
 
             <Button
               type="button"
               variant="outline"
+              size="sm"
               onClick={() => setPdfOpen(true)}
-              className="h-10 justify-center border-[#DECAA8] bg-white text-[#101F3C] hover:border-[#C69A43] hover:bg-[#FFF9F1] dark:border-border dark:bg-background dark:text-foreground"
+              className="h-9 rounded-lg border-[#C6A15A]/35 bg-[#15171D] px-3 text-xs font-medium text-white hover:border-[#E8C982] hover:bg-[#1B1E27] hover:text-white"
             >
-              <FileText className="size-4 text-[#8A661F]" />
-              <span className="truncate">Download 3D PDF</span>
+              <FileText className="size-3.5 text-[#C6A15A]" />
+              <span>Download Interactive PDF</span>
             </Button>
           </div>
 
-          {/* Social Links (Only Safe URLs) */}
           {safeSocials.length > 0 && (
-            <div className="space-y-2 border-t border-[#E9DDCC] pt-3 dark:border-border">
-              <p className="text-[11px] font-medium uppercase tracking-[0.14em] text-[#736A5C] dark:text-muted-foreground">
-                Social Profiles
-              </p>
-              <div className="flex flex-wrap gap-2">
-                {safeSocials.map((s, idx) => (
-                  <a
-                    key={`${s.platform}-${idx}`}
-                    href={s.safeUrl}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    aria-label={`Open ${s.platform}`}
-                    className="inline-flex size-9 items-center justify-center rounded-lg border border-[#DECAA8] bg-white text-[#101F3C] transition-colors hover:border-[#C69A43] hover:bg-[#FFF9F1] dark:border-border dark:bg-background dark:text-foreground"
-                  >
-                    <SocialPlatformIcon platform={s.platform} />
-                  </a>
-                ))}
-              </div>
+            <div className="flex flex-wrap items-center gap-1.5">
+              {safeSocials.map((s, idx) => (
+                <a
+                  key={`${s.platform}-${idx}`}
+                  href={s.safeUrl}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  aria-label={`Open ${s.platform}`}
+                  className="inline-flex size-9 items-center justify-center rounded-lg border border-[#C6A15A]/35 bg-[#15171D] text-[#E8C982] transition-colors hover:border-[#E8C982] hover:bg-[#1B1E27]"
+                >
+                  <SocialPlatformIcon platform={s.platform} />
+                </a>
+              ))}
             </div>
           )}
         </div>
 
-        {onOpenFullProfile && (
-          <Button
-            type="button"
-            variant="ghost"
-            size="sm"
-            onClick={onOpenFullProfile}
-            className="mt-4 w-full justify-center text-xs font-semibold text-[#101F3C] hover:bg-[#EAE2D5]/70 dark:text-foreground"
+        {/* Primary Champagne-Gold Live Digital Card CTA */}
+        <div className="flex justify-center pt-1">
+          <a
+            href={`${publicUrl}#full-profile`}
+            onClick={(e) => {
+              if (onOpenFullProfile) {
+                e.preventDefault();
+                onOpenFullProfile();
+              }
+            }}
+            className="inline-flex min-h-11 w-full items-center justify-center gap-2 rounded-xl bg-[#C6A15A] px-6 text-xs font-bold uppercase tracking-[0.14em] text-[#090B10] shadow-lg transition-all duration-200 hover:-translate-y-0.5 hover:bg-[#D8B46A] sm:w-auto sm:min-w-[290px]"
           >
-            View Full Business Profile <ArrowDown className="size-3.5" />
-          </Button>
-        )}
+            <span>Open Live Digital Card</span>
+            <ExternalLink className="size-3.5" aria-hidden />
+          </a>
+        </div>
       </div>
 
       {/* Mobile-first sticky bottom quick-action bar */}
-      <div className="fixed inset-x-0 bottom-0 z-40 border-t border-[#DECAA8] bg-[#FAF6EE]/95 px-3 py-2 backdrop-blur sm:hidden dark:border-border dark:bg-card/95">
+      <div className="fixed inset-x-0 bottom-0 z-40 border-t border-[#C6A15A]/30 bg-[#0D1017]/95 px-3 py-2 backdrop-blur sm:hidden">
         <div className="mx-auto flex max-w-md items-center gap-2">
           {wa && (
             <a
               href={wa}
               target="_blank"
               rel="noopener noreferrer"
-              className="flex min-h-11 flex-1 items-center justify-center gap-1.5 rounded-lg bg-[#1B5E44] px-3 text-xs font-semibold text-white"
+              className="flex min-h-11 flex-1 items-center justify-center gap-1.5 whitespace-nowrap rounded-lg border border-[#C6A15A]/35 bg-[#15171D] px-2.5 text-[11px] font-semibold text-white"
             >
-              <MessageCircle className="size-3.5" /> WhatsApp
+              <MessageCircle className="size-3.5 shrink-0 text-[#C6A15A]" /> WhatsApp
             </a>
           )}
           {tel && (
             <a
               href={tel}
-              className="flex min-h-11 flex-1 items-center justify-center gap-1.5 rounded-lg border border-[#DECAA8] bg-white px-3 text-xs font-semibold text-[#101F3C] dark:border-border dark:bg-background dark:text-foreground"
+              className="flex min-h-11 flex-1 items-center justify-center gap-1.5 whitespace-nowrap rounded-lg border border-[#C6A15A]/35 bg-[#15171D] px-2.5 text-[11px] font-semibold text-white"
             >
-              <Phone className="size-3.5" /> Call
+              <Phone className="size-3.5 shrink-0 text-[#C6A15A]" /> Call
             </a>
           )}
           <button
             type="button"
             onClick={handleSaveContact}
-            className="flex min-h-11 flex-1 items-center justify-center gap-1.5 rounded-lg bg-[#101F3C] px-3 text-xs font-semibold text-white dark:bg-[#C69A43] dark:text-[#101F3C]"
+            className="flex min-h-11 flex-1 items-center justify-center gap-1.5 whitespace-nowrap rounded-lg bg-[#C6A15A] px-2.5 text-[11px] font-bold text-[#090B10]"
           >
-            <Download className="size-3.5 text-[#E5C158] dark:text-[#101F3C]" /> Save Contact
+            <Download className="size-3.5 shrink-0" /> Save Contact
           </button>
         </div>
       </div>
@@ -271,6 +262,7 @@ export function PublicCardContactActions({
         open={pdfOpen}
         onOpenChange={setPdfOpen}
         card={card}
+        template={template}
         isPublishedPublic
       />
     </>

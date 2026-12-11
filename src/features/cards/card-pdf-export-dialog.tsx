@@ -1,6 +1,7 @@
 "use client";
 
 import {
+  ArrowLeft,
   Box,
   Check,
   ChevronLeft,
@@ -14,7 +15,12 @@ import {
   Lock,
   Mail,
   MessageCircle,
+  Monitor,
+  Repeat,
+  RotateCcw,
   Share2,
+  Smartphone,
+  Sparkles,
   ZoomIn,
   ZoomOut,
 } from "lucide-react";
@@ -44,7 +50,8 @@ import { buildWhatsAppShareHref } from "@/lib/share";
 import { services } from "@/services";
 import type { BusinessCard, CardPublicView, TemplateDefinition } from "@/types";
 
-type PdfEditionMode = "3d" | "standard";
+type PdfEditionMode = "luxury" | "flip" | "standard" | "3d";
+type LuxuryLayoutOption = "desktop" | "mobile";
 type PdfSideOption = "complete" | "front" | "back";
 type PdfFormatOption = "digital" | "print";
 type ZoomLevel = 85 | 100 | 125;
@@ -98,7 +105,9 @@ export function CardPdfExportDialog({
   template?: TemplateDefinition | null;
   isPublishedPublic?: boolean;
 }) {
-  const [pdfMode, setPdfMode] = useState<PdfEditionMode>("3d");
+  const [pdfMode, setPdfMode] = useState<PdfEditionMode>("luxury");
+  const [luxuryLayout, setLuxuryLayout] = useState<LuxuryLayoutOption>("desktop");
+  const [flipSide, setFlipSide] = useState<"front" | "back">("front");
   const [pageNumber, setPageNumber] = useState<1 | 2>(1);
   const [zoom, setZoom] = useState<ZoomLevel>(100);
   const [format, setFormat] = useState<PdfFormatOption>("digital");
@@ -163,18 +172,30 @@ export function CardPdfExportDialog({
     side: PdfSideOption,
     download: boolean,
     modeOverride: PdfEditionMode = pdfMode,
+    layoutOverride: LuxuryLayoutOption = luxuryLayout,
   ): string {
     const qs =
-      modeOverride === "3d"
+      modeOverride === "luxury"
         ? new URLSearchParams({
-            mode: "3d",
+            mode: "luxury",
+            layout: layoutOverride,
             download: download ? "1" : "0",
           })
-        : new URLSearchParams({
-            side,
-            format,
-            download: download ? "1" : "0",
-          });
+        : modeOverride === "flip"
+          ? new URLSearchParams({
+              mode: "flip",
+              download: download ? "1" : "0",
+            })
+          : modeOverride === "3d"
+            ? new URLSearchParams({
+                mode: "3d",
+                download: download ? "1" : "0",
+              })
+            : new URLSearchParams({
+                side,
+                format,
+                download: download ? "1" : "0",
+              });
     if (publicShareable) {
       return `/api/cards/${encodeURIComponent(card.slug)}/pdf?${qs.toString()}`;
     }
@@ -184,22 +205,35 @@ export function CardPdfExportDialog({
   function buildAbsolutePublicPdfUrl(
     side: PdfSideOption = "complete",
     modeOverride: PdfEditionMode = pdfMode,
+    layoutOverride: LuxuryLayoutOption = luxuryLayout,
   ): string {
     const origin = getBrowserOrigin() ?? "";
     const qs =
-      modeOverride === "3d"
-        ? new URLSearchParams({ mode: "3d" })
-        : new URLSearchParams({ side, format });
+      modeOverride === "luxury"
+        ? new URLSearchParams({ mode: "luxury", layout: layoutOverride })
+        : modeOverride === "flip"
+          ? new URLSearchParams({ mode: "flip" })
+          : modeOverride === "3d"
+            ? new URLSearchParams({ mode: "3d" })
+            : new URLSearchParams({ side, format });
     return `${origin}/api/cards/${encodeURIComponent(card.slug)}/pdf?${qs.toString()}`;
   }
 
   function buildExpectedFilename(
     side: PdfSideOption,
     modeOverride: PdfEditionMode = pdfMode,
+    layoutOverride: LuxuryLayoutOption = luxuryLayout,
   ): string {
     const base = sanitizePdfText(card.profile.fullName || card.name || card.slug, 60)
       .replace(/[^a-zA-Z0-9]+/g, "-")
       .replace(/^-+|-+$/g, "");
+    if (modeOverride === "luxury") {
+      const suffix = layoutOverride === "mobile" ? "-Mobile" : "";
+      return `Business-Card-${base || "Digital"}${suffix}.pdf`;
+    }
+    if (modeOverride === "flip") {
+      return `${base || "Digital"}-Interactive-Flip-Card.pdf`;
+    }
     if (modeOverride === "3d") {
       return `${base || "Digital"}-3D-Business-Card.pdf`;
     }
@@ -211,16 +245,17 @@ export function CardPdfExportDialog({
   async function downloadPdf(
     side: PdfSideOption,
     modeOverride: PdfEditionMode = pdfMode,
+    layoutOverride: LuxuryLayoutOption = luxuryLayout,
   ) {
     if (activeOperation) return;
-    setActiveOperation(`download-${modeOverride}-${side}`);
+    setActiveOperation(`download-${modeOverride}-${side}-${layoutOverride}`);
     try {
-      const res = await fetch(buildPdfEndpoint(side, true, modeOverride), { method: "GET" });
+      const res = await fetch(buildPdfEndpoint(side, true, modeOverride, layoutOverride), { method: "GET" });
       if (!res.ok) {
         throw new Error(`PDF generation failed (${res.status})`);
       }
       const blob = await res.blob();
-      const filename = buildExpectedFilename(side, modeOverride);
+      const filename = buildExpectedFilename(side, modeOverride, layoutOverride);
       const objectUrl = URL.createObjectURL(blob);
       const a = document.createElement("a");
       a.href = objectUrl;
@@ -250,12 +285,20 @@ export function CardPdfExportDialog({
       const file = new File([blob], filename, { type: "application/pdf" });
 
       const nav = typeof navigator !== "undefined" ? navigator : undefined;
+      const modeText =
+        pdfMode === "luxury"
+          ? "luxury one-page "
+          : pdfMode === "flip"
+            ? "interactive front/back "
+            : pdfMode === "3d"
+              ? "3D Acrobat "
+              : "";
       if (nav?.share && nav.canShare?.({ files: [file] })) {
         await nav.share({
           files: [file],
-          title: `${card.profile.fullName || card.name} — ${pdfMode === "3d" ? "3D Interactive " : ""}Business Card PDF`,
+          title: `${card.profile.fullName || card.name} — Business Card PDF`,
           text: publicShareable
-            ? `Here is ${card.profile.fullName}'s ${pdfMode === "3d" ? "3D interactive " : ""}Business Card PDF & live 3D link: ${publicUrl}`
+            ? `Here is ${card.profile.fullName}'s ${modeText}Business Card PDF & live link: ${publicUrl}`
             : `Business Card PDF for ${card.profile.fullName}`,
         });
         toast.success("PDF shared successfully");
@@ -315,49 +358,77 @@ export function CardPdfExportDialog({
       <DialogContent className="max-h-[92vh] overflow-y-auto p-5 sm:max-w-3xl sm:p-6">
         <DialogHeader>
           <DialogTitle className="flex items-center gap-2">
-            <Box className="size-4 text-[#C69A43]" />
-            Download 3D Interactive PDF · {ownerName}
+            <Sparkles className="size-4 text-[#C6A15A]" />
+            Export Luxury Business Card PDF · {ownerName}
           </DialogTitle>
           <DialogDescription>
-            Export your <span className="font-medium text-foreground">{matchedTemplate.name}</span> card as an
-            Acrobat-compatible ECMA-363 3D PDF or universal 2-page standard PDF with clickable Call, WhatsApp,
-            Email, Website &amp; Save Contact (.vcf) links.
+            Export your exact <span className="font-medium text-foreground">{matchedTemplate.name}</span> front &amp;
+            reverse design as a one-page luxury PDF with clickable Call, WhatsApp, Email, Website, Save Contact (.vcf)
+            and Open Live Digital Card links.
           </DialogDescription>
         </DialogHeader>
 
-        {/* Edition Mode Switcher: 3D Interactive PDF vs Standard 2-Page PDF */}
+        {/* Edition Mode Switcher */}
         <div
           role="tablist"
           aria-label="PDF export edition"
-          className="grid grid-cols-2 gap-1.5 rounded-xl border border-[#DECAA8] bg-[#FAF6EE] p-1 dark:border-border dark:bg-secondary/50"
+          className="grid grid-cols-2 gap-1.5 rounded-xl border border-[#DECAA8] bg-[#FAF6EE] p-1 sm:grid-cols-4 dark:border-border dark:bg-secondary/50"
         >
           <button
             type="button"
             role="tab"
-            aria-selected={pdfMode === "3d"}
-            onClick={() => setPdfMode("3d")}
-            className={`flex items-center justify-center gap-1.5 rounded-lg px-3 py-2 text-xs font-semibold transition sm:text-sm ${
-              pdfMode === "3d"
+            aria-selected={pdfMode === "luxury"}
+            onClick={() => setPdfMode("luxury")}
+            className={`flex items-center justify-center gap-1.5 rounded-lg px-2 py-2 text-xs font-semibold transition sm:text-xs ${
+              pdfMode === "luxury"
                 ? "bg-[#101F3C] text-white shadow-xs dark:bg-[#C69A43] dark:text-[#101F3C]"
                 : "text-muted-foreground hover:text-foreground"
             }`}
           >
-            <Box className="size-3.5 text-[#E5C158] dark:text-current" />
-            3D Interactive PDF
+            <Sparkles className="size-3.5 text-[#E5C158] dark:text-current" />
+            Luxury One-Page
+          </button>
+          <button
+            type="button"
+            role="tab"
+            aria-selected={pdfMode === "flip"}
+            onClick={() => setPdfMode("flip")}
+            className={`flex items-center justify-center gap-1.5 rounded-lg px-2 py-2 text-xs font-semibold transition sm:text-xs ${
+              pdfMode === "flip"
+                ? "bg-[#101F3C] text-white shadow-xs dark:bg-[#C69A43] dark:text-[#101F3C]"
+                : "text-muted-foreground hover:text-foreground"
+            }`}
+          >
+            <Repeat className="size-3.5" />
+            Interactive Flip PDF
           </button>
           <button
             type="button"
             role="tab"
             aria-selected={pdfMode === "standard"}
             onClick={() => setPdfMode("standard")}
-            className={`flex items-center justify-center gap-1.5 rounded-lg px-3 py-2 text-xs font-semibold transition sm:text-sm ${
+            className={`flex items-center justify-center gap-1.5 rounded-lg px-2 py-2 text-xs font-semibold transition sm:text-xs ${
               pdfMode === "standard"
                 ? "bg-[#101F3C] text-white shadow-xs dark:bg-[#C69A43] dark:text-[#101F3C]"
                 : "text-muted-foreground hover:text-foreground"
             }`}
           >
             <FileText className="size-3.5" />
-            Standard 2-Page PDF
+            Standard PDF
+          </button>
+          <button
+            type="button"
+            role="tab"
+            aria-selected={pdfMode === "3d"}
+            onClick={() => setPdfMode("3d")}
+            className={`flex items-center justify-center gap-1.5 rounded-lg px-2 py-2 text-xs font-semibold transition sm:text-xs ${
+              pdfMode === "3d"
+                ? "bg-[#101F3C] text-white shadow-xs dark:bg-[#C69A43] dark:text-[#101F3C]"
+                : "text-muted-foreground hover:text-foreground"
+            }`}
+          >
+            <Box className="size-3.5" />
+            3D Acrobat (Beta)
           </button>
         </div>
 
@@ -374,15 +445,242 @@ export function CardPdfExportDialog({
           </div>
         )}
 
-        {pdfMode === "3d" ? (
+        {pdfMode === "luxury" ? (
           <>
-            {/* Compatibility Note Required for Embedded 3D PDFs */}
+            {/* Desktop A4 Landscape vs Mobile A4 Portrait Selector */}
+            <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-[#C6A15A]/30 bg-[#111318] px-3 py-2 text-xs text-white">
+              <span className="font-medium text-[#E8C982]">
+                One-Page Obsidian Studio Layout
+              </span>
+              <div className="inline-flex rounded-lg border border-[#C6A15A]/35 bg-[#090B10] p-0.5">
+                <button
+                  type="button"
+                  onClick={() => setLuxuryLayout("desktop")}
+                  className={`inline-flex items-center gap-1.5 rounded-md px-2.5 py-1 text-[11px] font-semibold transition ${
+                    luxuryLayout === "desktop"
+                      ? "bg-[#C6A15A] text-[#090B10]"
+                      : "text-[#A7A7A7] hover:text-white"
+                  }`}
+                >
+                  <Monitor className="size-3" /> Desktop · A4 Landscape
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setLuxuryLayout("mobile")}
+                  className={`inline-flex items-center gap-1.5 rounded-md px-2.5 py-1 text-[11px] font-semibold transition ${
+                    luxuryLayout === "mobile"
+                      ? "bg-[#C6A15A] text-[#090B10]"
+                      : "text-[#A7A7A7] hover:text-white"
+                  }`}
+                >
+                  <Smartphone className="size-3" /> Mobile · A4 Portrait
+                </button>
+              </div>
+            </div>
+
+            {/* Luxury One-Page Obsidian Preview Stage */}
+            <div
+              data-testid="pdf-luxury-preview-stage"
+              data-layout={luxuryLayout}
+              className="rounded-2xl border border-[#C6A15A]/40 bg-[#090B10] p-4 text-white shadow-inner sm:p-5"
+            >
+              <div className="mb-3 flex items-center justify-between border-b border-[#C6A15A]/20 pb-2 text-[11px]">
+                <span className="font-semibold text-[#E8C982]">
+                  {luxuryLayout === "desktop"
+                    ? "PAGE 1 OF 1 · A4 LANDSCAPE (SIDE-BY-SIDE)"
+                    : "PAGE 1 OF 1 · A4 PORTRAIT (STACKED MOBILE)"}
+                </span>
+                <span className="text-[#A7A7A7]">{matchedTemplate.name}</span>
+              </div>
+
+              <div
+                className={
+                  luxuryLayout === "desktop"
+                    ? "grid grid-cols-1 gap-3 sm:grid-cols-2"
+                    : "mx-auto flex max-w-[340px] flex-col gap-3"
+                }
+              >
+                <div className="space-y-1">
+                  <p className="text-[10px] font-semibold uppercase tracking-[0.14em] text-[#C6A15A]">
+                    Front Side
+                  </p>
+                  <div className="aspect-[1.75/1] w-full overflow-hidden rounded-[14px] border border-[#C6A15A]/30 shadow-xl">
+                    <PhysicalCardFrontFace card={card} tokens={tokens} appearance={appearance} />
+                  </div>
+                </div>
+                <div className="space-y-1">
+                  <p className="text-[10px] font-semibold uppercase tracking-[0.14em] text-[#C6A15A]">
+                    Reverse Side · Clickable QR
+                  </p>
+                  <div className="aspect-[1.75/1] w-full overflow-hidden rounded-[14px] border border-[#C6A15A]/30 shadow-xl">
+                    <PhysicalCardBackFace
+                      card={card}
+                      tokens={tokens}
+                      appearance={appearance}
+                      interactive={false}
+                      qrDataUrl={qrDataUrl}
+                    />
+                  </div>
+                </div>
+              </div>
+
+              <p className="mt-3 text-center text-[11px] text-[#A7A7A7]">
+                Includes clickable Call, WhatsApp, Email, Website, Directions, Save Contact (.vcf) &amp;{" "}
+                <span className="font-semibold text-[#E8C982]">OPEN LIVE DIGITAL CARD →</span>
+              </p>
+            </div>
+
+            <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
+              <Button
+                type="button"
+                disabled={activeOperation !== null}
+                onClick={() => downloadPdf("complete", "luxury", luxuryLayout)}
+                className="w-full whitespace-nowrap bg-[#101F3C] text-xs text-white hover:bg-[#19305C] sm:text-sm dark:bg-[#C69A43] dark:text-[#101F3C]"
+              >
+                {activeOperation === `download-luxury-complete-${luxuryLayout}` ? (
+                  <Loader2 className="size-4 shrink-0 animate-spin" />
+                ) : (
+                  <Download className="size-4 shrink-0 text-[#E5C158] dark:text-[#101F3C]" />
+                )}
+                {luxuryLayout === "desktop" ? "Download Luxury PDF (Desktop A4)" : "Download Luxury PDF (Mobile A4)"}
+              </Button>
+              <Button
+                type="button"
+                variant="outline"
+                disabled={activeOperation !== null}
+                onClick={() =>
+                  downloadPdf("complete", "luxury", luxuryLayout === "desktop" ? "mobile" : "desktop")
+                }
+                className="w-full whitespace-nowrap text-xs sm:text-sm"
+              >
+                {luxuryLayout === "desktop" ? (
+                  <Smartphone className="size-4 shrink-0" />
+                ) : (
+                  <Monitor className="size-4 shrink-0" />
+                )}
+                {luxuryLayout === "desktop" ? "Download Mobile A4 Portrait" : "Download Desktop A4 Landscape"}
+              </Button>
+            </div>
+          </>
+        ) : pdfMode === "flip" ? (
+          <>
+            <div
+              data-testid="pdf-flip-preview-stage"
+              data-side={flipSide}
+              className="flex flex-col items-center rounded-2xl border border-[#DECAA8] bg-[#F7F4ED] p-4 shadow-inner sm:p-5 dark:border-border dark:bg-subtle"
+            >
+              <div className="mb-2.5 flex w-full max-w-[470px] items-center justify-between text-[11px] font-medium text-[#736A5C] dark:text-muted-foreground">
+                <span>
+                  {flipSide === "front" ? "PAGE 1 OF 2 · EXACT FRONT CARD" : "PAGE 2 OF 2 · EXACT BACK CARD"}
+                </span>
+                <span>{matchedTemplate.name}</span>
+              </div>
+
+              <div className="aspect-[1.75/1] w-full max-w-[470px] overflow-hidden rounded-[18px] shadow-xl">
+                {flipSide === "front" ? (
+                  <PhysicalCardFrontFace card={card} tokens={tokens} appearance={appearance} />
+                ) : (
+                  <PhysicalCardBackFace
+                    card={card}
+                    tokens={tokens}
+                    appearance={appearance}
+                    interactive={false}
+                    qrDataUrl={qrDataUrl}
+                  />
+                )}
+              </div>
+
+              {/* Website-style Flip / Reset / Front / Visit Card preview controls */}
+              <div className="mt-3.5 flex flex-wrap items-center justify-center gap-2.5">
+                {flipSide === "front" ? (
+                  <>
+                    <Button
+                      type="button"
+                      size="sm"
+                      variant="outline"
+                      onClick={() => setFlipSide("front")}
+                      className="border-[#DECAA8] bg-white text-[#101F3C] hover:bg-[#FAF6EE]"
+                    >
+                      <RotateCcw className="size-3.5" /> Reset
+                    </Button>
+                    <Button
+                      type="button"
+                      size="sm"
+                      onClick={() => setFlipSide("back")}
+                      className="border border-[#C69A43] bg-[#101F3C] text-white hover:bg-[#19305C]"
+                    >
+                      <Repeat className="size-3.5 text-[#E5C158]" /> Flip
+                    </Button>
+                  </>
+                ) : (
+                  <>
+                    <Button
+                      type="button"
+                      size="sm"
+                      variant="outline"
+                      onClick={() => setFlipSide("front")}
+                      className="border-[#DECAA8] bg-white text-[#101F3C] hover:bg-[#FAF6EE]"
+                    >
+                      <ArrowLeft className="size-3.5" /> Front
+                    </Button>
+                    {publicShareable && (
+                      <Button
+                        type="button"
+                        size="sm"
+                        asChild
+                        className="border border-[#C69A43] bg-[#101F3C] text-white hover:bg-[#19305C]"
+                      >
+                        <Link href={`/v/${encodeURIComponent(card.slug)}`} target="_blank">
+                          Visit Card <ExternalLink className="size-3.5 text-[#E5C158]" />
+                        </Link>
+                      </Button>
+                    )}
+                  </>
+                )}
+              </div>
+
+              <p className="mt-2 text-center text-[11px] text-[#736A5C] dark:text-muted-foreground">
+                {flipSide === "front"
+                  ? "Tap Flip to view the reverse side inside any PDF viewer supporting internal page links."
+                  : "Phone, WhatsApp, Email, Website, Directions, QR Code & Save Contact (.vcf) are clickable inside the PDF."}
+              </p>
+            </div>
+
+            <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
+              <Button
+                type="button"
+                disabled={activeOperation !== null}
+                onClick={() => downloadPdf("complete", "flip")}
+                className="w-full whitespace-nowrap bg-[#101F3C] text-xs text-white hover:bg-[#19305C] sm:text-sm dark:bg-[#C69A43] dark:text-[#101F3C]"
+              >
+                {activeOperation === "download-flip-complete-desktop" || activeOperation === "download-flip-complete-mobile" ? (
+                  <Loader2 className="size-4 shrink-0 animate-spin" />
+                ) : (
+                  <Download className="size-4 shrink-0 text-[#E5C158] dark:text-[#101F3C]" />
+                )}
+                Download Interactive Flip PDF
+              </Button>
+              <Button
+                type="button"
+                variant="outline"
+                disabled={activeOperation !== null}
+                onClick={() => downloadPdf("complete", "luxury", luxuryLayout)}
+                className="w-full whitespace-nowrap text-xs sm:text-sm"
+              >
+                <Sparkles className="size-4 shrink-0 text-[#C6A15A]" />
+                Download Luxury PDF
+              </Button>
+            </div>
+          </>
+        ) : pdfMode === "3d" ? (
+          <>
+            {/* Compatibility Note Required for Experimental Embedded 3D PDFs */}
             <div className="flex items-start gap-2 rounded-xl border border-[#DECAA8] bg-[#FAF6EE]/80 px-3.5 py-2.5 text-xs text-[#101F3C] dark:border-border dark:bg-secondary/40 dark:text-foreground">
               <Info className="mt-0.5 size-4 shrink-0 text-[#C69A43]" />
               <span>
-                <strong>Best viewed in Adobe Acrobat Reader.</strong> Interactive 3D support depends on your PDF
-                viewer. Embedded ECMA-363 U3D model includes Front, Back, Edge &amp; Perspective views plus clickable
-                contact buttons and fallback artwork.
+                <strong>Experimental · Best viewed in Adobe Acrobat Reader Desktop.</strong> Browser and mobile PDF
+                viewers do not render embedded ECMA-363 U3D annotations; use{" "}
+                <strong>Interactive Flip PDF</strong> for universal WhatsApp &amp; mobile sharing.
               </span>
             </div>
 
@@ -399,7 +697,7 @@ export function CardPdfExportDialog({
               />
             </div>
 
-            {/* Primary 3D Export Actions */}
+            {/* Experimental 3D Export Actions */}
             <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
               <Button
                 type="button"
@@ -412,21 +710,17 @@ export function CardPdfExportDialog({
                 ) : (
                   <Download className="size-4 shrink-0 text-[#E5C158] dark:text-[#101F3C]" />
                 )}
-                Download 3D Interactive PDF
+                Download 3D Acrobat PDF (Experimental)
               </Button>
               <Button
                 type="button"
                 variant="outline"
                 disabled={activeOperation !== null}
-                onClick={() => downloadPdf("complete", "standard")}
+                onClick={() => downloadPdf("complete", "flip")}
                 className="w-full whitespace-nowrap text-xs sm:text-sm"
               >
-                {activeOperation === "download-standard-complete" ? (
-                  <Loader2 className="size-4 shrink-0 animate-spin" />
-                ) : (
-                  <FileText className="size-4 shrink-0" />
-                )}
-                Download Standard PDF
+                <Repeat className="size-4 shrink-0" />
+                Download Interactive Flip PDF
               </Button>
             </div>
           </>
@@ -587,7 +881,7 @@ export function CardPdfExportDialog({
                 onClick={() => downloadPdf("complete", "standard")}
                 className="w-full whitespace-nowrap bg-[#101F3C] text-xs text-white hover:bg-[#19305C] sm:text-sm dark:bg-[#C69A43] dark:text-[#101F3C]"
               >
-                {activeOperation === "download-standard-complete" ? (
+                {activeOperation?.startsWith("download-standard-complete") ? (
                   <Loader2 className="size-4 shrink-0 animate-spin" />
                 ) : (
                   <Download className="size-4 shrink-0 text-[#E5C158] dark:text-[#101F3C]" />
@@ -601,7 +895,7 @@ export function CardPdfExportDialog({
                 onClick={() => downloadPdf("front", "standard")}
                 className="w-full whitespace-nowrap text-xs sm:text-sm"
               >
-                {activeOperation === "download-standard-front" ? (
+                {activeOperation?.startsWith("download-standard-front") ? (
                   <Loader2 className="size-4 shrink-0 animate-spin" />
                 ) : (
                   <Download className="size-4 shrink-0" />
@@ -615,7 +909,7 @@ export function CardPdfExportDialog({
                 onClick={() => downloadPdf("back", "standard")}
                 className="w-full whitespace-nowrap text-xs sm:text-sm"
               >
-                {activeOperation === "download-standard-back" ? (
+                {activeOperation?.startsWith("download-standard-back") ? (
                   <Loader2 className="size-4 shrink-0 animate-spin" />
                 ) : (
                   <Download className="size-4 shrink-0" />

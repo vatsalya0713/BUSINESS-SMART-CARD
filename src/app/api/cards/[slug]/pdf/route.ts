@@ -5,17 +5,33 @@ import {
   generate3DInteractiveCardPdf,
 } from "@/lib/pdf/generate-card-3d-pdf";
 import {
+  computeCardPdfVersion,
   type CardPdfFormat,
   type CardPdfSide,
-  computeCardPdfVersion,
   generateInteractiveCardPdf,
 } from "@/lib/pdf/generate-card-pdf";
+import {
+  computeCardFlipPdfVersion,
+  generateFlipInteractiveCardPdf,
+} from "@/lib/pdf/generate-flip-card-pdf";
+import {
+  computeLuxuryCardPdfVersion,
+  generateLuxuryOnePageCardPdf,
+  type LuxuryPdfLayout,
+} from "@/lib/pdf/generate-luxury-card-pdf";
 import { getServerServices } from "@/services/server";
 
-type CardPdfMode = "standard" | "3d";
+type CardPdfMode = "luxury" | "flip" | "standard" | "3d";
 
 function parseMode(raw: string | null): CardPdfMode {
-  return raw === "3d" ? "3d" : "standard";
+  if (raw === "luxury") return "luxury";
+  if (raw === "flip") return "flip";
+  if (raw === "3d") return "3d";
+  return "standard";
+}
+
+function parseLuxuryLayout(raw: string | null): LuxuryPdfLayout {
+  return raw === "mobile" ? "mobile" : "desktop";
 }
 
 function resolvePublicRequestOrigin(request: Request): string {
@@ -64,6 +80,7 @@ export async function GET(
     const card = resolution.card;
     const reqUrl = new URL(request.url);
     const mode = parseMode(reqUrl.searchParams.get("mode"));
+    const layout = parseLuxuryLayout(reqUrl.searchParams.get("layout"));
     const side = parseSide(reqUrl.searchParams.get("side"));
     const format = parseFormat(reqUrl.searchParams.get("format"));
     const forceDownload = reqUrl.searchParams.get("download") === "1";
@@ -71,16 +88,26 @@ export async function GET(
     const origin = resolvePublicRequestOrigin(request);
 
     const generated =
-      mode === "3d"
-        ? await generate3DInteractiveCardPdf(card, { origin })
-        : await generateInteractiveCardPdf(card, {
-            origin,
-            side,
-            format,
-          });
+      mode === "luxury"
+        ? await generateLuxuryOnePageCardPdf(card, { origin, layout, isDraft: false })
+        : mode === "flip"
+          ? await generateFlipInteractiveCardPdf(card, { origin, isDraft: false })
+          : mode === "3d"
+            ? await generate3DInteractiveCardPdf(card, { origin })
+            : await generateInteractiveCardPdf(card, {
+                origin,
+                side,
+                format,
+              });
 
     const expectedVersion =
-      mode === "3d" ? computeCard3DPdfVersion(card) : computeCardPdfVersion(card, side, format);
+      mode === "luxury"
+        ? computeLuxuryCardPdfVersion(card, layout)
+        : mode === "flip"
+          ? computeCardFlipPdfVersion(card)
+          : mode === "3d"
+            ? computeCard3DPdfVersion(card)
+            : computeCardPdfVersion(card, side, format);
     const headers: Record<string, string> = {
       "Content-Type": "application/pdf",
       "Content-Disposition": `${forceDownload ? "attachment" : "inline"}; filename="${generated.filename}"`,

@@ -213,7 +213,8 @@ describe("Realistic 3D Physical Digital Business Card", () => {
     await act(async () => {
       render(<PublicCard3DShowcase card={SAMPLE_CARD} template={TEMPLATE_REGISTRY[0]} />);
     });
-    expect(screen.getByText(/Drag to explore your card/i)).toBeTruthy();
+    expect(screen.getByText(/Drag to (explore your card|rotate)/i)).toBeTruthy();
+    expect(screen.getByRole("link", { name: /Open Live Digital Card/i })).toBeTruthy();
   });
 
   it("defines distinct TemplateMaterialConfig entries for all 16 templates with edge layers", () => {

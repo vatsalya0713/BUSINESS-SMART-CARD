@@ -114,18 +114,18 @@ export function resolveCard3DMaterialProfile(card: CardPublicView): Card3DMateri
 
   return {
     front: {
-      ambient: { r: 0.85, g: 0.85, b: 0.85 },
+      ambient: { r: 0.48, g: 0.48, b: 0.48 },
       diffuse: { r: 1, g: 1, b: 1 },
       specular: faceSpecular,
-      emissive: mixRgb({ r: 0.08, g: 0.08, b: 0.08 }, surfaceColor, 0.2),
+      emissive: mixRgb({ r: 0.22, g: 0.22, b: 0.22 }, surfaceColor, 0.15),
       reflectivity: faceReflectivity,
       opacity: 1,
     },
     back: {
-      ambient: { r: 0.85, g: 0.85, b: 0.85 },
+      ambient: { r: 0.48, g: 0.48, b: 0.48 },
       diffuse: { r: 1, g: 1, b: 1 },
       specular: faceSpecular,
-      emissive: mixRgb({ r: 0.08, g: 0.08, b: 0.08 }, surfaceColor, 0.2),
+      emissive: mixRgb({ r: 0.22, g: 0.22, b: 0.22 }, surfaceColor, 0.15),
       reflectivity: faceReflectivity,
       opacity: 1,
     },

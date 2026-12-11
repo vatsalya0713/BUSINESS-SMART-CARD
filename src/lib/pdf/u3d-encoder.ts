@@ -4,6 +4,7 @@ import type { Card3DMaterialProfile, U3DMaterialSpec } from "./card-3d-textures"
 // ECMA-363 Block Type Constants (4-byte U32)
 export const U3D_BLOCK = {
   FILE_HEADER: 0x00443355,
+  PRIORITY_UPDATE: 0x000000ff,
   MODIFIER_CHAIN: 0xffffff14,
   MODEL_NODE: 0xffffff22,
   CLOD_MESH_DECLARATION: 0xffffff31,
@@ -18,8 +19,8 @@ export const U3D_BLOCK = {
 // ECMA-363 Arithmetic Coding Context Constants
 export const U3D_AC_CONTEXT_8 = 0;
 export const U3D_AC_CONTEXT_BASE_SHADING_ID = 1;
-export const U3D_AC_STATIC_FULL = 0x00000400;
-export const U3D_AC_MAX_RANGE = U3D_AC_STATIC_FULL + 0x00003fff;
+export const U3D_AC_STATIC_FULL = 0x00004000;
+export const U3D_AC_MAX_RANGE = 0x00007fff;
 const U3D_AC_HALF = 0x00008000;
 const U3D_AC_QUARTER = 0x00004000;
 const U3D_AC_ELEPHANT = 0x00001fff;
@@ -101,9 +102,11 @@ export class U3DDynamicHistogram {
       for (let i = blocks; i > 0; i -= 1) {
         this.cum4[i - 1] += this.cum4[i]!;
       }
-      // Always retain escape symbol 0
-      this.counts[0] = (this.counts[0]! + 1) & 0xffff;
-      this.cum4[0] = (this.cum4[0]! + 1) & 0xffff;
+      // Always retain escape symbol 0 when halving
+      if (this.counts[0] === 0) {
+        this.counts[0] = 1;
+        this.cum4[0] = (this.cum4[0]! + 1) & 0xffff;
+      }
     }
 
     if (symbol >= this.numSymbols) {
@@ -231,7 +234,9 @@ export class U3DBitStreamWriter {
 
     this.high = (this.low - 1 + Math.floor((range * (cumFreq + freq)) / totalCumFreq)) & 0xffff;
     this.low = (this.low + Math.floor((range * cumFreq) / totalCumFreq)) & 0xffff;
-    hist.addSymbol(sym);
+    if (!escaped) {
+      hist.addSymbol(sym);
+    }
     this.shiftOutBits();
     return escaped;
   }
@@ -405,15 +410,30 @@ function wrapBlock(blockType: number, payload: Uint8Array): Uint8Array {
   return w.toUint8Array();
 }
 
+function buildPriorityUpdateBlock(priority = 256): Uint8Array {
+  const w = new RawWriter();
+  w.u32(priority >>> 0);
+  return wrapBlock(U3D_BLOCK.PRIORITY_UPDATE, w.toUint8Array());
+}
+
 function buildModifierChainBlock(
   name: string,
   chainType: 0 | 1 | 2,
   modifierBlocks: Uint8Array[],
+  boundingSphere?: { x: number; y: number; z: number; radius: number },
 ): Uint8Array {
   const w = new RawWriter();
   w.str(name);
   w.u32(chainType);
-  w.u32(0); // attributes
+  if (boundingSphere) {
+    w.u32(0x00000001); // Bounding Sphere Present
+    w.f32(boundingSphere.x);
+    w.f32(boundingSphere.y);
+    w.f32(boundingSphere.z);
+    w.f32(boundingSphere.radius);
+  } else {
+    w.u32(0); // attributes
+  }
   const paddingNeeded = (4 - ((2 + Buffer.byteLength(name, "utf8")) & 3)) & 3;
   for (let i = 0; i < paddingNeeded; i += 1) {
     w.u8(0);
@@ -455,12 +475,10 @@ function buildShadingModifierBlock(
   w.str(chainName);
   w.u32(chainIndex);
   w.u32(0x00000001); // Shading Attributes: Mesh
-  w.u32(shaderNames.length); // Shader List Count
-  for (let i = 0; i < shaderNames.length; i += 1) {
-    w.u32(1); // 1 shader per list
-  }
+  w.u32(shaderNames.length); // Shader List Count (ECMA-363 9.7.5.4)
   for (const shaderName of shaderNames) {
-    w.str(shaderName);
+    w.u32(1); // Shader Count for list i (ECMA-363 9.7.5.5)
+    w.str(shaderName); // Shader Name[0] (ECMA-363 9.7.5.6)
   }
   return wrapBlock(U3D_BLOCK.SHADING_MODIFIER, w.toUint8Array());
 }
@@ -583,8 +601,8 @@ function buildLitTextureShaderBlock(
   if (textureName) {
     w.str(textureName);
     w.f32(1.0); // Texture Intensity
-    w.u8(2); // Blend Function: 2 = Replace (crisp printed face artwork)
-    w.u8(0); // Blend Source: Alpha per pixel
+    w.u8(0); // Blend Function: 0 = Multiply (lit surface + specular highlights)
+    w.u8(1); // Blend Source: 1 = Blend Constant
     w.f32(1.0); // Blend Constant
     w.u8(0x00); // Texture Mode: TM_NONE (use explicit mesh UVs)
     const identity = [
@@ -712,12 +730,21 @@ export function encodeBusinessCardU3D(input: EncodeBusinessCardU3DInput): Encode
   headerPayload.u32(106); // Character Encoding: 106 = UTF-8
   const fileHeaderBlock = wrapBlock(U3D_BLOCK.FILE_HEADER, headerPayload.toUint8Array());
 
+  const sphere = {
+    x: input.geometry.boundingSphere.center.x,
+    y: input.geometry.boundingSphere.center.y,
+    z: input.geometry.boundingSphere.center.z,
+    radius: input.geometry.boundingSphere.radius,
+  };
+
+  // Canonical declaration order: Mesh Resource -> Textures -> Materials -> Shaders -> Node Chain
   const declarationBlocks: Uint8Array[] = [
-    buildModifierChainBlock(meshName, 1, [buildClodMeshDeclarationBlock(meshName, input.geometry)]),
-    buildModifierChainBlock(nodeName, 0, [
-      buildModelNodeBlock(nodeName, meshName),
-      buildShadingModifierBlock(nodeName, 1, [frontShader, backShader, edgeShader]),
-    ]),
+    buildModifierChainBlock(
+      meshName,
+      1,
+      [buildClodMeshDeclarationBlock(meshName, input.geometry)],
+      sphere,
+    ),
     buildTextureDeclarationChainBlock(frontTex, input.textureWidth, input.textureHeight, input.frontPng.length),
     buildTextureDeclarationChainBlock(backTex, input.textureWidth, input.textureHeight, input.backPng.length),
     buildMaterialResourceBlock(frontMat, input.materials.front),
@@ -726,9 +753,14 @@ export function encodeBusinessCardU3D(input: EncodeBusinessCardU3DInput): Encode
     buildLitTextureShaderBlock(frontShader, frontMat, frontTex),
     buildLitTextureShaderBlock(backShader, backMat, backTex),
     buildLitTextureShaderBlock(edgeShader, edgeMat),
+    buildModifierChainBlock(nodeName, 0, [
+      buildModelNodeBlock(nodeName, meshName),
+      buildShadingModifierBlock(nodeName, 1, [frontShader, backShader, edgeShader]),
+    ]),
   ];
 
   const continuationBlocks: Uint8Array[] = [
+    buildPriorityUpdateBlock(256),
     buildClodBaseMeshContinuationBlock(meshName, input.geometry),
     buildTextureContinuationBlock(frontTex, input.frontPng),
     buildTextureContinuationBlock(backTex, input.backPng),

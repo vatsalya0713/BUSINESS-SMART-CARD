@@ -177,22 +177,22 @@ export function CardShareDialog({
               <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
                 <Button variant="outline" size="xs" className="w-full" asChild>
                   <a
-                    href={`/api/cards/${encodeURIComponent(slug)}/pdf?mode=3d&download=1`}
-                    download={`${slug}-3D-Business-Card.pdf`}
+                    href={`/api/cards/${encodeURIComponent(slug)}/pdf?mode=luxury&layout=desktop&download=1`}
+                    download={`Business-Card-${slug}.pdf`}
                     target="_blank"
                     rel="noopener noreferrer"
                   >
-                    <FileText className="size-3 text-[#C69A43]" /> Download 3D Interactive PDF
+                    <FileText className="size-3 text-[#C69A43]" /> Download Luxury One-Page PDF
                   </a>
                 </Button>
                 <Button variant="outline" size="xs" className="w-full" asChild>
                   <a
-                    href={`/api/cards/${encodeURIComponent(slug)}/pdf?download=1`}
-                    download={`${slug}-Business-Card.pdf`}
+                    href={`/api/cards/${encodeURIComponent(slug)}/pdf?mode=flip&download=1`}
+                    download={`${slug}-Interactive-Flip-Card.pdf`}
                     target="_blank"
                     rel="noopener noreferrer"
                   >
-                    <FileText className="size-3" /> Download Interactive 2-Page PDF
+                    <FileText className="size-3" /> Download Interactive Flip PDF
                   </a>
                 </Button>
               </div>

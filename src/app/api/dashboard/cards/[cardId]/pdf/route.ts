@@ -5,13 +5,25 @@ import {
   type CardPdfSide,
   generateInteractiveCardPdf,
 } from "@/lib/pdf/generate-card-pdf";
+import { generateFlipInteractiveCardPdf } from "@/lib/pdf/generate-flip-card-pdf";
+import {
+  generateLuxuryOnePageCardPdf,
+  type LuxuryPdfLayout,
+} from "@/lib/pdf/generate-luxury-card-pdf";
 import { isSupabaseProviderEnabled } from "@/lib/supabase/env";
 import { getServerServices } from "@/services/server";
 
-type CardPdfMode = "standard" | "3d";
+type CardPdfMode = "luxury" | "flip" | "standard" | "3d";
 
 function parseMode(raw: string | null): CardPdfMode {
-  return raw === "3d" ? "3d" : "standard";
+  if (raw === "luxury") return "luxury";
+  if (raw === "flip") return "flip";
+  if (raw === "3d") return "3d";
+  return "standard";
+}
+
+function parseLuxuryLayout(raw: string | null): LuxuryPdfLayout {
+  return raw === "mobile" ? "mobile" : "desktop";
 }
 
 const CARD_ID_REGEX = /^[a-z0-9_-]{3,80}$/i;
@@ -72,23 +84,37 @@ export async function GET(
   try {
     const reqUrl = new URL(request.url);
     const mode = parseMode(reqUrl.searchParams.get("mode"));
+    const layout = parseLuxuryLayout(reqUrl.searchParams.get("layout"));
     const side = parseSide(reqUrl.searchParams.get("side"));
     const format = parseFormat(reqUrl.searchParams.get("format"));
     const forceDownload = reqUrl.searchParams.get("download") !== "0";
     const origin = resolveRequestOrigin(request);
 
     const generated =
-      mode === "3d"
-        ? await generate3DInteractiveCardPdf(card, {
+      mode === "luxury"
+        ? await generateLuxuryOnePageCardPdf(card, {
             origin,
+            layout,
             useCache: false,
+            isDraft: card.status !== "published" || card.visibility === "private",
           })
-        : await generateInteractiveCardPdf(card, {
-            origin,
-            side,
-            format,
-            useCache: false,
-          });
+        : mode === "flip"
+          ? await generateFlipInteractiveCardPdf(card, {
+              origin,
+              useCache: false,
+              isDraft: card.status !== "published" || card.visibility === "private",
+            })
+          : mode === "3d"
+            ? await generate3DInteractiveCardPdf(card, {
+                origin,
+                useCache: false,
+              })
+            : await generateInteractiveCardPdf(card, {
+                origin,
+                side,
+                format,
+                useCache: false,
+              });
 
     return new Response(Buffer.from(generated.bytes), {
       status: 200,

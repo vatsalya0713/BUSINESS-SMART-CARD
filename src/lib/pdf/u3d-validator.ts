@@ -119,11 +119,11 @@ export class U3DBitStreamReader {
 
   private advanceDecodeState(newLow: number, newHigh: number): void {
     let state = (((newLow & 0xffff) << 16) | (newHigh & 0xffff)) >>> 0;
-    let bitCount = READ_COUNT_LUT[(((newLow >>> 12) ^ (newHigh >>> 12)) & 0xf)]!;
+    let bitCount = READ_COUNT_LUT[((newLow >>> 12) ^ (newHigh >>> 12)) & 0xf]!;
     state = ((state & FAST_NOT_MASK[bitCount]!) << bitCount) >>> 0;
     state = (state | ((1 << bitCount) - 1)) >>> 0;
 
-    const bitCount2 = READ_COUNT_LUT[(((state >>> 12) ^ (state >>> 28)) & 0xf)]!;
+    const bitCount2 = READ_COUNT_LUT[((state >>> 12) ^ (state >>> 28)) & 0xf]!;
     state = ((state & FAST_NOT_MASK[bitCount2]!) << bitCount2) >>> 0;
     bitCount += bitCount2;
     state = (state | ((1 << bitCount2) - 1)) >>> 0;
@@ -186,7 +186,9 @@ export class U3DBitStreamReader {
     const valueFreq = hist.getSymbolFreq(value);
     const newHigh = (this.low - 1 + Math.floor((range * (valueCumFreq + valueFreq)) / totalCumFreq)) & 0xffff;
     const newLow = (this.low + Math.floor((range * valueCumFreq) / totalCumFreq)) & 0xffff;
-    hist.addSymbol(value);
+    if (value !== 0) {
+      hist.addSymbol(value);
+    }
     this.advanceDecodeState(newLow, newHigh);
     return value;
   }
@@ -254,6 +256,85 @@ export class U3DBitStreamReader {
   }
 }
 
+class PayloadReader {
+  private readonly view: DataView;
+  private pos = 0;
+
+  constructor(private readonly buf: Uint8Array) {
+    this.view = new DataView(buf.buffer, buf.byteOffset, buf.byteLength);
+  }
+
+  get offset(): number {
+    return this.pos;
+  }
+
+  get remaining(): number {
+    return this.buf.length - this.pos;
+  }
+
+  private assertBytes(n: number): void {
+    if (this.pos + n > this.buf.length) {
+      throw new Error(`Unexpected end of block payload at offset ${this.pos} (needed ${n}, remaining ${this.remaining}).`);
+    }
+  }
+
+  u8(): number {
+    this.assertBytes(1);
+    const v = this.view.getUint8(this.pos);
+    this.pos += 1;
+    return v;
+  }
+
+  u16(): number {
+    this.assertBytes(2);
+    const v = this.view.getUint16(this.pos, true);
+    this.pos += 2;
+    return v;
+  }
+
+  i16(): number {
+    this.assertBytes(2);
+    const v = this.view.getInt16(this.pos, true);
+    this.pos += 2;
+    return v;
+  }
+
+  u32(): number {
+    this.assertBytes(4);
+    const v = this.view.getUint32(this.pos, true);
+    this.pos += 4;
+    return v;
+  }
+
+  u64(): number {
+    const lo = this.u32();
+    const hi = this.u32();
+    return lo + hi * 0x100000000;
+  }
+
+  f32(): number {
+    this.assertBytes(4);
+    const v = this.view.getFloat32(this.pos, true);
+    this.pos += 4;
+    return v;
+  }
+
+  str(): string {
+    const len = this.u16();
+    this.assertBytes(len);
+    const out = Buffer.from(this.buf.subarray(this.pos, this.pos + len)).toString("utf8");
+    this.pos += len;
+    return out;
+  }
+
+  bytes(len: number): Uint8Array {
+    this.assertBytes(len);
+    const out = this.buf.slice(this.pos, this.pos + len);
+    this.pos += len;
+    return out;
+  }
+}
+
 export interface DecodedBaseMesh {
   meshName: string;
   chainIndex: number;
@@ -274,6 +355,20 @@ export interface U3DBlockSummary {
   metadataSize: number;
 }
 
+export interface U3DParsedShader {
+  name: string;
+  materialName: string;
+  textureName?: string;
+  blendFunction?: number;
+}
+
+export interface U3DParsedTextureMeta {
+  name: string;
+  width: number;
+  height: number;
+  declaredBytes: number;
+}
+
 export interface U3DValidationReport {
   valid: boolean;
   errors: string[];
@@ -286,6 +381,18 @@ export interface U3DValidationReport {
   modifierChainSubBlocks: number[];
   decodedBaseMesh?: DecodedBaseMesh;
   texturePngCount: number;
+  parsedMetadata: {
+    modelNodes: Array<{ nodeName: string; meshResourceName: string; visibility: number }>;
+    shadingModifierLists: string[][];
+    materials: Array<{ name: string; reflectivity: number; opacity: number }>;
+    shaders: U3DParsedShader[];
+    declaredTextures: U3DParsedTextureMeta[];
+    decodedTextures: Map<string, Uint8Array>;
+    zSpan: number;
+    frontFaceCount: number;
+    backFaceCount: number;
+    edgeFaceCount: number;
+  };
 }
 
 const PNG_MAGIC = [0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a];
@@ -298,54 +405,73 @@ function hasPngSignature(bytes: Uint8Array, offset: number): boolean {
   return true;
 }
 
+function readPngDimensions(png: Uint8Array): { width: number; height: number } | null {
+  if (!hasPngSignature(png, 0) || png.length < 24) return null;
+  const view = new DataView(png.buffer, png.byteOffset, png.byteLength);
+  return {
+    width: view.getUint32(16, false),
+    height: view.getUint32(20, false),
+  };
+}
+
 /**
  * Validates structural compliance, 4-byte block alignment, declared sizes,
- * embedded PNG texture headers, and full ECMA-363 Section 10 mesh round-trip decoding.
+ * canonical ECMA-363 sub-block fields (including nested Shading Modifier lists),
+ * cross-references, embedded PNG textures, 3D mesh depth/UV invariants, and
+ * ECMA-363 Section 10 arithmetic mesh round-trip decoding.
  */
 export function validateU3DBuffer(u3d: Uint8Array): U3DValidationReport {
   const errors: string[] = [];
   const blocks: U3DBlockSummary[] = [];
   const modifierChainSubBlocks: number[] = [];
 
+  const modelNodes: Array<{ nodeName: string; meshResourceName: string; visibility: number }> = [];
+  const shadingModifierLists: string[][] = [];
+  const materials: Array<{ name: string; reflectivity: number; opacity: number }> = [];
+  const shaders: U3DParsedShader[] = [];
+  const declaredTextures: U3DParsedTextureMeta[] = [];
+  const decodedTextures = new Map<string, Uint8Array>();
+  const meshDeclarations = new Map<string, { faceCount: number; positionCount: number; shadingCount: number }>();
+
+  let majorVersion = -1;
+  let minorVersion = -1;
+  let profileIdentifier = 0;
+  let declarationSize = 0;
+  let fileSize = 0;
+  let characterEncoding = 0;
+  let firstContinuationOffset: number | null = null;
+  let texturePngCount = 0;
+  let decodedBaseMesh: DecodedBaseMesh | undefined;
+
   if (u3d.length < 36) {
     return {
       valid: false,
       errors: ["U3D buffer shorter than minimum File Header size."],
-      majorVersion: -1,
-      minorVersion: -1,
-      profileIdentifier: 0,
-      declarationSize: 0,
-      fileSize: 0,
+      majorVersion,
+      minorVersion,
+      profileIdentifier,
+      declarationSize,
+      fileSize,
       blocks,
       modifierChainSubBlocks,
-      texturePngCount: 0,
+      texturePngCount,
+      parsedMetadata: {
+        modelNodes,
+        shadingModifierLists,
+        materials,
+        shaders,
+        declaredTextures,
+        decodedTextures,
+        zSpan: 0,
+        frontFaceCount: 0,
+        backFaceCount: 0,
+        edgeFaceCount: 0,
+      },
     };
   }
 
   const view = new DataView(u3d.buffer, u3d.byteOffset, u3d.byteLength);
-  const magic = view.getUint32(0, true);
-  if (magic !== U3D_BLOCK.FILE_HEADER) {
-    errors.push(`Expected File Header block type 0x00443355, got 0x${magic.toString(16)}`);
-  }
-
-  const majorVersion = view.getInt16(12, true);
-  const minorVersion = view.getInt16(14, true);
-  const profileIdentifier = view.getUint32(16, true);
-  const declarationSize = view.getUint32(20, true);
-  const fileSizeLow = view.getUint32(24, true);
-  const fileSizeHigh = view.getUint32(28, true);
-  const fileSize = fileSizeLow + fileSizeHigh * 0x100000000;
-
-  if (fileSize !== u3d.length) {
-    errors.push(`Header FileSize (${fileSize}) does not match byte length (${u3d.length}).`);
-  }
-  if (declarationSize > u3d.length) {
-    errors.push(`DeclarationSize (${declarationSize}) exceeds buffer length (${u3d.length}).`);
-  }
-
   let cursor = 0;
-  let texturePngCount = 0;
-  let decodedBaseMesh: DecodedBaseMesh | undefined;
 
   while (cursor + 12 <= u3d.length) {
     if (cursor % 4 !== 0) {
@@ -368,101 +494,314 @@ export function validateU3DBuffer(u3d: Uint8Array): U3DValidationReport {
     blocks.push({ blockType, offset: cursor, dataSize, metadataSize });
     const payload = u3d.subarray(payloadStart, payloadStart + dataSize);
 
-    if (blockType === U3D_BLOCK.MODIFIER_CHAIN) {
-      const pView = new DataView(payload.buffer, payload.byteOffset, payload.byteLength);
-      const nameLen = pView.getUint16(0, true);
-      const paddingNeeded = (4 - ((2 + nameLen) & 3)) & 3;
-      const modCountOffset = 2 + nameLen + 4 + 4 + paddingNeeded;
-      if (modCountOffset + 4 <= payload.length) {
-        const modCount = pView.getUint32(modCountOffset, true);
-        let subCursor = modCountOffset + 4;
-        for (let m = 0; m < modCount && subCursor + 12 <= payload.length; m += 1) {
-          if (subCursor % 4 !== 0) {
-            errors.push(`Sub-block in ModifierChain at ${subCursor} not 4-byte aligned.`);
+    if (
+      firstContinuationOffset === null &&
+      (blockType === U3D_BLOCK.PRIORITY_UPDATE ||
+        blockType === U3D_BLOCK.CLOD_BASE_MESH_CONTINUATION ||
+        blockType === U3D_BLOCK.TEXTURE_CONTINUATION)
+    ) {
+      firstContinuationOffset = cursor;
+    }
+
+    try {
+      if (blockType === U3D_BLOCK.FILE_HEADER) {
+        if (cursor !== 0) errors.push(`File Header must be at offset 0, found ${cursor}.`);
+        const r = new PayloadReader(payload);
+        majorVersion = r.i16();
+        minorVersion = r.i16();
+        profileIdentifier = r.u32();
+        declarationSize = r.u32();
+        fileSize = r.u64();
+        characterEncoding = r.u32();
+        if (majorVersion !== 0 || minorVersion !== 0) {
+          errors.push(`Unsupported U3D version ${majorVersion}.${minorVersion}.`);
+        }
+        if (characterEncoding !== 106) {
+          errors.push(`Expected UTF-8 character encoding (106), got ${characterEncoding}.`);
+        }
+        if (fileSize !== u3d.length) {
+          errors.push(`Header FileSize (${fileSize}) does not match byte length (${u3d.length}).`);
+        }
+        if (declarationSize > u3d.length) {
+          errors.push(`DeclarationSize (${declarationSize}) exceeds buffer length (${u3d.length}).`);
+        }
+        if (r.remaining !== 0) {
+          errors.push(`FileHeader has ${r.remaining} unconsumed bytes.`);
+        }
+      } else if (blockType === U3D_BLOCK.PRIORITY_UPDATE) {
+        const r = new PayloadReader(payload);
+        r.u32();
+        if (r.remaining !== 0) {
+          errors.push(`PriorityUpdate at ${cursor} has ${r.remaining} unconsumed bytes.`);
+        }
+      } else if (blockType === U3D_BLOCK.MODIFIER_CHAIN) {
+        const r = new PayloadReader(payload);
+        const chainName = r.str();
+        r.u32(); // chainType
+        const attributes = r.u32();
+        if (attributes & 0x00000001) {
+          r.f32();
+          r.f32();
+          r.f32();
+          const radius = r.f32();
+          if (!(radius > 0)) {
+            errors.push(`ModifierChain "${chainName}" bounding sphere radius must be > 0.`);
+          }
+        }
+        const paddingNeeded = (4 - ((2 + Buffer.byteLength(chainName, "utf8")) & 3)) & 3;
+        r.bytes(paddingNeeded);
+        const modCount = r.u32();
+
+        for (let m = 0; m < modCount; m += 1) {
+          if (r.offset % 4 !== 0) {
+            errors.push(`ModifierChain "${chainName}" sub-block #${m} at payload offset ${r.offset} is not 4-byte aligned.`);
             break;
           }
-          const subType = pView.getUint32(subCursor, true);
-          const subDataSize = pView.getUint32(subCursor + 4, true);
-          const subMetaSize = pView.getUint32(subCursor + 8, true);
+          const subType = r.u32();
+          const subDataSize = r.u32();
+          const subMetaSize = r.u32();
           modifierChainSubBlocks.push(subType);
-          subCursor =
-            subCursor + 12 + ((subDataSize + 3) & ~3) + ((subMetaSize + 3) & ~3);
-        }
-      } else {
-        errors.push(`ModifierChain at offset ${cursor} has truncated header.`);
-      }
-    } else if (blockType === U3D_BLOCK.CLOD_BASE_MESH_CONTINUATION) {
-      const reader = new U3DBitStreamReader(payload);
-      const meshName = reader.readString();
-      const chainIndex = reader.readU32();
-      const faceCount = reader.readU32();
-      const positionCount = reader.readU32();
-      const normalCount = reader.readU32();
-      reader.readU32(); // diffuseColorCount
-      reader.readU32(); // specularColorCount
-      const texCoordCount = reader.readU32();
 
-      const positions: Vec3[] = [];
-      for (let i = 0; i < positionCount; i += 1) {
-        positions.push({ x: reader.readF32(), y: reader.readF32(), z: reader.readF32() });
-      }
-      const normals: Vec3[] = [];
-      for (let i = 0; i < normalCount; i += 1) {
-        normals.push({ x: reader.readF32(), y: reader.readF32(), z: reader.readF32() });
-      }
-      const texCoords: TexCoord4[] = [];
-      for (let i = 0; i < texCoordCount; i += 1) {
-        texCoords.push({
-          u: reader.readF32(),
-          v: reader.readF32(),
-          s: reader.readF32(),
-          t: reader.readF32(),
-        });
-      }
+          const subPayload = r.bytes(subDataSize);
+          const padBytes = ((subDataSize + 3) & ~3) - subDataSize;
+          if (padBytes > 0) r.bytes(padBytes);
+          const paddedMeta = (subMetaSize + 3) & ~3;
+          if (paddedMeta > 0) r.bytes(paddedMeta);
 
-      const faces: Card3DFace[] = [];
-      for (let f = 0; f < faceCount; f += 1) {
-        const shadingId = reader.readCompressedU32(U3D_AC_CONTEXT_BASE_SHADING_ID) as 0 | 1 | 2;
-        const posTuple: [number, number, number] = [0, 0, 0];
-        const normTuple: [number, number, number] = [0, 0, 0];
-        const uvTuple: [number, number, number] = [0, 0, 0];
-
-        for (let c = 0; c < 3; c += 1) {
-          posTuple[c] = reader.readCompressedU32(U3D_AC_STATIC_FULL + positionCount);
-          normTuple[c] = reader.readCompressedU32(U3D_AC_STATIC_FULL + normalCount);
-          if (shadingId === 0 || shadingId === 1) {
-            uvTuple[c] = reader.readCompressedU32(U3D_AC_STATIC_FULL + texCoordCount);
+          const sr = new PayloadReader(subPayload);
+          if (subType === U3D_BLOCK.MODEL_NODE) {
+            const nodeName = sr.str();
+            const parentCount = sr.u32();
+            for (let p = 0; p < parentCount; p += 1) {
+              sr.str(); // parentName
+              for (let matIdx = 0; matIdx < 16; matIdx += 1) sr.f32();
+            }
+            const meshResourceName = sr.str();
+            const visibility = sr.u32();
+            modelNodes.push({ nodeName, meshResourceName, visibility });
+            if (sr.remaining !== 0) {
+              errors.push(`ModelNode "${nodeName}" has ${sr.remaining} unconsumed bytes.`);
+            }
+          } else if (subType === U3D_BLOCK.SHADING_MODIFIER) {
+            const modName = sr.str();
+            sr.u32(); // chainIndex
+            sr.u32(); // shadingAttributes
+            const shaderListCount = sr.u32();
+            for (let l = 0; l < shaderListCount; l += 1) {
+              const shaderCount = sr.u32();
+              const list: string[] = [];
+              for (let s = 0; s < shaderCount; s += 1) {
+                list.push(sr.str());
+              }
+              shadingModifierLists.push(list);
+            }
+            if (sr.remaining !== 0) {
+              errors.push(`ShadingModifier "${modName}" has ${sr.remaining} unconsumed bytes.`);
+            }
+          } else if (subType === U3D_BLOCK.CLOD_MESH_DECLARATION) {
+            const meshName = sr.str();
+            sr.u32(); // chainIndex
+            sr.u32(); // meshAttributes
+            const faceCount = sr.u32();
+            const positionCount = sr.u32();
+            sr.u32(); // normalCount
+            sr.u32(); // diffuseColorCount
+            sr.u32(); // specularColorCount
+            sr.u32(); // texCoordCount
+            const shadingCount = sr.u32();
+            for (let s = 0; s < shadingCount; s += 1) {
+              sr.u32(); // shadingAttributes
+              const texLayerCount = sr.u32();
+              for (let t = 0; t < texLayerCount; t += 1) sr.u32(); // texCoordDimensions
+              sr.u32(); // originalShadingId
+            }
+            sr.u32(); // minResolution
+            sr.u32(); // finalMaxResolution
+            sr.u32(); // posQuality
+            sr.u32(); // normQuality
+            sr.u32(); // texQuality
+            sr.f32(); // posInvQuant
+            sr.f32(); // normInvQuant
+            sr.f32(); // texInvQuant
+            sr.f32(); // diffInvQuant
+            sr.f32(); // specInvQuant
+            sr.f32(); // normalCrease
+            sr.f32(); // normalUpdate
+            sr.f32(); // normalTolerance
+            const boneCount = sr.u32();
+            if (boneCount !== 0) {
+              errors.push(`Unexpected skeleton boneCount ${boneCount} in "${meshName}".`);
+            }
+            meshDeclarations.set(meshName, { faceCount, positionCount, shadingCount });
+            if (sr.remaining !== 0) {
+              errors.push(`CLODMeshDeclaration "${meshName}" has ${sr.remaining} unconsumed bytes.`);
+            }
+          } else if (subType === U3D_BLOCK.TEXTURE_DECLARATION) {
+            const texName = sr.str();
+            const height = sr.u32();
+            const width = sr.u32();
+            sr.u8(); // imageType
+            const contCount = sr.u32();
+            for (let c = 0; c < contCount; c += 1) {
+              const compressionType = sr.u8();
+              sr.u8(); // imageChannels
+              sr.u16(); // attributes
+              const declaredBytes = sr.u32();
+              if (compressionType !== 0x02) {
+                errors.push(`Expected PNG compression (0x02) for "${texName}", got 0x${compressionType.toString(16)}.`);
+              }
+              if (c === 0) {
+                declaredTextures.push({ name: texName, width, height, declaredBytes });
+              }
+            }
+            if (sr.remaining !== 0) {
+              errors.push(`TextureDeclaration "${texName}" has ${sr.remaining} unconsumed bytes.`);
+            }
           }
         }
-        faces.push({
-          shadingId,
-          positions: posTuple,
-          normals: normTuple,
-          texCoords: uvTuple,
-        });
-      }
+        if (r.remaining !== 0) {
+          errors.push(`ModifierChain "${chainName}" has ${r.remaining} unconsumed trailing bytes.`);
+        }
+      } else if (blockType === U3D_BLOCK.MATERIAL_RESOURCE) {
+        const r = new PayloadReader(payload);
+        const name = r.str();
+        r.u32(); // attributes
+        for (let i = 0; i < 12; i += 1) r.f32(); // ambient, diffuse, specular, emissive RGB
+        const reflectivity = r.f32();
+        const opacity = r.f32();
+        materials.push({ name, reflectivity, opacity });
+        if (r.remaining !== 0) {
+          errors.push(`MaterialResource "${name}" has ${r.remaining} unconsumed bytes.`);
+        }
+      } else if (blockType === U3D_BLOCK.LIT_TEXTURE_SHADER) {
+        const r = new PayloadReader(payload);
+        const name = r.str();
+        r.u32(); // lighting enabled
+        r.f32(); // alpha test reference
+        r.u32(); // alpha test function
+        r.u32(); // color buffer blend function
+        r.u32(); // render pass flags
+        const shaderChannels = r.u32();
+        r.u32(); // alpha texture channels
+        const materialName = r.str();
 
-      decodedBaseMesh = {
-        meshName,
-        chainIndex,
-        faceCount,
-        positionCount,
-        normalCount,
-        texCoordCount,
-        positions,
-        normals,
-        texCoords,
-        faces,
-      };
-    } else if (blockType === U3D_BLOCK.TEXTURE_CONTINUATION) {
-      const tView = new DataView(payload.buffer, payload.byteOffset, payload.byteLength);
-      const tNameLen = tView.getUint16(0, true);
-      const imageOffset = 2 + tNameLen + 4;
-      if (hasPngSignature(payload, imageOffset)) {
-        texturePngCount += 1;
-      } else {
-        errors.push(`TextureContinuation at offset ${cursor} does not start with valid PNG header.`);
+        let textureName: string | undefined;
+        let blendFunction: number | undefined;
+        for (let bit = 0; bit < 8; bit += 1) {
+          if ((shaderChannels & (1 << bit)) !== 0) {
+            const tName = r.str();
+            if (textureName === undefined) textureName = tName;
+            r.f32(); // texture intensity
+            const bf = r.u8();
+            if (blendFunction === undefined) blendFunction = bf;
+            r.u8(); // blend source
+            r.f32(); // blend constant
+            r.u8(); // texture mode
+            for (let m = 0; m < 16; m += 1) r.f32(); // texture transform matrix
+            for (let m = 0; m < 16; m += 1) r.f32(); // texture wrap matrix
+            r.u8(); // texture repeat
+          }
+        }
+        shaders.push({ name, materialName, textureName, blendFunction });
+        if (r.remaining !== 0) {
+          errors.push(`LitTextureShader "${name}" has ${r.remaining} unconsumed bytes.`);
+        }
+      } else if (blockType === U3D_BLOCK.CLOD_BASE_MESH_CONTINUATION) {
+        const reader = new U3DBitStreamReader(payload);
+        const meshName = reader.readString();
+        const chainIndex = reader.readU32();
+        const faceCount = reader.readU32();
+        const positionCount = reader.readU32();
+        const normalCount = reader.readU32();
+        reader.readU32(); // diffuseColorCount
+        reader.readU32(); // specularColorCount
+        const texCoordCount = reader.readU32();
+
+        const positions: Vec3[] = [];
+        for (let i = 0; i < positionCount; i += 1) {
+          positions.push({ x: reader.readF32(), y: reader.readF32(), z: reader.readF32() });
+        }
+        const normals: Vec3[] = [];
+        for (let i = 0; i < normalCount; i += 1) {
+          normals.push({ x: reader.readF32(), y: reader.readF32(), z: reader.readF32() });
+        }
+        const texCoords: TexCoord4[] = [];
+        for (let i = 0; i < texCoordCount; i += 1) {
+          texCoords.push({
+            u: reader.readF32(),
+            v: reader.readF32(),
+            s: reader.readF32(),
+            t: reader.readF32(),
+          });
+        }
+
+        const faces: Card3DFace[] = [];
+        for (let f = 0; f < faceCount; f += 1) {
+          const shadingId = reader.readCompressedU32(U3D_AC_CONTEXT_BASE_SHADING_ID) as 0 | 1 | 2;
+          const posTuple: [number, number, number] = [0, 0, 0];
+          const normTuple: [number, number, number] = [0, 0, 0];
+          const uvTuple: [number, number, number] = [0, 0, 0];
+
+          for (let c = 0; c < 3; c += 1) {
+            posTuple[c] = reader.readCompressedU32(U3D_AC_STATIC_FULL + positionCount);
+            normTuple[c] = reader.readCompressedU32(U3D_AC_STATIC_FULL + normalCount);
+            if (shadingId === 0 || shadingId === 1) {
+              uvTuple[c] = reader.readCompressedU32(U3D_AC_STATIC_FULL + texCoordCount);
+            }
+          }
+          faces.push({
+            shadingId,
+            positions: posTuple,
+            normals: normTuple,
+            texCoords: uvTuple,
+          });
+        }
+
+        decodedBaseMesh = {
+          meshName,
+          chainIndex,
+          faceCount,
+          positionCount,
+          normalCount,
+          texCoordCount,
+          positions,
+          normals,
+          texCoords,
+          faces,
+        };
+      } else if (blockType === U3D_BLOCK.TEXTURE_CONTINUATION) {
+        const r = new PayloadReader(payload);
+        const texName = r.str();
+        const contIdx = r.u32();
+        if (contIdx !== 0) {
+          errors.push(`Expected TextureContinuation index 0 for "${texName}", got ${contIdx}.`);
+        }
+        const pngBytes = r.bytes(r.remaining);
+        if (hasPngSignature(pngBytes, 0)) {
+          texturePngCount += 1;
+          decodedTextures.set(texName, pngBytes);
+          const decl = declaredTextures.find((t) => t.name === texName);
+          if (!decl) {
+            errors.push(`TextureContinuation "${texName}" has no matching TextureDeclaration.`);
+          } else {
+            if (decl.declaredBytes !== pngBytes.length) {
+              errors.push(`Texture "${texName}" byte count mismatch: declared ${decl.declaredBytes}, actual ${pngBytes.length}.`);
+            }
+            const dims = readPngDimensions(pngBytes);
+            if (!dims || dims.width !== decl.width || dims.height !== decl.height) {
+              errors.push(
+                `Texture "${texName}" PNG dimensions mismatch: declared ${decl.width}x${decl.height}, actual ${dims?.width ?? 0}x${dims?.height ?? 0}.`,
+              );
+            }
+          }
+        } else {
+          errors.push(`TextureContinuation "${texName}" at offset ${cursor} does not start with valid PNG header.`);
+        }
       }
+    } catch (err) {
+      errors.push(
+        `Block 0x${blockType.toString(16)} parse failure at offset ${cursor}: ${err instanceof Error ? err.message : String(err)}`,
+      );
     }
 
     cursor = nextOffset;
@@ -470,6 +809,12 @@ export function validateU3DBuffer(u3d: Uint8Array): U3DValidationReport {
 
   if (cursor !== u3d.length) {
     errors.push(`Unconsumed trailing bytes: parsed ${cursor} of ${u3d.length}.`);
+  }
+
+  if (firstContinuationOffset !== null && declarationSize !== firstContinuationOffset) {
+    errors.push(
+      `Header DeclarationSize (${declarationSize}) does not match first continuation offset (${firstContinuationOffset}).`,
+    );
   }
 
   const requiredTopBlocks = [
@@ -498,6 +843,92 @@ export function validateU3DBuffer(u3d: Uint8Array): U3DValidationReport {
     }
   }
 
+  // Cross-reference validation (Nodes -> Meshes, ShadingModifier -> Shaders -> Materials/Textures)
+  for (const node of modelNodes) {
+    if (!meshDeclarations.has(node.meshResourceName)) {
+      errors.push(`ModelNode "${node.nodeName}" references missing mesh "${node.meshResourceName}".`);
+    }
+  }
+  const matNames = new Set(materials.map((m) => m.name));
+  const texNames = new Set(declaredTextures.map((t) => t.name));
+  const shaderNames = new Set(shaders.map((s) => s.name));
+  for (const sh of shaders) {
+    if (!matNames.has(sh.materialName)) {
+      errors.push(`Shader "${sh.name}" references missing material "${sh.materialName}".`);
+    }
+    if (sh.textureName && !texNames.has(sh.textureName)) {
+      errors.push(`Shader "${sh.name}" references missing texture "${sh.textureName}".`);
+    }
+  }
+  for (const list of shadingModifierLists) {
+    for (const sName of list) {
+      if (!shaderNames.has(sName)) {
+        errors.push(`ShadingModifier references missing shader "${sName}".`);
+      }
+    }
+  }
+
+  let zSpan = 0;
+  let frontFaceCount = 0;
+  let backFaceCount = 0;
+  let edgeFaceCount = 0;
+
+  if (decodedBaseMesh) {
+    let minZ = Infinity;
+    let maxZ = -Infinity;
+    for (const p of decodedBaseMesh.positions) {
+      if (p.z < minZ) minZ = p.z;
+      if (p.z > maxZ) maxZ = p.z;
+    }
+    zSpan = Number.isFinite(minZ) && Number.isFinite(maxZ) ? maxZ - minZ : 0;
+    if (zSpan < 1.5) {
+      errors.push(`Decoded U3D mesh Z thickness (${zSpan.toFixed(3)}) is too flat; expected >= 1.5 mm.`);
+    }
+
+    for (const face of decodedBaseMesh.faces) {
+      if (face.shadingId === 0) frontFaceCount += 1;
+      else if (face.shadingId === 1) backFaceCount += 1;
+      else if (face.shadingId === 2) edgeFaceCount += 1;
+      else errors.push(`Invalid face shadingId ${face.shadingId}.`);
+
+      for (let c = 0; c < 3; c += 1) {
+        const pIdx = face.positions[c]!;
+        const nIdx = face.normals[c]!;
+        if (pIdx < 0 || pIdx >= decodedBaseMesh.positionCount) {
+          errors.push(`Face position index ${pIdx} out of bounds.`);
+          break;
+        }
+        if (nIdx < 0 || nIdx >= decodedBaseMesh.normalCount) {
+          errors.push(`Face normal index ${nIdx} out of bounds.`);
+          break;
+        }
+        if (face.shadingId === 0 || face.shadingId === 1) {
+          const uvIdx = face.texCoords[c]!;
+          if (uvIdx < 0 || uvIdx >= decodedBaseMesh.texCoordCount) {
+            errors.push(`Face texCoord index ${uvIdx} out of bounds.`);
+            break;
+          }
+        }
+      }
+    }
+
+    if (frontFaceCount === 0 || backFaceCount === 0 || edgeFaceCount === 0) {
+      errors.push(`Incomplete geometry shading groups: front=${frontFaceCount}, back=${backFaceCount}, edge=${edgeFaceCount}.`);
+    }
+
+    // Verify back-face U mirroring: vertex at positive X should have U < 0.5
+    const backSampleFace = decodedBaseMesh.faces.find((f) => f.shadingId === 1);
+    if (backSampleFace) {
+      const idx = backSampleFace.positions[1]!;
+      const uvIdx = backSampleFace.texCoords[1]!;
+      const pos = decodedBaseMesh.positions[idx]!;
+      const uv = decodedBaseMesh.texCoords[uvIdx]!;
+      if (pos.x > 1 && uv.u >= 0.5) {
+        errors.push(`Back-face UV mirroring invalid at x=${pos.x.toFixed(2)}, u=${uv.u.toFixed(3)}.`);
+      }
+    }
+  }
+
   if (texturePngCount < 2) {
     errors.push(`Expected 2 PNG textures (Front & Back), found ${texturePngCount}.`);
   }
@@ -514,5 +945,17 @@ export function validateU3DBuffer(u3d: Uint8Array): U3DValidationReport {
     modifierChainSubBlocks,
     decodedBaseMesh,
     texturePngCount,
+    parsedMetadata: {
+      modelNodes,
+      shadingModifierLists,
+      materials,
+      shaders,
+      declaredTextures,
+      decodedTextures,
+      zSpan,
+      frontFaceCount,
+      backFaceCount,
+      edgeFaceCount,
+    },
   };
 }

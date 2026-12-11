@@ -10,8 +10,8 @@ import type { CardPublicView } from "@/types";
 import { buildBusinessCard3DGeometry } from "../pdf/card-3d-geometry";
 import { encodeSolidCardPng, resolveCard3DMaterialProfile } from "../pdf/card-3d-textures";
 import { generate3DInteractiveCardPdf } from "../pdf/generate-card-3d-pdf";
-import { encodeBusinessCardU3D } from "../pdf/u3d-encoder";
-import { validateU3DBuffer } from "../pdf/u3d-validator";
+import { U3DBitStreamWriter, U3DDynamicHistogram, encodeBusinessCardU3D } from "../pdf/u3d-encoder";
+import { U3DBitStreamReader, validateU3DBuffer } from "../pdf/u3d-validator";
 
 const { mockResolveSlug, mockGetById, mockGetCurrentContext } = vi.hoisted(() => ({
   mockResolveSlug: vi.fn(),
@@ -117,6 +117,13 @@ function extract3DAnnotationDetails(pdfDoc: PDFDocument) {
   let hasActivation = false;
   let hasAppearance = false;
   let hasDefaultView = false;
+  let hasParentPage = false;
+  let hasInteractiveFlag = false;
+  let hasNameKey = false;
+  let activationValues: { a?: string; tb?: string; np?: string } = {};
+  let hasInvalidObKey = false;
+  const viewMatrices: number[][] = [];
+  const viewCos: number[] = [];
 
   if (annot3D) {
     const stream = annot3D.lookup(PDFName.of("3DD"), PDFStream) as PDFRawStream;
@@ -130,10 +137,35 @@ function extract3DAnnotationDetails(pdfDoc: PDFDocument) {
       if (xn instanceof PDFString) {
         viewNames.push(xn.decodeText());
       }
+      const pDict = viewDict.lookupMaybe(PDFName.of("P"), PDFDict);
+      if (pDict?.get(PDFName.of("OB"))) {
+        hasInvalidObKey = true;
+      }
+      const c2wArr = viewDict.lookupMaybe(PDFName.of("C2W"), PDFArray);
+      if (c2wArr) {
+        const nums: number[] = [];
+        for (let idx = 0; idx < c2wArr.size(); idx += 1) {
+          nums.push(Number(c2wArr.get(idx).toString()));
+        }
+        viewMatrices.push(nums);
+      }
+      const coVal = viewDict.get(PDFName.of("CO"));
+      if (coVal) {
+        viewCos.push(Number(coVal.toString()));
+      }
     }
 
-    hasActivation = Boolean(annot3D.lookupMaybe(PDFName.of("3DA"), PDFDict));
+    const dict3DA = annot3D.lookupMaybe(PDFName.of("3DA"), PDFDict);
+    hasActivation = Boolean(dict3DA);
+    activationValues = {
+      a: dict3DA?.get(PDFName.of("A"))?.toString(),
+      tb: dict3DA?.get(PDFName.of("TB"))?.toString(),
+      np: dict3DA?.get(PDFName.of("NP"))?.toString(),
+    };
     hasDefaultView = Boolean(annot3D.lookupMaybe(PDFName.of("3DV"), PDFDict));
+    hasParentPage = Boolean(annot3D.get(PDFName.of("P")));
+    hasInteractiveFlag = annot3D.get(PDFName.of("3DI"))?.toString() === "true";
+    hasNameKey = Boolean(annot3D.get(PDFName.of("NM")));
     const apDict = annot3D.lookupMaybe(PDFName.of("AP"), PDFDict);
     hasAppearance = Boolean(apDict?.get(PDFName.of("N")));
   }
@@ -145,6 +177,13 @@ function extract3DAnnotationDetails(pdfDoc: PDFDocument) {
     hasActivation,
     hasAppearance,
     hasDefaultView,
+    hasParentPage,
+    hasInteractiveFlag,
+    hasNameKey,
+    activationValues,
+    hasInvalidObKey,
+    viewMatrices,
+    viewCos,
     uris,
   };
 }
@@ -156,11 +195,32 @@ describe("ECMA-363 U3D encoding and True 3D Interactive PDF export", () => {
     mockGetCurrentContext.mockReset();
   });
 
+  it("preserves escape symbol frequency = 1 during U3D arithmetic coding and round-trips dynamic sequences", () => {
+    const hist = new U3DDynamicHistogram();
+    expect(hist.getSymbolFreq(0)).toBe(1);
+
+    const writer = new U3DBitStreamWriter();
+    const sequence = [0, 1, 2, 0, 2, 1, 1, 2, 0, 2, 2, 0, 1];
+    for (const sym of sequence) {
+      writer.writeCompressedU32(1, sym);
+    }
+    writer.writeU32(0);
+    const bytes = writer.finish();
+
+    const reader = new U3DBitStreamReader(bytes);
+    const decoded: number[] = [];
+    for (let i = 0; i < sequence.length; i += 1) {
+      decoded.push(reader.readCompressedU32(1));
+    }
+    expect(decoded).toEqual(sequence);
+  });
+
   it("constructs rounded beveled 3D card geometry with mirrored back UVs and round-trips through ECMA-363 U3D", () => {
     const geometry = buildBusinessCard3DGeometry();
     expect(geometry.dimensions.width).toBe(88.9);
     expect(geometry.dimensions.height).toBe(50.8);
-    expect(geometry.dimensions.thickness).toBe(1.6);
+    expect(geometry.dimensions.thickness).toBe(2.0);
+    expect(geometry.dimensions.bevelSize).toBe(0.42);
     expect(geometry.stats.frontFaceCount).toBe(36);
     expect(geometry.stats.backFaceCount).toBe(36);
     expect(geometry.stats.edgeFaceCount).toBe(36 * 6);
@@ -186,6 +246,16 @@ describe("ECMA-363 U3D encoding and True 3D Interactive PDF export", () => {
     expect(report.minorVersion).toBe(0);
     expect(report.profileIdentifier).toBe(0x00000000);
     expect(report.texturePngCount).toBe(2);
+    expect(report.parsedMetadata.shadingModifierLists).toEqual([
+      ["CardFrontShader"],
+      ["CardBackShader"],
+      ["CardEdgeShader"],
+    ]);
+    expect(report.parsedMetadata.zSpan).toBeGreaterThanOrEqual(1.9);
+    expect(report.parsedMetadata.frontFaceCount).toBe(36);
+    expect(report.parsedMetadata.backFaceCount).toBe(36);
+    expect(report.parsedMetadata.edgeFaceCount).toBe(216);
+    expect(report.parsedMetadata.decodedTextures.size).toBe(2);
 
     expect(report.decodedBaseMesh?.faceCount).toBe(geometry.stats.faceCount);
     expect(report.decodedBaseMesh?.positionCount).toBe(geometry.stats.positionCount);
@@ -215,9 +285,14 @@ describe("ECMA-363 U3D encoding and True 3D Interactive PDF export", () => {
 
     const details = extract3DAnnotationDetails(pdfDoc);
     expect(details.annot3D).toBeTruthy();
+    expect(details.hasParentPage).toBe(true);
+    expect(details.hasInteractiveFlag).toBe(true);
+    expect(details.hasNameKey).toBe(true);
     expect(details.hasActivation).toBe(true);
+    expect(details.activationValues).toEqual({ a: "/PO", tb: "true", np: "false" });
     expect(details.hasDefaultView).toBe(true);
     expect(details.hasAppearance).toBe(true);
+    expect(details.hasInvalidObKey).toBe(false);
     expect(details.viewNames).toEqual([
       "Front View",
       "Back View",
@@ -225,9 +300,22 @@ describe("ECMA-363 U3D encoding and True 3D Interactive PDF export", () => {
       "Edge View",
     ]);
 
+    // Verify all 4 C2W camera matrices aim toward (0,0,0) along +Z view vector
+    for (let i = 0; i < details.viewMatrices.length; i += 1) {
+      const m = details.viewMatrices[i]!;
+      const co = details.viewCos[i]!;
+      const aimX = m[9]! + m[6]! * co;
+      const aimY = m[10]! + m[7]! * co;
+      const aimZ = m[11]! + m[8]! * co;
+      expect(Math.hypot(aimX, aimY, aimZ)).toBeLessThan(0.1);
+    }
+
     const u3dReport = validateU3DBuffer(details.u3dBytes);
     expect(u3dReport.valid).toBe(true);
+    expect(u3dReport.errors).toEqual([]);
     expect(u3dReport.texturePngCount).toBe(2);
+    expect(u3dReport.parsedMetadata.decodedTextures.size).toBe(2);
+    expect(u3dReport.parsedMetadata.zSpan).toBeGreaterThanOrEqual(1.9);
 
     expect(details.uris).toContain("tel:+918521806846");
     expect(details.uris).toContain(

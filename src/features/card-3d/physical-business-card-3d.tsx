@@ -11,16 +11,28 @@ import {
 import {
   ArrowDown,
   FlipHorizontal,
+  Maximize2,
   Pause,
   Play,
+  Repeat,
   RotateCcw,
   RotateCw,
   Undo2,
+  X,
+  ZoomIn,
+  ZoomOut,
 } from "lucide-react";
 import QRCode from "qrcode";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 
 import { Button } from "@/components/ui/button";
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogHeader,
+  DialogTitle,
+} from "@/components/ui/dialog";
 import { DEFAULT_TEMPLATE_TOKENS, resolveTokens } from "@/features/templates/tokens";
 import { usePublicCardUrl } from "@/hooks/use-public-card-url";
 import { cn } from "@/lib/utils";
@@ -31,7 +43,9 @@ import { PhysicalCardBackFace } from "./card-back-face";
 import { PhysicalCardFrontFace } from "./card-front-face";
 import { resolvePhysicalCardAppearance } from "./materials";
 
-const CORE_SLAB_LAYERS = [-2.5, -1.5, -0.5, 0.5, 1.5, 2.5];
+const CORE_SLAB_LAYERS = [-4.5, -3.5, -2.5, -1.5, -0.5, 0.5, 1.5, 2.5, 3.5, 4.5];
+const MIN_CARD_ZOOM = 0.85;
+const MAX_CARD_ZOOM = 1.4;
 
 function normalizeAngleMod360(deg: number): number {
   return ((deg % 360) + 360) % 360;
@@ -67,6 +81,14 @@ function fallbackTemplateFor(card: BusinessCard | CardPublicView): TemplateDefin
   };
 }
 
+export interface PhysicalCardExternalPose {
+  x: number;
+  y: number;
+  zoom: number;
+  autoRotate: boolean;
+  nonce: number;
+}
+
 export function PhysicalBusinessCard3D({
   card,
   template: providedTemplate,
@@ -75,6 +97,9 @@ export function PhysicalBusinessCard3D({
   large = false,
   showControls = true,
   showOpenProfileAction = false,
+  variant = "default",
+  externalPose,
+  onOpenExpandedView,
   onOpenFullProfile,
   className,
 }: {
@@ -85,6 +110,9 @@ export function PhysicalBusinessCard3D({
   large?: boolean;
   showControls?: boolean;
   showOpenProfileAction?: boolean;
+  variant?: "default" | "luxury";
+  externalPose?: PhysicalCardExternalPose;
+  onOpenExpandedView?: () => void;
   onOpenFullProfile?: () => void;
   className?: string;
 }) {
@@ -95,10 +123,22 @@ export function PhysicalBusinessCard3D({
   const [qrDataUrl, setQrDataUrl] = useState<string | null>(null);
 
   const [rotationState, setRotationState] = useState({ x: 6, y: -10 });
+  const [zoomLevel, setZoomLevel] = useState(1);
   const [autoRotate, setAutoRotate] = useState(false);
   const [isDragging, setIsDragging] = useState(false);
+  const [expandedOpen, setExpandedOpen] = useState(false);
+  const [modalPose, setModalPose] = useState<PhysicalCardExternalPose>({
+    x: 6,
+    y: -10,
+    zoom: 1,
+    autoRotate: false,
+    nonce: 0,
+  });
   const [isStageVisible, setIsStageVisible] = useState(true);
   const [isDocumentHidden, setIsDocumentHidden] = useState(false);
+
+  const activeTouchPointersRef = useRef(new Map<number, { x: number; y: number }>());
+  const pinchStartRef = useRef<{ dist: number; zoom: number } | null>(null);
 
   const dragRef = useRef<{
     active: boolean;
@@ -182,6 +222,7 @@ export function PhysicalBusinessCard3D({
   // Spring physics motion values
   const rawX = useMotionValue(prefersReducedMotion ? 0 : 6);
   const rawY = useMotionValue(prefersReducedMotion ? 0 : -10);
+  const rawZoom = useMotionValue(1);
   const tiltX = useMotionValue(0);
   const tiltY = useMotionValue(0);
   const glarePctX = useMotionValue(35);
@@ -190,6 +231,7 @@ export function PhysicalBusinessCard3D({
   const springConfig = { stiffness: 175, damping: 24, mass: 0.78 };
   const smoothX = useSpring(rawX, springConfig);
   const smoothY = useSpring(rawY, springConfig);
+  const smoothZoom = useSpring(rawZoom, { stiffness: 200, damping: 24, mass: 0.7 });
   const smoothTiltX = useSpring(tiltX, { stiffness: 220, damping: 24 });
   const smoothTiltY = useSpring(tiltY, { stiffness: 220, damping: 24 });
 
@@ -221,7 +263,11 @@ export function PhysicalBusinessCard3D({
     [rawX, rawY],
   );
 
-  const effectiveAutoRotate = autoRotate && !prefersReducedMotion && isStageVisible && !isDocumentHidden;
+  const effectiveAutoRotate =
+    (externalPose && externalPose.nonce > 0 ? externalPose.autoRotate : autoRotate) &&
+    !prefersReducedMotion &&
+    isStageVisible &&
+    !isDocumentHidden;
 
   // Sync reduced motion reset if user toggles OS accessibility preference
   useEffect(() => {
@@ -301,10 +347,31 @@ export function PhysicalBusinessCard3D({
     }
   }, [rawY, showBack, showFront]);
 
+  const commitZoom = useCallback(
+    (nextZoom: number) => {
+      const clamped = Math.round(Math.max(MIN_CARD_ZOOM, Math.min(MAX_CARD_ZOOM, nextZoom)) * 100) / 100;
+      rawZoom.set(clamped);
+      setZoomLevel(clamped);
+    },
+    [rawZoom],
+  );
+
+  // Sync motion values directly when driven by external modal controls (no synchronous setState in effect)
+  useEffect(() => {
+    if (!externalPose || externalPose.nonce === 0) return;
+    const clampedZoom = Math.round(
+      Math.max(MIN_CARD_ZOOM, Math.min(MAX_CARD_ZOOM, externalPose.zoom)) * 100,
+    ) / 100;
+    const clampedX = Math.max(-180, Math.min(180, prefersReducedMotion ? 0 : externalPose.x));
+    rawZoom.set(clampedZoom);
+    rawX.set(clampedX);
+    rawY.set(externalPose.y);
+  }, [externalPose, prefersReducedMotion, rawX, rawY, rawZoom]);
+
   const rotateBy = useCallback(
-    (deltaY: number) => {
+    (deltaY: number, deltaX = 0) => {
       setAutoRotate(false);
-      commitRotation(rawX.get(), rawY.get() + deltaY);
+      commitRotation(rawX.get() + deltaX, rawY.get() + deltaY);
     },
     [commitRotation, rawX, rawY],
   );
@@ -315,12 +382,25 @@ export function PhysicalBusinessCard3D({
     tiltY.set(0);
     glarePctX.set(35);
     glarePctY.set(25);
+    commitZoom(1);
     commitRotation(prefersReducedMotion ? 0 : 6, prefersReducedMotion ? 0 : -10);
-  }, [commitRotation, glarePctX, glarePctY, prefersReducedMotion, tiltX, tiltY]);
+  }, [commitRotation, commitZoom, glarePctX, glarePctY, prefersReducedMotion, tiltX, tiltY]);
 
-  // Pointer & touch gesture handlers
+  // Pointer & touch gesture handlers (drag + pinch-to-zoom)
   function handlePointerDown(e: React.PointerEvent<HTMLDivElement>) {
     if (e.button !== 0 && e.pointerType === "mouse") return;
+    if (e.pointerType === "touch") {
+      activeTouchPointersRef.current.set(e.pointerId, { x: e.clientX, y: e.clientY });
+      if (activeTouchPointersRef.current.size === 2) {
+        const pts = Array.from(activeTouchPointersRef.current.values());
+        pinchStartRef.current = {
+          dist: Math.hypot(pts[1].x - pts[0].x, pts[1].y - pts[0].y),
+          zoom: rawZoom.get(),
+        };
+        dragRef.current.active = false;
+        return;
+      }
+    }
     setAutoRotate(false);
     setIsDragging(true);
     tiltX.set(0);
@@ -347,6 +427,18 @@ export function PhysicalBusinessCard3D({
   }
 
   function handlePointerMove(e: React.PointerEvent<HTMLDivElement>) {
+    if (e.pointerType === "touch" && activeTouchPointersRef.current.has(e.pointerId)) {
+      activeTouchPointersRef.current.set(e.pointerId, { x: e.clientX, y: e.clientY });
+      if (activeTouchPointersRef.current.size === 2 && pinchStartRef.current) {
+        const pts = Array.from(activeTouchPointersRef.current.values());
+        const dist = Math.hypot(pts[1].x - pts[0].x, pts[1].y - pts[0].y);
+        if (pinchStartRef.current.dist > 10) {
+          commitZoom(pinchStartRef.current.zoom * (dist / pinchStartRef.current.dist));
+        }
+        return;
+      }
+    }
+
     const rect = stageRef.current?.getBoundingClientRect();
     if (rect && rect.width > 0 && rect.height > 0) {
       const px = Math.max(0, Math.min(100, ((e.clientX - rect.left) / rect.width) * 100));
@@ -384,6 +476,12 @@ export function PhysicalBusinessCard3D({
   }
 
   function handlePointerUp(e: React.PointerEvent<HTMLDivElement>) {
+    if (e.pointerType === "touch") {
+      activeTouchPointersRef.current.delete(e.pointerId);
+      if (activeTouchPointersRef.current.size < 2) {
+        pinchStartRef.current = null;
+      }
+    }
     if (!dragRef.current.active) return;
     const moved = dragRef.current.movedPx;
     const vx = dragRef.current.velX;
@@ -422,14 +520,32 @@ export function PhysicalBusinessCard3D({
   }
 
   const backFacing = isBackSideFacing(rotationState.y);
+  const isLuxury = variant === "luxury";
+
+  function handleOpen3DInspector() {
+    if (onOpenExpandedView) {
+      onOpenExpandedView();
+      return;
+    }
+    setModalPose({
+      x: prefersReducedMotion ? 0 : rotationState.x,
+      y: rotationState.y,
+      zoom: 1.06,
+      autoRotate: false,
+      nonce: Date.now(),
+    });
+    setExpandedOpen(true);
+  }
 
   return (
     <div
       className={cn("flex w-full flex-col items-center", className)}
       data-testid="physical-card-3d"
+      data-variant={variant}
       data-side={backFacing ? "back" : "front"}
       data-rotate-x={rotationState.x}
       data-rotate-y={rotationState.y}
+      data-zoom={zoomLevel}
       data-finish={appearance.finish}
       data-material={appearance.material}
       data-reduced-motion={prefersReducedMotion ? "true" : "false"}
@@ -438,14 +554,19 @@ export function PhysicalBusinessCard3D({
       <div
         className={cn(
           "relative flex w-full items-center justify-center py-4 sm:py-6",
-          compact ? "max-w-[330px]" : large ? "max-w-[340px] sm:max-w-[500px]" : "max-w-[330px] sm:max-w-[440px]",
+          compact ? "max-w-[330px]" : large ? "max-w-[340px] sm:max-w-[520px]" : "max-w-[330px] sm:max-w-[440px]",
         )}
         style={{ perspective: "1400px" }}
       >
         {/* Dynamic floor shadow reacting to angle */}
         <motion.div
           aria-hidden
-          className="pointer-events-none absolute -bottom-1 h-7 w-4/5 rounded-full bg-slate-950/30 blur-xl dark:bg-black/60"
+          className={cn(
+            "pointer-events-none absolute -bottom-1 h-8 w-4/5 rounded-full blur-xl",
+            isLuxury
+              ? "bg-[radial-gradient(ellipse_at_center,rgba(198,161,90,0.28),rgba(0,0,0,0.85)_65%,transparent_85%)]"
+              : "bg-slate-950/30 dark:bg-black/60",
+          )}
           style={{
             x: prefersReducedMotion ? 0 : dynamicShadowX,
             scaleX: prefersReducedMotion ? 0.92 : dynamicShadowScale,
@@ -469,6 +590,21 @@ export function PhysicalBusinessCard3D({
             } else if (e.key === "ArrowRight") {
               e.preventDefault();
               rotateBy(45);
+            } else if (e.key === "ArrowUp") {
+              e.preventDefault();
+              rotateBy(0, 20);
+            } else if (e.key === "ArrowDown") {
+              e.preventDefault();
+              rotateBy(0, -20);
+            } else if (e.key === "+" || e.key === "=") {
+              e.preventDefault();
+              commitZoom(zoomLevel + 0.15);
+            } else if (e.key === "-") {
+              e.preventDefault();
+              commitZoom(zoomLevel - 0.15);
+            } else if (e.key === "0") {
+              e.preventDefault();
+              resetView();
             } else if (e.key === "Enter" || e.key === " ") {
               e.preventDefault();
               flipCard();
@@ -476,7 +612,7 @@ export function PhysicalBusinessCard3D({
           }}
           tabIndex={0}
           className={cn(
-            "relative aspect-[1.75/1] w-full rounded-[18px] select-none outline-none focus-visible:ring-2 focus-visible:ring-primary",
+            "relative aspect-[1.75/1] w-full rounded-[18px] select-none outline-none focus-visible:ring-2 focus-visible:ring-[#C6A15A]",
             isDragging ? "cursor-grabbing" : "cursor-grab",
           )}
           style={{
@@ -484,6 +620,7 @@ export function PhysicalBusinessCard3D({
             transformStyle: "preserve-3d",
             rotateX: finalRotateX,
             rotateY: finalRotateY,
+            scale: prefersReducedMotion ? zoomLevel : smoothZoom,
           }}
         >
           {/* Extruded physical thickness layers & beveled chamfer rim */}
@@ -504,10 +641,10 @@ export function PhysicalBusinessCard3D({
           <div
             className="absolute inset-0 overflow-hidden rounded-[18px]"
             style={{
-              transform: "translateZ(3px)",
+              transform: "translateZ(5px)",
               backfaceVisibility: "hidden",
               WebkitBackfaceVisibility: "hidden",
-              boxShadow: "0 20px 45px -16px rgba(15,23,42,0.4)",
+              boxShadow: "0 24px 52px -18px rgba(0,0,0,0.65)",
             }}
           >
             <PhysicalCardFrontFace card={card} tokens={tokens} appearance={appearance} />
@@ -524,10 +661,10 @@ export function PhysicalBusinessCard3D({
           <div
             className="absolute inset-0 overflow-hidden rounded-[18px]"
             style={{
-              transform: "rotateY(180deg) translateZ(3px)",
+              transform: "rotateY(180deg) translateZ(5px)",
               backfaceVisibility: "hidden",
               WebkitBackfaceVisibility: "hidden",
-              boxShadow: "0 20px 45px -16px rgba(15,23,42,0.4)",
+              boxShadow: "0 24px 52px -18px rgba(0,0,0,0.65)",
             }}
           >
             <PhysicalCardBackFace
@@ -549,108 +686,366 @@ export function PhysicalBusinessCard3D({
       </div>
 
       {/* Subtle User Guidance & Accessible Controls */}
-      {showControls && (
-        <div className={cn("mt-2 flex w-full flex-col items-center gap-2.5", large ? "max-w-[500px]" : "max-w-[440px]")}>
-          <div className="flex flex-wrap items-center justify-center gap-2">
-            <div
-              role="group"
-              aria-label="Card side indicator"
-              className="inline-flex items-center rounded-full border border-[#DECAA8] bg-[#FAF6EE] p-0.5 text-xs dark:border-border dark:bg-secondary"
-            >
-              <button
-                type="button"
-                onClick={showFront}
-                aria-pressed={!backFacing}
-                className={cn(
-                  "rounded-full px-3 py-1 font-medium transition-colors",
-                  !backFacing
-                    ? "bg-[#101F3C] text-white dark:bg-[#C69A43] dark:text-[#101F3C]"
-                    : "text-muted-foreground hover:text-foreground",
-                )}
+      {showControls &&
+        (isLuxury ? (
+          <div className={cn("mt-1 flex w-full flex-col items-center gap-3", large ? "max-w-[520px]" : "max-w-[440px]")}>
+            <div className="flex flex-wrap items-center justify-center gap-2.5">
+              <div
+                role="group"
+                aria-label="Card side indicator"
+                className="inline-flex items-center rounded-full border border-[#C6A15A]/40 bg-[#15171D] p-0.5 text-xs"
               >
-                Front
-              </button>
-              <button
-                type="button"
-                onClick={showBack}
-                aria-pressed={backFacing}
-                className={cn(
-                  "rounded-full px-3 py-1 font-medium transition-colors",
-                  backFacing
-                    ? "bg-[#101F3C] text-white dark:bg-[#C69A43] dark:text-[#101F3C]"
-                    : "text-muted-foreground hover:text-foreground",
-                )}
-              >
-                Back
-              </button>
+                <button
+                  type="button"
+                  onClick={showFront}
+                  aria-pressed={!backFacing}
+                  className={cn(
+                    "rounded-full px-3 py-1 font-medium transition-colors",
+                    !backFacing
+                      ? "bg-[#C6A15A] text-[#090B10]"
+                      : "text-[#A7A7A7] hover:text-white",
+                  )}
+                >
+                  Front
+                </button>
+                <button
+                  type="button"
+                  onClick={showBack}
+                  aria-pressed={backFacing}
+                  className={cn(
+                    "rounded-full px-3 py-1 font-medium transition-colors",
+                    backFacing
+                      ? "bg-[#C6A15A] text-[#090B10]"
+                      : "text-[#A7A7A7] hover:text-white",
+                  )}
+                >
+                  Back
+                </button>
+              </div>
+              <p className="text-center text-xs text-[#A7A7A7]">
+                Drag to rotate · Pinch or zoom · Tap to flip
+              </p>
             </div>
-            <p className="text-center text-xs font-medium text-muted-foreground">
-              Drag to explore your card · Tap to flip
-            </p>
-          </div>
 
-          <div className="flex flex-wrap items-center justify-center gap-1.5">
-            <Button
-              type="button"
-              size="xs"
-              variant="outline"
-              onClick={() => rotateBy(-45)}
-              aria-label="Rotate left"
-            >
-              <Undo2 className="size-3.5" /> Rotate Left
-            </Button>
-            <Button
-              type="button"
-              size="xs"
-              variant="outline"
-              onClick={() => rotateBy(45)}
-              aria-label="Rotate right"
-            >
-              <RotateCw className="size-3.5" /> Rotate Right
-            </Button>
-            <Button
-              type="button"
-              size="xs"
-              variant="secondary"
-              onClick={flipCard}
-              aria-label={backFacing ? "Flip card to front" : "Flip card to back"}
-            >
-              <FlipHorizontal className="size-3.5" /> Flip Card
-            </Button>
-            <Button
-              type="button"
-              size="xs"
-              variant="ghost"
-              onClick={resetView}
-              aria-label="Reset view"
-            >
-              <RotateCcw className="size-3.5" /> Reset
-            </Button>
-            {!prefersReducedMotion && (
+            {/* 3 Compact Primary Luxury Controls */}
+            <div className="grid w-full max-w-[390px] grid-cols-3 gap-2">
               <Button
                 type="button"
-                size="xs"
-                variant={effectiveAutoRotate ? "default" : "ghost"}
-                aria-pressed={effectiveAutoRotate}
-                onClick={() => setAutoRotate((v) => !v)}
+                variant="outline"
+                onClick={resetView}
+                aria-label="Reset view"
+                className="h-9 border-[#C6A15A]/40 bg-[#15171D] px-3 text-xs font-medium text-white hover:border-[#E8C982] hover:bg-[#1B1E27] hover:text-white"
               >
-                {effectiveAutoRotate ? <Pause className="size-3.5" /> : <Play className="size-3.5" />}
-                {effectiveAutoRotate ? "Pause" : "Auto-Rotate"}
+                <RotateCcw className="size-3.5 text-[#C6A15A]" />
+                <span>Reset</span>
+              </Button>
+              <Button
+                type="button"
+                variant="outline"
+                onClick={flipCard}
+                aria-label={backFacing ? "Flip card to front" : "Flip card to back"}
+                className="h-9 border-[#C6A15A]/55 bg-[#15171D] px-3 text-xs font-medium text-white hover:border-[#E8C982] hover:bg-[#1B1E27] hover:text-white"
+              >
+                <Repeat className="size-3.5 text-[#E8C982]" />
+                <span>Flip Card</span>
+              </Button>
+              <Button
+                type="button"
+                variant="outline"
+                onClick={handleOpen3DInspector}
+                aria-label="Open 3D view"
+                className="h-9 border-[#C6A15A]/40 bg-[#15171D] px-3 text-xs font-medium text-white hover:border-[#E8C982] hover:bg-[#1B1E27] hover:text-white"
+              >
+                <Maximize2 className="size-3.5 text-[#C6A15A]" />
+                <span>3D View</span>
+              </Button>
+            </div>
+
+            {showOpenProfileAction && onOpenFullProfile && (
+              <Button
+                type="button"
+                size="sm"
+                className="mt-1 bg-[#C6A15A] text-[#090B10] hover:bg-[#E8C982]"
+                onClick={onOpenFullProfile}
+              >
+                Open Full Profile <ArrowDown className="size-3.5" />
               </Button>
             )}
           </div>
+        ) : (
+          <div className={cn("mt-2 flex w-full flex-col items-center gap-2.5", large ? "max-w-[500px]" : "max-w-[440px]")}>
+            <div className="flex flex-wrap items-center justify-center gap-2">
+              <div
+                role="group"
+                aria-label="Card side indicator"
+                className="inline-flex items-center rounded-full border border-[#DECAA8] bg-[#FAF6EE] p-0.5 text-xs dark:border-border dark:bg-secondary"
+              >
+                <button
+                  type="button"
+                  onClick={showFront}
+                  aria-pressed={!backFacing}
+                  className={cn(
+                    "rounded-full px-3 py-1 font-medium transition-colors",
+                    !backFacing
+                      ? "bg-[#101F3C] text-white dark:bg-[#C69A43] dark:text-[#101F3C]"
+                      : "text-muted-foreground hover:text-foreground",
+                  )}
+                >
+                  Front
+                </button>
+                <button
+                  type="button"
+                  onClick={showBack}
+                  aria-pressed={backFacing}
+                  className={cn(
+                    "rounded-full px-3 py-1 font-medium transition-colors",
+                    backFacing
+                      ? "bg-[#101F3C] text-white dark:bg-[#C69A43] dark:text-[#101F3C]"
+                      : "text-muted-foreground hover:text-foreground",
+                  )}
+                >
+                  Back
+                </button>
+              </div>
+              <p className="text-center text-xs font-medium text-muted-foreground">
+                Drag to explore your card · Tap to flip
+              </p>
+            </div>
 
-          {showOpenProfileAction && onOpenFullProfile && (
-            <Button
-              type="button"
-              size="sm"
-              className="mt-1 shadow-xs"
-              onClick={onOpenFullProfile}
-            >
-              Open Full Profile <ArrowDown className="size-3.5" />
-            </Button>
-          )}
-        </div>
+            <div className="flex flex-wrap items-center justify-center gap-1.5">
+              <Button
+                type="button"
+                size="xs"
+                variant="outline"
+                onClick={() => rotateBy(-45)}
+                aria-label="Rotate left"
+              >
+                <Undo2 className="size-3.5" /> Rotate Left
+              </Button>
+              <Button
+                type="button"
+                size="xs"
+                variant="outline"
+                onClick={() => rotateBy(45)}
+                aria-label="Rotate right"
+              >
+                <RotateCw className="size-3.5" /> Rotate Right
+              </Button>
+              <Button
+                type="button"
+                size="xs"
+                variant="secondary"
+                onClick={flipCard}
+                aria-label={backFacing ? "Flip card to front" : "Flip card to back"}
+              >
+                <FlipHorizontal className="size-3.5" /> Flip Card
+              </Button>
+              <Button
+                type="button"
+                size="xs"
+                variant="ghost"
+                onClick={resetView}
+                aria-label="Reset view"
+              >
+                <RotateCcw className="size-3.5" /> Reset
+              </Button>
+              {!prefersReducedMotion && (
+                <Button
+                  type="button"
+                  size="xs"
+                  variant={effectiveAutoRotate ? "default" : "ghost"}
+                  aria-pressed={effectiveAutoRotate}
+                  onClick={() => setAutoRotate((v) => !v)}
+                >
+                  {effectiveAutoRotate ? <Pause className="size-3.5" /> : <Play className="size-3.5" />}
+                  {effectiveAutoRotate ? "Pause" : "Auto-Rotate"}
+                </Button>
+              )}
+            </div>
+
+            {showOpenProfileAction && onOpenFullProfile && (
+              <Button
+                type="button"
+                size="sm"
+                className="mt-1 shadow-xs"
+                onClick={onOpenFullProfile}
+              >
+                Open Full Profile <ArrowDown className="size-3.5" />
+              </Button>
+            )}
+          </div>
+        ))}
+
+      {/* Focused 3D View Inspection Dialog */}
+      {isLuxury && !onOpenExpandedView && (
+        <Dialog open={expandedOpen} onOpenChange={setExpandedOpen}>
+          <DialogContent
+            showCloseButton={false}
+            data-testid="card-3d-expanded-modal"
+            className="max-h-[94vh] overflow-y-auto border-[#C6A15A]/45 bg-[#090B10] p-5 text-white sm:max-w-3xl sm:p-7"
+          >
+            <DialogHeader className="flex flex-row items-start justify-between gap-4 border-b border-[#C6A15A]/20 pb-4 text-left">
+              <div>
+                <DialogTitle className="font-editorial text-xl text-white">
+                  3D Studio Inspection · {card.profile.fullName}
+                </DialogTitle>
+                <DialogDescription className="mt-1 text-xs text-[#A7A7A7]">
+                  Drag 360° in any direction to inspect card bevels, metallic foil, edge thickness, and reverse QR code.
+                </DialogDescription>
+              </div>
+              <Button
+                type="button"
+                size="sm"
+                variant="outline"
+                onClick={() => setExpandedOpen(false)}
+                aria-label="Close 3D studio view"
+                className="h-8 shrink-0 border-[#C6A15A]/40 bg-[#15171D] px-2.5 text-xs text-white hover:border-[#E8C982] hover:bg-[#1B1E27] hover:text-white"
+              >
+                <X className="size-3.5 text-[#C6A15A]" /> Close
+              </Button>
+            </DialogHeader>
+
+            <div className="flex flex-col items-center rounded-2xl border border-[#C6A15A]/25 bg-[radial-gradient(circle_at_50%_40%,#171B24_0%,#0B0D13_72%,#07080C_100%)] px-4 py-6 sm:px-8 sm:py-8">
+              <PhysicalBusinessCard3D
+                card={card}
+                template={matchedTemplate}
+                interactive={interactive}
+                large
+                showControls={false}
+                externalPose={modalPose}
+              />
+
+              {/* Angle Presets + Zoom + Auto-Rotate */}
+              <div className="mt-5 flex w-full flex-wrap items-center justify-center gap-2">
+                <Button
+                  type="button"
+                  size="xs"
+                  variant="outline"
+                  onClick={() =>
+                    setModalPose((prev) => ({
+                      x: prefersReducedMotion ? 0 : 6,
+                      y: prefersReducedMotion ? 0 : -10,
+                      zoom: 1,
+                      autoRotate: false,
+                      nonce: prev.nonce + 1,
+                    }))
+                  }
+                  className="border-[#C6A15A]/35 bg-[#15171D] text-white hover:border-[#E8C982] hover:bg-[#1B1E27] hover:text-white"
+                >
+                  <RotateCcw className="size-3 text-[#C6A15A]" /> Reset
+                </Button>
+                <Button
+                  type="button"
+                  size="xs"
+                  variant="outline"
+                  onClick={() =>
+                    setModalPose((prev) => ({
+                      x: prefersReducedMotion ? 0 : 4,
+                      y: isBackSideFacing(prev.y) ? (prefersReducedMotion ? 0 : -8) : 180,
+                      zoom: prev.zoom,
+                      autoRotate: false,
+                      nonce: prev.nonce + 1,
+                    }))
+                  }
+                  className="border-[#C6A15A]/50 bg-[#15171D] text-white hover:border-[#E8C982] hover:bg-[#1B1E27] hover:text-white"
+                >
+                  <Repeat className="size-3 text-[#E8C982]" /> Flip Card
+                </Button>
+                <Button
+                  type="button"
+                  size="xs"
+                  variant="outline"
+                  onClick={() =>
+                    setModalPose((prev) => ({
+                      x: 6,
+                      y: 78,
+                      zoom: prev.zoom,
+                      autoRotate: false,
+                      nonce: prev.nonce + 1,
+                    }))
+                  }
+                  className="border-[#C6A15A]/35 bg-[#15171D] text-white hover:border-[#E8C982] hover:bg-[#1B1E27] hover:text-white"
+                >
+                  Inspect Edge
+                </Button>
+                <Button
+                  type="button"
+                  size="xs"
+                  variant="outline"
+                  onClick={() =>
+                    setModalPose((prev) => ({
+                      x: 16,
+                      y: -24,
+                      zoom: prev.zoom,
+                      autoRotate: false,
+                      nonce: prev.nonce + 1,
+                    }))
+                  }
+                  className="border-[#C6A15A]/35 bg-[#15171D] text-white hover:border-[#E8C982] hover:bg-[#1B1E27] hover:text-white"
+                >
+                  Studio Tilt
+                </Button>
+                <div className="inline-flex items-center gap-1 rounded-md border border-[#C6A15A]/35 bg-[#15171D] px-1.5 py-0.5 text-xs">
+                  <button
+                    type="button"
+                    aria-label="Zoom out 3D card"
+                    onClick={() =>
+                      setModalPose((prev) => ({
+                        ...prev,
+                        zoom: Math.round(Math.max(MIN_CARD_ZOOM, prev.zoom - 0.15) * 100) / 100,
+                        nonce: prev.nonce + 1,
+                      }))
+                    }
+                    disabled={modalPose.zoom <= MIN_CARD_ZOOM}
+                    className="p-1 text-[#C6A15A] hover:text-[#E8C982] disabled:opacity-40"
+                  >
+                    <ZoomOut className="size-3.5" />
+                  </button>
+                  <span className="min-w-10 text-center font-mono text-[11px] text-white">
+                    {Math.round(modalPose.zoom * 100)}%
+                  </span>
+                  <button
+                    type="button"
+                    aria-label="Zoom in 3D card"
+                    onClick={() =>
+                      setModalPose((prev) => ({
+                        ...prev,
+                        zoom: Math.round(Math.min(MAX_CARD_ZOOM, prev.zoom + 0.15) * 100) / 100,
+                        nonce: prev.nonce + 1,
+                      }))
+                    }
+                    disabled={modalPose.zoom >= MAX_CARD_ZOOM}
+                    className="p-1 text-[#C6A15A] hover:text-[#E8C982] disabled:opacity-40"
+                  >
+                    <ZoomIn className="size-3.5" />
+                  </button>
+                </div>
+                {!prefersReducedMotion && (
+                  <Button
+                    type="button"
+                    size="xs"
+                    variant="outline"
+                    aria-pressed={modalPose.autoRotate}
+                    onClick={() =>
+                      setModalPose((prev) => ({
+                        ...prev,
+                        autoRotate: !prev.autoRotate,
+                        nonce: prev.nonce + 1,
+                      }))
+                    }
+                    className={cn(
+                      "border-[#C6A15A]/35 bg-[#15171D] text-white hover:border-[#E8C982] hover:bg-[#1B1E27] hover:text-white",
+                      modalPose.autoRotate && "border-[#E8C982] bg-[#C6A15A] text-[#090B10] hover:bg-[#D8B46A]",
+                    )}
+                  >
+                    {modalPose.autoRotate ? <Pause className="size-3" /> : <Play className="size-3" />}
+                    {modalPose.autoRotate ? "Pause" : "Auto-Rotate"}
+                  </Button>
+                )}
+              </div>
+            </div>
+          </DialogContent>
+        </Dialog>
       )}
     </div>
   );
