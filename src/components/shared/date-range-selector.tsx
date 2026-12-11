@@ -1,6 +1,6 @@
 "use client";
 
-import { CalendarDays } from "lucide-react";
+import { LuCalendarDays as CalendarDays } from "react-icons/lu";
 
 import { Button } from "@/components/ui/button";
 import {

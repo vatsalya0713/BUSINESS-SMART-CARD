@@ -1,6 +1,6 @@
 "use client";
 
-import { Edit3, Plus } from "lucide-react";
+import { LuPencil as Edit3, LuPlus as Plus } from "react-icons/lu";
 import { useEffect, useMemo, useState } from "react";
 import { toast } from "sonner";
 

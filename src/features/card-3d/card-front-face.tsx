@@ -1,6 +1,6 @@
 "use client";
 
-import { Wifi } from "lucide-react";
+import { LuWifi as Wifi } from "react-icons/lu";
 
 import { TEMPLATE_FONTS } from "@/config/template-fonts";
 import { initials } from "@/lib/format";
@@ -97,28 +97,57 @@ function TemplatePrintedArtwork({
         </svg>
       );
 
-    case "clinic-care-seal":
+    case "clinic-care-seal": {
+      const waveColor = isDark ? foilStroke : accentColor;
       return (
-        <svg
-          aria-hidden
-          viewBox="0 0 420 260"
-          preserveAspectRatio="none"
-          className="pointer-events-none absolute inset-0 h-full w-full"
-        >
-          <path
-            d="M-10,225 C115,245 260,185 430,212 L430,265 L-10,265 Z"
-            fill={accentColor}
-            fillOpacity={0.11}
+        <>
+          <div
+            aria-hidden
+            className="pointer-events-none absolute inset-y-0 left-0 w-[4px]"
+            style={{
+              background: `linear-gradient(180deg, ${waveColor} 0%, #C69A43 52%, ${waveColor} 100%)`,
+            }}
           />
-          <path
-            d="M-10,225 C120,242 260,188 430,212"
-            fill="none"
-            stroke={accentColor}
-            strokeOpacity={0.35}
-            strokeWidth="1.15"
-          />
-        </svg>
+          <svg
+            aria-hidden
+            viewBox="0 0 420 260"
+            preserveAspectRatio="none"
+            className="pointer-events-none absolute inset-0 h-full w-full"
+          >
+            <circle
+              cx="364"
+              cy="196"
+              r="58"
+              fill="none"
+              stroke={waveColor}
+              strokeOpacity="0.16"
+              strokeWidth="1.2"
+            />
+            <path
+              d="M-10,224 C115,244 260,186 430,214 L430,265 L-10,265 Z"
+              fill={waveColor}
+              fillOpacity={0.12}
+            />
+            <path
+              d="M-10,224 C120,240 260,188 430,214"
+              fill="none"
+              stroke={waveColor}
+              strokeOpacity={0.42}
+              strokeWidth="1.15"
+            />
+            <path
+              d="M250,214 L274,214 L282,198 L291,230 L300,204 L308,214 L338,214"
+              fill="none"
+              stroke={waveColor}
+              strokeOpacity={0.56}
+              strokeWidth="1.35"
+              strokeLinecap="round"
+              strokeLinejoin="round"
+            />
+          </svg>
+        </>
       );
+    }
 
     case "meridian-band":
     case "studio-folio-frame":
@@ -379,11 +408,12 @@ export function PhysicalCardFrontFace({
             style={{ borderColor: appearance.materialConfig.foilColor ?? appearance.accentColor }}
           />
         ) : (
-          surfaceMode === "standard" &&
-          !compactPreview && (
+          surfaceMode === "standard" && (
             <div
               aria-hidden
-              className="flex size-13 shrink-0 items-center justify-center rounded-full border text-base font-bold shadow-sm sm:size-14 sm:text-lg"
+              className={`flex shrink-0 items-center justify-center rounded-full border font-bold shadow-sm ${
+                compactPreview ? "size-10 text-sm" : "size-13 text-base sm:size-14 sm:text-lg"
+              }`}
               style={{
                 borderColor: appearance.materialConfig.foilColor ?? appearance.accentColor,
                 background: `linear-gradient(135deg, ${appearance.accentColor}26 0%, ${appearance.accentColor}0D 100%)`,
@@ -396,10 +426,10 @@ export function PhysicalCardFrontFace({
         )}
 
         <div className="min-w-0 flex-1">
-          {isHeritageOrLuxury && !compactPreview && (
+          {isHeritageOrLuxury && (
             <div
               aria-hidden
-              className="mb-2 h-[1.5px] w-10"
+              className={compactPreview ? "mb-1 h-[1.5px] w-7" : "mb-2 h-[1.5px] w-10"}
               style={{
                 backgroundColor: appearance.materialConfig.foilColor ?? appearance.accentColor,
                 opacity: 0.72,
@@ -411,7 +441,7 @@ export function PhysicalCardFrontFace({
           <p
             className={`truncate tracking-tight ${
               isHeritageOrLuxury ? "font-semibold" : "font-bold"
-            } ${compactPreview ? "text-sm leading-tight" : "text-[19px] leading-tight sm:text-[22px]"}`}
+            } ${compactPreview ? "text-[15px] leading-tight" : "text-[19px] leading-tight sm:text-[22px]"}`}
             style={nameStyle}
           >
             {card.profile.fullName}
@@ -428,9 +458,11 @@ export function PhysicalCardFrontFace({
             </p>
           )}
 
-          {!compactPreview && card.business.tagline && (
+          {card.business.tagline && (
             <p
-              className="mt-1.5 line-clamp-1 text-[11px] leading-snug"
+              className={`line-clamp-1 leading-snug ${
+                compactPreview ? "mt-1 text-[9.5px]" : "mt-1.5 text-[11px]"
+              }`}
               style={{ color: appearance.mutedTextColor, opacity: 0.86 }}
             >
               {card.business.tagline}
@@ -442,17 +474,19 @@ export function PhysicalCardFrontFace({
       {/* Authentic printed bottom micro-imprint (no web UI buttons) */}
       <div
         aria-hidden
-        className={`relative z-10 flex items-center justify-between border-t tracking-[0.16em] uppercase ${
-          compactPreview ? "mt-0.5 pt-1 text-[7.5px]" : "mt-1 pt-2 text-[9px]"
+        className={`relative z-10 flex items-center justify-between gap-2 border-t tracking-[0.15em] uppercase ${
+          compactPreview ? "mt-0.5 pt-1.5 text-[7.5px]" : "mt-1 pt-2 text-[9px]"
         }`}
         style={{ borderColor: appearance.innerBorderColor, color: appearance.mutedTextColor }}
       >
         <span className="truncate font-mono">/{card.slug}</span>
         <span
-          className="shrink-0 font-semibold"
+          className="max-w-[48%] truncate font-semibold"
           style={{ color: appearance.materialConfig.foilColor ?? appearance.accentColor }}
         >
-          {compactPreview ? initials(card.business.companyName || card.profile.fullName) : appearance.materialConfig.materialType.replace("-", " ")}
+          {compactPreview
+            ? card.contact.address || initials(card.business.companyName || card.profile.fullName)
+            : appearance.materialConfig.materialType.replace("-", " ")}
         </span>
       </div>
     </div>

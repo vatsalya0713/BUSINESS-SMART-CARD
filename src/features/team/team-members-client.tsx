@@ -1,6 +1,6 @@
 "use client";
 
-import { Plus, Trash2, Users } from "lucide-react";
+import { LuPlus as Plus, LuTrash2 as Trash2, LuUsers as Users } from "react-icons/lu";
 import { useMemo, useState } from "react";
 import { toast } from "sonner";
 

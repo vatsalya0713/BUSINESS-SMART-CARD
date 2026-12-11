@@ -1,7 +1,7 @@
 "use client";
 
 import type { RefObject } from "react";
-import { ChevronDown, ChevronUp } from "lucide-react";
+import { LuChevronDown as ChevronDown, LuChevronUp as ChevronUp } from "react-icons/lu";
 
 import { MarbleDisplayPlatform } from "./marble-display-platform";
 import { PhysicalTemplateCard3D } from "./physical-template-card-3d";

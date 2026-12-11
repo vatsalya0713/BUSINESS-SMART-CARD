@@ -1,22 +1,7 @@
 "use client";
 
 import { zodResolver } from "@hookform/resolvers/zod";
-import {
-  Check,
-  Clock,
-  Copy,
-  Download,
-  ExternalLink,
-  Globe,
-  Mail,
-  MapPin,
-  MessageCircle,
-  Navigation,
-  Phone,
-  Send,
-  Share2,
-  Star,
-} from "lucide-react";
+import { LuCheck as Check, LuClock as Clock, LuCopy as Copy, LuDownload as Download, LuExternalLink as ExternalLink, LuGlobe as Globe, LuMail as Mail, LuMapPin as MapPin, LuNavigation as Navigation, LuPhone as Phone, LuSend as Send, LuShare2 as Share2, LuStar as Star } from "react-icons/lu";
 import Image from "next/image";
 import Link from "next/link";
 import { useState, useSyncExternalStore } from "react";
@@ -24,7 +9,7 @@ import { useForm } from "react-hook-form";
 import { toast } from "sonner";
 import { z } from "zod";
 
-import { SocialPlatformIcon } from "@/components/shared/social-icon";
+import { SocialPlatformIcon, WhatsAppIcon } from "@/components/shared/social-icon";
 import { usePublicCardUrl } from "@/hooks/use-public-card-url";
 import { initials } from "@/lib/format";
 import { directionsHref, mailtoHref, prettyUrl, telHref, toSafeWebUrl, whatsappHref } from "@/lib/safe-url";
@@ -202,7 +187,7 @@ export function CardActionStrip({
             className="flex min-h-11 items-center justify-center gap-2 px-3 text-xs font-semibold transition-transform hover:-translate-y-0.5 active:scale-[0.98]"
           >
             <span className="flex size-5 items-center justify-center rounded-full bg-emerald-500/12 text-emerald-600">
-              <MessageCircle className="size-3" />
+              <WhatsAppIcon className="size-3" />
             </span>
             WhatsApp
           </a>

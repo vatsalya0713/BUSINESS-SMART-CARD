@@ -3,7 +3,7 @@
 import * as React from "react"
 import { cn } from "cn"
 import { Checkbox as CheckboxPrimitive } from "radix-ui"
-import { CheckIcon } from "lucide-react"
+import { LuCheck as CheckIcon } from "react-icons/lu";
 
 function Checkbox({
   className,

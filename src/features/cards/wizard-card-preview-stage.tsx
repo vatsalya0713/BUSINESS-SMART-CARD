@@ -1,19 +1,6 @@
 "use client";
 
-import {
-  BatteryFull,
-  Box,
-  CheckCircle2,
-  Globe,
-  Lock,
-  Monitor,
-  QrCode,
-  ShieldCheck,
-  Signal,
-  Smartphone,
-  Sparkles,
-  Wifi,
-} from "lucide-react";
+import { LuAward as Award, LuBatteryFull as BatteryFull, LuBox as Box, LuCircleCheck as CheckCircle2, LuGlobe as Globe, LuLock as Lock, LuMonitor as Monitor, LuQrCode as QrCode, LuShieldCheck as ShieldCheck, LuSignal as Signal, LuSmartphone as Smartphone, LuWifi as Wifi } from "react-icons/lu";
 
 import { Interactive3DTemplatePreview } from "@/features/card-3d/interactive-3d-template-preview";
 import { resolvePhysicalCardAppearance } from "@/features/card-3d/materials";
@@ -192,7 +179,7 @@ export function WizardCardPreviewStage({
             {/* Right: Mobile Publication & Identity Summary */}
             <div className="space-y-3 rounded-2xl border border-[#E9DDCC] bg-white/95 p-5 shadow-xs dark:border-border dark:bg-card">
               <div className="inline-flex items-center gap-1.5 rounded-full border border-[#C69A43]/40 bg-[#FFF9F1] px-2.5 py-0.5 text-[10px] font-semibold uppercase tracking-[0.14em] text-[#8A5A1A] dark:bg-secondary dark:text-gold-light">
-                <Sparkles className="size-3 text-[#C69A43]" />
+                <Award className="size-3 text-[#C69A43]" />
                 Mobile Experience Ready
               </div>
               <h3 className="font-heading text-xl font-medium text-[#101F3C] dark:text-foreground">

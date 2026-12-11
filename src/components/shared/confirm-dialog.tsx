@@ -1,7 +1,7 @@
 "use client";
 
 import { useState, type ReactNode } from "react";
-import { Loader2 } from "lucide-react";
+import { LuLoaderCircle as Loader2 } from "react-icons/lu";
 
 import {
   AlertDialog,

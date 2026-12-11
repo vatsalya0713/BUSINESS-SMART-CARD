@@ -2,7 +2,6 @@ import type { Metadata } from "next";
 import { cookies } from "next/headers";
 import Link from "next/link";
 import { redirect } from "next/navigation";
-import { Sparkles } from "lucide-react";
 
 import { AppSidebar } from "@/components/layout/app-sidebar";
 import { AppTopbar } from "@/components/layout/app-topbar";
@@ -67,8 +66,8 @@ export default async function DashboardLayout({ children }: LayoutProps<"/dashbo
         primaryAction={{ label: "Create New Card", href: "/dashboard/cards/create" }}
         footerCard={
           <div className="mb-1 rounded-lg border bg-subtle p-3">
-            <p className="flex items-center gap-1.5 text-xs font-semibold">
-              <Sparkles className="size-3.5 text-violet" /> {activePlan.name} plan
+            <p className="text-xs font-semibold text-foreground">
+              {activePlan.name} plan
             </p>
             <p className="mt-1 text-xs text-muted-foreground">
               {cardsSummary ? `${cardsSummary} ` : ""}

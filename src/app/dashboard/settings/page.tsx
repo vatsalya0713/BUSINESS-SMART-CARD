@@ -1,6 +1,6 @@
 "use client";
 
-import { Save, ShieldAlert } from "lucide-react";
+import { LuSave as Save, LuShieldAlert as ShieldAlert } from "react-icons/lu";
 import { useTheme } from "next-themes";
 import { useEffect, useState } from "react";
 import { toast } from "sonner";

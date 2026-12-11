@@ -1,19 +1,11 @@
 "use client";
 
-import {
-  Download,
-  Eye,
-  Inbox,
-  Mail,
-  MessageCircle,
-  Phone,
-  QrCode,
-  Users,
-} from "lucide-react";
+import { LuDownload as Download, LuEye as Eye, LuInbox as Inbox, LuMail as Mail, LuPhone as Phone, LuQrCode as QrCode, LuUsers as Users } from "react-icons/lu";
 import { useEffect, useState } from "react";
 
 import { AreaChart, BarChart, DonutChart } from "@/components/charts";
 import { DateRangeSelector, rangeFromPreset } from "@/components/shared/date-range-selector";
+import { WhatsAppIcon } from "@/components/shared/social-icon";
 import { StatCard } from "@/components/shared/stat-card";
 import { DemoDataNotice, PageHeader, SectionCard } from "@/components/shared/states";
 import { services } from "@/services";
@@ -23,7 +15,7 @@ const METRIC_ICONS = {
   views: Eye,
   uniqueVisitors: Users,
   qrScans: QrCode,
-  whatsappClicks: MessageCircle,
+  whatsappClicks: WhatsAppIcon,
   callClicks: Phone,
   emailClicks: Mail,
   contactDownloads: Download,

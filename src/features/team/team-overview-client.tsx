@@ -1,6 +1,6 @@
 "use client";
 
-import { Building2, Save, Upload, Users } from "lucide-react";
+import { LuBuilding2 as Building2, LuSave as Save, LuUpload as Upload, LuUsers as Users } from "react-icons/lu";
 import Link from "next/link";
 import { useState } from "react";
 import { toast } from "sonner";

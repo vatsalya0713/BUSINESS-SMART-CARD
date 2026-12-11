@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { ArrowLeft, ArrowRight, Box, Eye, Move, RotateCcw, RotateCw, Sparkles } from "lucide-react";
+import { LuArrowLeft as ArrowLeft, LuArrowRight as ArrowRight, LuBox as Box, LuEye as Eye, LuLayers as Layers, LuMove as Move, LuRotateCcw as RotateCcw, LuRotateCw as RotateCw } from "react-icons/lu";
 
 import { StatusBadge } from "@/components/shared/status-badge";
 import { Button } from "@/components/ui/button";
@@ -49,7 +49,7 @@ export function ActiveTemplateInfo({
               {categoryLabel(activeEntry.tpl.category)}
             </span>
             <span className="hidden items-center gap-1 rounded-md border border-[#C69A43]/35 bg-[#F8F2E9] px-2 py-0.5 text-[11px] font-medium text-[#101F3C] sm:inline-flex">
-              <Sparkles className="size-3 text-[#C69A43]" />
+              <Layers className="size-3 text-[#C69A43]" />
               {activeEntry.appearance.finishLabel}
             </span>
           </div>

@@ -1,6 +1,6 @@
 "use client";
 
-import { Download } from "lucide-react";
+import { LuDownload as Download } from "react-icons/lu";
 import { useEffect, useState } from "react";
 import { toast } from "sonner";
 

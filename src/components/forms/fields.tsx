@@ -1,6 +1,6 @@
 "use client";
 
-import { Eye, EyeOff } from "lucide-react";
+import { LuEye as Eye, LuEyeOff as EyeOff } from "react-icons/lu";
 import { useId, useState, type ReactNode } from "react";
 import {
   Controller,

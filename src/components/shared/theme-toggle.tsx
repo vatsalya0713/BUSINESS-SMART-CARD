@@ -1,6 +1,6 @@
 "use client";
 
-import { Monitor, Moon, Sun } from "lucide-react";
+import { LuMonitor as Monitor, LuMoon as Moon, LuSun as Sun } from "react-icons/lu";
 import { useTheme } from "next-themes";
 import { useSyncExternalStore } from "react";
 

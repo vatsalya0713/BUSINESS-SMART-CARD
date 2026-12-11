@@ -1,16 +1,7 @@
 "use client";
 
 import { zodResolver } from "@hookform/resolvers/zod";
-import {
-  Contact as ContactIcon,
-  Download,
-  Eye,
-  Mail,
-  Pencil,
-  Phone,
-  Plus,
-  Trash2,
-} from "lucide-react";
+import { LuContact as ContactIcon, LuDownload as Download, LuEye as Eye, LuMail as Mail, LuPencil as Pencil, LuPhone as Phone, LuPlus as Plus, LuTrash2 as Trash2 } from "react-icons/lu";
 import { useMemo, useState } from "react";
 import { useForm } from "react-hook-form";
 import { toast } from "sonner";

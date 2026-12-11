@@ -2,7 +2,7 @@
 
 import { useRef, useState } from "react";
 import { motion, useReducedMotion } from "framer-motion";
-import { ArrowRight, Inbox } from "lucide-react";
+import { LuArrowRight as ArrowRight, LuInbox as Inbox } from "react-icons/lu";
 
 import { useRevealedInViewport } from "../motion-utils";
 

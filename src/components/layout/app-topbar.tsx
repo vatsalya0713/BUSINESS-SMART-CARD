@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
-import { Bell, CheckCheck, ExternalLink } from "lucide-react";
+import { LuBell as Bell, LuCheckCheck as CheckCheck, LuExternalLink as ExternalLink } from "react-icons/lu";
 import { Fragment, useState, type ReactNode } from "react";
 
 import { ThemeToggle } from "@/components/shared/theme-toggle";

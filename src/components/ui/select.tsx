@@ -3,7 +3,7 @@
 import * as React from "react"
 import { cn } from "cn"
 import { Select as SelectPrimitive } from "radix-ui"
-import { ChevronDownIcon, CheckIcon, ChevronUpIcon } from "lucide-react"
+import { LuChevronDown as ChevronDownIcon, LuCheck as CheckIcon, LuChevronUp as ChevronUpIcon } from "react-icons/lu";
 
 function Select({
   ...props

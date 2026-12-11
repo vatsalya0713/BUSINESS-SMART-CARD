@@ -2,7 +2,7 @@
 
 import { useRef, useState } from "react";
 import { motion, useReducedMotion } from "framer-motion";
-import { CheckCircle2, ScanLine } from "lucide-react";
+import { LuCircleCheck as CheckCircle2, LuScanLine as ScanLine } from "react-icons/lu";
 
 import { useViewportVisibility } from "../motion-utils";
 

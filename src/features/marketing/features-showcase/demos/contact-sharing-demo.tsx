@@ -2,11 +2,12 @@
 
 import { useState } from "react";
 import { motion, useReducedMotion } from "framer-motion";
-import { Copy, Download, Mail, MapPin, MessageCircle, Phone, Share2 } from "lucide-react";
+import { LuCopy as Copy, LuDownload as Download, LuMail as Mail, LuMapPin as MapPin, LuPhone as Phone, LuShare2 as Share2 } from "react-icons/lu";
+import { WhatsAppIcon } from "@/components/shared/social-icon";
 
 const ACTIONS = [
   { id: "call", label: "Call", detail: "Direct dial +91 98201 44120", icon: Phone },
-  { id: "whatsapp", label: "WhatsApp", detail: "Pre-filled business chat opens", icon: MessageCircle },
+  { id: "whatsapp", label: "WhatsApp", detail: "Pre-filled business chat opens", icon: WhatsAppIcon },
   { id: "email", label: "Email", detail: "Opens client composer instantly", icon: Mail },
   { id: "directions", label: "Directions", detail: "Launches Maps pin location", icon: MapPin },
   { id: "vcf", label: "Save .vcf", detail: "RFC 3.0 phonebook contact", icon: Download },

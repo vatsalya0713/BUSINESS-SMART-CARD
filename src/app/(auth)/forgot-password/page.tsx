@@ -1,7 +1,7 @@
 "use client";
 
 import { zodResolver } from "@hookform/resolvers/zod";
-import { ArrowLeft, Loader2, MailCheck } from "lucide-react";
+import { LuArrowLeft as ArrowLeft, LuLoaderCircle as Loader2, LuMailCheck as MailCheck } from "react-icons/lu";
 import Link from "next/link";
 import { useState } from "react";
 import { useForm } from "react-hook-form";

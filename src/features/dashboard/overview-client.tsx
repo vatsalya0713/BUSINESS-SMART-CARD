@@ -1,6 +1,6 @@
 "use client";
 
-import { ArrowUpRight, CheckCircle2, Eye, FileEdit, IdCard, Inbox, LayoutTemplate, Plus, QrCode, Users } from "lucide-react";
+import { LuArrowUpRight as ArrowUpRight, LuCircleCheck as CheckCircle2, LuEye as Eye, LuFilePenLine as FileEdit, LuIdCard as IdCard, LuInbox as Inbox, LuLayoutTemplate as LayoutTemplate, LuPlus as Plus, LuQrCode as QrCode, LuUsers as Users } from "react-icons/lu";
 import Link from "next/link";
 import { useState } from "react";
 

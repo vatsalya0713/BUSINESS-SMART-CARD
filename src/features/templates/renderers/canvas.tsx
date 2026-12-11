@@ -1,6 +1,6 @@
 "use client";
 
-import { ArrowUpRight } from "lucide-react";
+import { LuArrowUpRight as ArrowUpRight } from "react-icons/lu";
 import { CardActionStrip, CardAvatar, CardFooterBar, CardSectionsList } from "../components/card-sections";
 import { headingStyleFromTokens, rootStyleFromTokens, SPACING_GAP } from "../components/token-styles";
 import type { TemplateRendererProps } from "./types";

@@ -17,27 +17,7 @@ import {
   verticalListSortingStrategy,
 } from "@dnd-kit/sortable";
 import { CSS } from "@dnd-kit/utilities";
-import {
-  AlertCircle,
-  ArrowDown,
-  ArrowLeft,
-  ArrowUp,
-  Box,
-  Check,
-  Clock,
-  Eye,
-  EyeOff,
-  GripVertical,
-  Loader2,
-  Monitor,
-  Plus,
-  Redo2,
-  RefreshCw,
-  RotateCcw,
-  Save,
-  Smartphone,
-  Undo2,
-} from "lucide-react";
+import { LuCircleAlert as AlertCircle, LuArrowDown as ArrowDown, LuArrowLeft as ArrowLeft, LuArrowUp as ArrowUp, LuBox as Box, LuCheck as Check, LuClock as Clock, LuEye as Eye, LuEyeOff as EyeOff, LuGripVertical as GripVertical, LuLoaderCircle as Loader2, LuMonitor as Monitor, LuPlus as Plus, LuRedo2 as Redo2, LuRefreshCw as RefreshCw, LuRotateCcw as RotateCcw, LuSave as Save, LuSmartphone as Smartphone, LuUndo2 as Undo2 } from "react-icons/lu";
 import dynamic from "next/dynamic";
 import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useMemo, useState } from "react";

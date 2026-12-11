@@ -14,7 +14,7 @@ export interface FeatureHighlight {
     | "bar-chart-3"
     | "users"
     | "nfc"
-    | "sparkles";
+    | "languages";
 }
 
 export const MARKETING_FEATURES: FeatureHighlight[] = [
@@ -87,7 +87,7 @@ export const MARKETING_FEATURES: FeatureHighlight[] = [
     badge: "Coming Soon",
     description: "Draft compelling bios, service descriptions and translated cards in Indian & global languages.",
     highlights: ["Bio & tagline suggestions", "Multi-language card translation", "Smart follow-up message drafts"],
-    iconName: "sparkles",
+    iconName: "languages",
   },
 ];
 

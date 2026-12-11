@@ -1,6 +1,6 @@
 "use client";
 
-import { MailPlus, RefreshCw, XCircle } from "lucide-react";
+import { LuMailPlus as MailPlus, LuRefreshCw as RefreshCw, LuCircleX as XCircle } from "react-icons/lu";
 import { useState } from "react";
 import { toast } from "sonner";
 

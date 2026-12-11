@@ -2,7 +2,7 @@
 
 import { useRef, useState } from "react";
 import { motion, useReducedMotion } from "framer-motion";
-import { CheckCircle2, Smartphone, Wifi } from "lucide-react";
+import { LuCircleCheck as CheckCircle2, LuSmartphone as Smartphone, LuWifi as Wifi } from "react-icons/lu";
 
 import { useViewportVisibility } from "../motion-utils";
 

@@ -1,20 +1,10 @@
 "use client";
 
-import {
-  Download,
-  ExternalLink,
-  FileText,
-  Globe,
-  Mail,
-  MapPin,
-  MessageCircle,
-  Phone,
-  Share2,
-} from "lucide-react";
+import { LuDownload as Download, LuExternalLink as ExternalLink, LuFileText as FileText, LuGlobe as Globe, LuMail as Mail, LuMapPin as MapPin, LuPhone as Phone, LuShare2 as Share2 } from "react-icons/lu";
 import { useState } from "react";
 import { toast } from "sonner";
 
-import { SocialPlatformIcon } from "@/components/shared/social-icon";
+import { SocialPlatformIcon, WhatsAppIcon } from "@/components/shared/social-icon";
 import { Button } from "@/components/ui/button";
 import { CardPdfExportDialog } from "@/features/cards/card-pdf-export-dialog";
 import { CardShareDialog } from "@/features/templates/components/card-share-dialog";
@@ -93,7 +83,7 @@ export function PublicCardContactActions({
               className="min-h-11 justify-center rounded-xl border-[#C6A15A]/35 bg-[#15171D] px-3 text-xs font-medium text-white transition-colors hover:border-[#E8C982] hover:bg-[#1B1E27] hover:text-white lg:h-10 lg:min-h-10"
             >
               <a href={wa} target="_blank" rel="noopener noreferrer">
-                <MessageCircle className="size-3.5 shrink-0 text-[#C6A15A]" />
+                <WhatsAppIcon className="size-3.5 shrink-0 text-[#C6A15A]" />
                 <span>WhatsApp</span>
               </a>
             </Button>
@@ -227,7 +217,7 @@ export function PublicCardContactActions({
               rel="noopener noreferrer"
               className="flex min-h-11 flex-1 items-center justify-center gap-1.5 whitespace-nowrap rounded-lg border border-[#C6A15A]/35 bg-[#15171D] px-2.5 text-[11px] font-semibold text-white"
             >
-              <MessageCircle className="size-3.5 shrink-0 text-[#C6A15A]" /> WhatsApp
+              <WhatsAppIcon className="size-3.5 shrink-0 text-[#C6A15A]" /> WhatsApp
             </a>
           )}
           {tel && (

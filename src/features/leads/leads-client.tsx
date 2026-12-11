@@ -1,21 +1,7 @@
 "use client";
 
 import { zodResolver } from "@hookform/resolvers/zod";
-import {
-  ArrowUpRight,
-  CalendarClock,
-  CheckCircle2,
-  Download,
-  Inbox,
-  Mail,
-  MessageCircle,
-  Phone,
-  Plus,
-  Sparkles,
-  Trash2,
-  UserPlus,
-  XCircle,
-} from "lucide-react";
+import { LuArrowUpRight as ArrowUpRight, LuCalendarClock as CalendarClock, LuCircleCheck as CheckCircle2, LuDownload as Download, LuInbox as Inbox, LuMail as Mail, LuPhone as Phone, LuPlus as Plus, LuTrash2 as Trash2, LuUserPlus as UserPlus, LuCircleX as XCircle } from "react-icons/lu";
 import Link from "next/link";
 import { useMemo, useState } from "react";
 import { useForm } from "react-hook-form";
@@ -24,6 +10,7 @@ import type { z } from "zod";
 
 import { ConfirmDialog } from "@/components/shared/confirm-dialog";
 import { SearchInput } from "@/components/shared/search-input";
+import { WhatsAppIcon } from "@/components/shared/social-icon";
 import { StatCard } from "@/components/shared/stat-card";
 import { EmptyState, PageHeader } from "@/components/shared/states";
 import { StatusBadge } from "@/components/shared/status-badge";
@@ -470,7 +457,7 @@ export function LeadsClient({
       {/* Pipeline KPI Strip */}
       <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-6">
         <StatCard label="Total Leads" value={metrics.total} icon={Inbox} index={0} />
-        <StatCard label="New" value={metrics.newCount} icon={Sparkles} index={1} />
+        <StatCard label="New" value={metrics.newCount} icon={Inbox} index={1} />
         <StatCard label="Contacted" value={metrics.contactedCount} icon={Phone} index={2} />
         <StatCard label="Qualified / Proposal" value={metrics.qualifiedCount} icon={CalendarClock} index={3} />
         <StatCard label="Converted" value={metrics.convertedCount} icon={CheckCircle2} index={4} />
@@ -794,7 +781,7 @@ export function LeadsClient({
                 {whatsappHref(selected.phone) && (
                   <Button size="sm" variant="outline" asChild>
                     <a href={whatsappHref(selected.phone)!} target="_blank" rel="noopener noreferrer">
-                      <MessageCircle className="text-emerald-600" /> WhatsApp
+                      <WhatsAppIcon className="text-emerald-600" /> WhatsApp
                     </a>
                   </Button>
                 )}

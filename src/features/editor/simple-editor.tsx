@@ -1,24 +1,6 @@
 "use client";
 
-import {
-  AlertCircle,
-  ArrowDown,
-  ArrowLeft,
-  ArrowUp,
-  Box,
-  Check,
-  Clock,
-  ExternalLink,
-  Eye,
-  EyeOff,
-  Loader2,
-  Plus,
-  RefreshCw,
-  Save,
-  Sliders,
-  Smartphone,
-  Trash2,
-} from "lucide-react";
+import { LuCircleAlert as AlertCircle, LuArrowDown as ArrowDown, LuArrowLeft as ArrowLeft, LuArrowUp as ArrowUp, LuBox as Box, LuCheck as Check, LuClock as Clock, LuExternalLink as ExternalLink, LuEye as Eye, LuEyeOff as EyeOff, LuLoaderCircle as Loader2, LuPlus as Plus, LuRefreshCw as RefreshCw, LuSave as Save, LuSlidersVertical as Sliders, LuSmartphone as Smartphone, LuTrash2 as Trash2 } from "react-icons/lu";
 import dynamic from "next/dynamic";
 import Link from "next/link";
 import { useCallback, useEffect, useMemo, useState } from "react";

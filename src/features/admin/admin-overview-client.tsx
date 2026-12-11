@@ -1,17 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import {
-  Activity,
-  ArrowUpRight,
-  Building2,
-  CreditCard,
-  IdCard,
-  Nfc,
-  Receipt,
-  Users,
-  WalletCards,
-} from "lucide-react";
+import { LuActivity as Activity, LuArrowUpRight as ArrowUpRight, LuBuilding2 as Building2, LuCreditCard as CreditCard, LuIdCard as IdCard, LuNfc as Nfc, LuReceipt as Receipt, LuUsers as Users, LuWalletCards as WalletCards } from "react-icons/lu";
 
 import { AreaChart, DonutChart } from "@/components/charts";
 import { StatCard } from "@/components/shared/stat-card";

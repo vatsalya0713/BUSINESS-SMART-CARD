@@ -1,6 +1,6 @@
 "use client";
 
-import { ArrowLeft, ArrowRight, Building2, CheckCircle2, Loader2, User as UserIcon } from "lucide-react";
+import { LuArrowLeft as ArrowLeft, LuArrowRight as ArrowRight, LuBuilding2 as Building2, LuCircleCheck as CheckCircle2, LuLoaderCircle as Loader2, LuUser as UserIcon } from "react-icons/lu";
 import Link from "next/link";
 import { useState } from "react";
 import { toast } from "sonner";

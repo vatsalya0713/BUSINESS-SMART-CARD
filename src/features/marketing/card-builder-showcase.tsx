@@ -1,6 +1,6 @@
 "use client";
 
-import { ArrowRight, Check, Layers, Palette, SlidersHorizontal, Sparkles, Type } from "lucide-react";
+import { LuArrowRight as ArrowRight, LuCheck as Check, LuLayers as Layers, LuPalette as Palette, LuSlidersHorizontal as SlidersHorizontal, LuType as Type } from "react-icons/lu";
 import Link from "next/link";
 import { useMemo, useState } from "react";
 
@@ -312,7 +312,7 @@ export function CardBuilderShowcase({
       {/* Right: Feature Copy & CTA */}
       <div className="min-w-0 space-y-5">
         <p className="inline-flex items-center gap-1.5 rounded-full border border-gold/40 bg-gold/10 px-3 py-1 text-[11px] font-semibold tracking-[0.1em] text-[#8c6821] uppercase dark:text-gold-light">
-          <Sparkles className="size-3.5 text-gold" /> Simple &amp; Advanced Studio
+          <Layers className="size-3.5 text-gold" /> Simple &amp; Advanced Studio
         </p>
         <h2 className="type-h1 text-foreground">Design Your Card, Your Way</h2>
         <p className="type-body text-muted-foreground">

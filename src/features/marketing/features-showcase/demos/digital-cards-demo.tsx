@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 import { motion, useReducedMotion } from "framer-motion";
-import { Check, Download, Globe, Mail, Phone, RotateCw } from "lucide-react";
+import { LuCheck as Check, LuDownload as Download, LuGlobe as Globe, LuMail as Mail, LuPhone as Phone, LuRotateCw as RotateCw } from "react-icons/lu";
 
 import { PhysicalCardBackFace } from "@/features/card-3d/card-back-face";
 import { PhysicalCardFrontFace } from "@/features/card-3d/card-front-face";

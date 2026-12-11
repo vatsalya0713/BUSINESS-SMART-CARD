@@ -1,7 +1,7 @@
 import * as React from "react"
 import { cn } from "cn"
 import { Slot } from "radix-ui"
-import { ChevronRightIcon, MoreHorizontalIcon } from "lucide-react"
+import { LuChevronRight as ChevronRightIcon, LuEllipsis as MoreHorizontalIcon } from "react-icons/lu";
 
 function Breadcrumb({ className, ...props }: React.ComponentProps<"nav">) {
   return (

@@ -1,6 +1,6 @@
 "use client";
 
-import { AlertTriangle, Check, CreditCard, Download } from "lucide-react";
+import { LuTriangleAlert as AlertTriangle, LuCheck as Check, LuCreditCard as CreditCard, LuDownload as Download } from "react-icons/lu";
 import { useState } from "react";
 import { toast } from "sonner";
 

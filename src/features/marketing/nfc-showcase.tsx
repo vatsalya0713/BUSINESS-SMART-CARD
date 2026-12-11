@@ -1,6 +1,6 @@
 "use client";
 
-import { ArrowRight, CheckCircle2, Nfc, QrCode } from "lucide-react";
+import { LuArrowRight as ArrowRight, LuCircleCheck as CheckCircle2, LuNfc as Nfc, LuQrCode as QrCode } from "react-icons/lu";
 import Link from "next/link";
 import { useState } from "react";
 

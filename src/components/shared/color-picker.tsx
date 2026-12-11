@@ -1,6 +1,6 @@
 "use client";
 
-import { Check } from "lucide-react";
+import { LuCheck as Check } from "react-icons/lu";
 import { useId, useState } from "react";
 
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";

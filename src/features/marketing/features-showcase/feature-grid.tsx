@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { ArrowRight } from "lucide-react";
+import { LuArrowRight as ArrowRight } from "react-icons/lu";
 
 import { Button } from "@/components/ui/button";
 import type { FeatureHighlight } from "@/mocks/marketing";

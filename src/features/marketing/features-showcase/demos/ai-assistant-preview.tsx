@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 import { motion, useReducedMotion } from "framer-motion";
-import { Languages, Sparkles } from "lucide-react";
+import { LuLanguages as Languages } from "react-icons/lu";
 
 const TRANSLATION_PREVIEWS = [
   {
@@ -39,7 +39,7 @@ export function AIAssistantPreview() {
       {/* Header + Language Switcher */}
       <div className="flex flex-wrap items-center justify-between gap-2">
         <span className="inline-flex items-center gap-1.5 text-[10px] font-semibold text-[#101F3C] dark:text-foreground">
-          <Sparkles className="size-3.5 text-[#C69A43]" />
+          <Languages className="size-3.5 text-[#C69A43]" />
           Coming Soon Preview
         </span>
 

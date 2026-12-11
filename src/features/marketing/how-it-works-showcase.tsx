@@ -3,18 +3,9 @@
 import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { motion, useReducedMotion } from "framer-motion";
-import {
-  ArrowRight,
-  Check,
-  CheckCircle2,
-  Download,
-  Layers,
-  MessageCircle,
-  QrCode,
-  Sparkles,
-  Wifi,
-} from "lucide-react";
+import { LuArrowRight as ArrowRight, LuCheck as Check, LuCircleCheck as CheckCircle2, LuDownload as Download, LuLayers as Layers, LuQrCode as QrCode, LuWifi as Wifi } from "react-icons/lu";
 
+import { WhatsAppIcon } from "@/components/shared/social-icon";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
 
@@ -416,7 +407,7 @@ function StagePublishShare({
           <QrCode className="size-2.5 text-[#C69A43]" /> QR Code
         </span>
         <span className="inline-flex items-center gap-1 rounded-md border border-[#E9DDCC] bg-white px-2 py-0.5 text-[8px] font-semibold text-[#101F3C] dark:border-border dark:bg-card dark:text-foreground">
-          <MessageCircle className="size-2.5 text-emerald-600" /> WhatsApp
+          <WhatsAppIcon className="size-2.5 text-emerald-600" /> WhatsApp
         </span>
         <span className="inline-flex items-center gap-1 rounded-md border border-[#E9DDCC] bg-white px-2 py-0.5 text-[8px] font-semibold text-[#101F3C] dark:border-border dark:bg-card dark:text-foreground">
           <Download className="size-2.5 text-[#C69A43]" /> vCard
@@ -498,7 +489,7 @@ export function HowItWorksShowcase() {
         {/* Centered Header */}
         <div className="mx-auto max-w-2xl text-center">
           <p className="type-overline inline-flex items-center gap-1.5 text-[#8C6821] dark:text-gold-light">
-            <Sparkles className="size-3.5" />
+            <Layers className="size-3.5" />
             How It Works
           </p>
           <h2 className="type-h1 mt-2 text-foreground">

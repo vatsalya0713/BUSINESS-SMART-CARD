@@ -1,6 +1,7 @@
 "use client";
 
-import { Blocks, Check, Settings2 } from "lucide-react";
+import { LuBlocks as Blocks, LuCheck as Check, LuSettings2 as Settings2 } from "react-icons/lu";
+import { WhatsAppIcon } from "@/components/shared/social-icon";
 import { useEffect, useState } from "react";
 import { toast } from "sonner";
 
@@ -69,7 +70,11 @@ export default function IntegrationsPage() {
             <div>
               <div className="flex items-start justify-between gap-2">
                 <span className="flex size-10 items-center justify-center rounded-lg bg-primary/10 text-primary">
-                  <Blocks className="size-5" />
+                  {item.key === "whatsapp_cloud" ? (
+                    <WhatsAppIcon className="size-5 text-emerald-600" />
+                  ) : (
+                    <Blocks className="size-5" />
+                  )}
                 </span>
                 <Switch
                   checked={item.enabled}

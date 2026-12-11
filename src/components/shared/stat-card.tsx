@@ -1,7 +1,8 @@
 "use client";
 
-import { ArrowDownRight, ArrowUpRight, type LucideIcon } from "lucide-react";
+import { LuArrowDownRight as ArrowDownRight, LuArrowUpRight as ArrowUpRight } from "react-icons/lu";
 import { motion } from "framer-motion";
+import type { IconType } from "react-icons";
 
 import { formatNumber, formatPercent } from "@/lib/format";
 import { cn } from "@/lib/utils";
@@ -19,7 +20,7 @@ export function StatCard({
   label: string;
   value: number | string;
   change?: number;
-  icon?: LucideIcon;
+  icon?: IconType;
   hint?: string;
   format?: "number" | "compact" | "raw";
   className?: string;

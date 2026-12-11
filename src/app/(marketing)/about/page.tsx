@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { Building2, Globe, ShieldCheck, Users } from "lucide-react";
+import { LuBuilding2 as Building2, LuGlobe as Globe, LuShieldCheck as ShieldCheck, LuUsers as Users } from "react-icons/lu";
 
 import { PageHeader } from "@/components/shared/states";
 import { Button } from "@/components/ui/button";

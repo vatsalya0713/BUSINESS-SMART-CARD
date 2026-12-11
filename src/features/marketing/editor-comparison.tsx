@@ -1,6 +1,6 @@
 "use client";
 
-import { GripVertical, Layers, Palette, SlidersHorizontal, Sparkles } from "lucide-react";
+import { LuGripVertical as GripVertical, LuHistory as History, LuLayers as Layers, LuPalette as Palette, LuSlidersHorizontal as SlidersHorizontal } from "react-icons/lu";
 import { useState } from "react";
 
 import { Badge } from "@/components/ui/badge";
@@ -88,7 +88,7 @@ export function EditorComparison() {
                 <Palette className="size-4 text-primary" /> Custom hex tokens, font pairing &amp; button styles
               </li>
               <li className="flex items-center gap-2">
-                <Sparkles className="size-4 text-primary" /> Undo / Redo history + unsaved changes protection
+                <History className="size-4 text-primary" /> Undo / Redo history + unsaved changes protection
               </li>
             </ul>
           </div>

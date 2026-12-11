@@ -2,19 +2,7 @@
 
 import { useRef } from "react";
 import { motion, useReducedMotion } from "framer-motion";
-import {
-  BarChart3,
-  Briefcase,
-  Check,
-  IdCard,
-  Inbox,
-  LayoutTemplate,
-  Nfc,
-  QrCode,
-  Share2,
-  Sparkles,
-  Users,
-} from "lucide-react";
+import { LuChartColumn as BarChart3, LuBriefcase as Briefcase, LuCheck as Check, LuIdCard as IdCard, LuInbox as Inbox, LuLanguages as Languages, LuLayoutTemplate as LayoutTemplate, LuNfc as Nfc, LuQrCode as QrCode, LuShare2 as Share2, LuUsers as Users } from "react-icons/lu";
 
 import { Badge } from "@/components/ui/badge";
 import type { FeatureHighlight } from "@/mocks/marketing";
@@ -42,7 +30,7 @@ const ICON_MAP = {
   "bar-chart-3": BarChart3,
   users: Users,
   nfc: Nfc,
-  sparkles: Sparkles,
+  languages: Languages,
 } as const;
 
 export function FeatureProductPreview({

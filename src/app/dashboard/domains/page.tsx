@@ -1,6 +1,6 @@
 "use client";
 
-import { CheckCircle2, Globe, Plus, RefreshCw, Trash2 } from "lucide-react";
+import { LuCircleCheck as CheckCircle2, LuGlobe as Globe, LuPlus as Plus, LuRefreshCw as RefreshCw, LuTrash2 as Trash2 } from "react-icons/lu";
 import { useEffect, useState } from "react";
 import { toast } from "sonner";
 

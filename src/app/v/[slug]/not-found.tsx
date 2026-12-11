@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { IdCard } from "lucide-react";
+import { LuIdCard as IdCard } from "react-icons/lu";
 
 import { Button } from "@/components/ui/button";
 

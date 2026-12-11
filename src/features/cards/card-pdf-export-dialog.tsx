@@ -1,34 +1,12 @@
 "use client";
 
-import {
-  ArrowLeft,
-  Box,
-  Check,
-  ChevronLeft,
-  ChevronRight,
-  Copy,
-  Download,
-  ExternalLink,
-  FileText,
-  Info,
-  Loader2,
-  Lock,
-  Mail,
-  MessageCircle,
-  Monitor,
-  Repeat,
-  RotateCcw,
-  Share2,
-  Smartphone,
-  Sparkles,
-  ZoomIn,
-  ZoomOut,
-} from "lucide-react";
+import { LuArrowLeft as ArrowLeft, LuAward as Award, LuBox as Box, LuCheck as Check, LuChevronLeft as ChevronLeft, LuChevronRight as ChevronRight, LuCopy as Copy, LuDownload as Download, LuExternalLink as ExternalLink, LuFileText as FileText, LuInfo as Info, LuLoaderCircle as Loader2, LuLock as Lock, LuMail as Mail, LuMonitor as Monitor, LuRepeat as Repeat, LuRotateCcw as RotateCcw, LuShare2 as Share2, LuSmartphone as Smartphone, LuZoomIn as ZoomIn, LuZoomOut as ZoomOut } from "react-icons/lu";
 import Link from "next/link";
 import QRCode from "qrcode";
 import { useEffect, useMemo, useState } from "react";
 import { toast } from "sonner";
 
+import { WhatsAppIcon } from "@/components/shared/social-icon";
 import { Button } from "@/components/ui/button";
 import {
   Dialog,
@@ -358,7 +336,7 @@ export function CardPdfExportDialog({
       <DialogContent className="max-h-[92vh] overflow-y-auto p-5 sm:max-w-3xl sm:p-6">
         <DialogHeader>
           <DialogTitle className="flex items-center gap-2">
-            <Sparkles className="size-4 text-[#C6A15A]" />
+            <Award className="size-4 text-[#C6A15A]" />
             Export Luxury Business Card PDF · {ownerName}
           </DialogTitle>
           <DialogDescription>
@@ -385,7 +363,7 @@ export function CardPdfExportDialog({
                 : "text-muted-foreground hover:text-foreground"
             }`}
           >
-            <Sparkles className="size-3.5 text-[#E5C158] dark:text-current" />
+            <Award className="size-3.5 text-[#E5C158] dark:text-current" />
             Luxury One-Page
           </button>
           <button
@@ -667,7 +645,7 @@ export function CardPdfExportDialog({
                 onClick={() => downloadPdf("complete", "luxury", luxuryLayout)}
                 className="w-full whitespace-nowrap text-xs sm:text-sm"
               >
-                <Sparkles className="size-4 shrink-0 text-[#C6A15A]" />
+                <Award className="size-4 shrink-0 text-[#C6A15A]" />
                 Download Luxury PDF
               </Button>
             </div>
@@ -954,7 +932,7 @@ export function CardPdfExportDialog({
               {whatsappPdfHref && (
                 <Button type="button" size="xs" variant="outline" asChild>
                   <a href={whatsappPdfHref} target="_blank" rel="noopener noreferrer">
-                    <MessageCircle className="size-3 text-emerald-600" /> WhatsApp Link
+                    <WhatsAppIcon className="size-3 text-emerald-600" /> WhatsApp Link
                   </a>
                 </Button>
               )}

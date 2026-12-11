@@ -1,6 +1,6 @@
 "use client";
 
-import { ExternalLink, Flag } from "lucide-react";
+import { LuExternalLink as ExternalLink, LuFlag as Flag } from "react-icons/lu";
 import Link from "next/link";
 import { useEffect, useMemo, useState } from "react";
 import { toast } from "sonner";

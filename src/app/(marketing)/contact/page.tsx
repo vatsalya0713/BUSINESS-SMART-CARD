@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import { Mail, MapPin, Phone } from "lucide-react";
+import { LuMail as Mail, LuMapPin as MapPin, LuPhone as Phone } from "react-icons/lu";
 
 import { PageHeader } from "@/components/shared/states";
 import { siteConfig } from "@/config/site";

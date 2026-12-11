@@ -8,7 +8,7 @@ import {
   useSpring,
   useTransform,
 } from "framer-motion";
-import { RotateCcw, RotateCw } from "lucide-react";
+import { LuRotateCcw as RotateCcw, LuRotateCw as RotateCw } from "react-icons/lu";
 import QRCode from "qrcode";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 
@@ -24,7 +24,7 @@ import { CardShadowRenderer } from "./card-shadow-renderer";
 import { resolvePhysicalCardAppearance } from "./materials";
 import { TitaniumSmartphonePreview } from "./titanium-smartphone-preview";
 
-const HERO_SLAB_LAYERS = [-2.5, -1.5, -0.5, 0.5, 1.5, 2.5];
+const HERO_SLAB_LAYERS = [-4.5, -3.5, -2.5, -1.5, -0.5, 0.5, 1.5, 2.5, 3.5, 4.5];
 
 function normalizeDeg(deg: number): number {
   return ((deg % 360) + 360) % 360;
@@ -80,27 +80,46 @@ export function FloatingCardScene({
   const sceneRef = useRef<HTMLDivElement | null>(null);
   const [qrDataUrl, setQrDataUrl] = useState<string | null>(null);
   const [isFlipped, setIsFlipped] = useState(false);
+  const [specularActive, setSpecularActive] = useState(false);
 
   const matchedTemplate = useMemo(
     () => template ?? fallbackTemplateFor(card),
     [template, card],
   );
 
-  // Foreground physical hero card always uses a signature matte-black + 24K gold foil luxury finish
+  // Ultra-premium studio finish: deep obsidian matte black + luminous 24K champagne-gold foil & bevels,
+  // while preserving each preset's bespoke medical / estate / atelier emblem & engraved layout geometry.
   const physicalTokens = useMemo(
     () => resolveTokens(matchedTemplate, card.theme),
     [matchedTemplate, card.theme],
   );
 
-  const luxuryAppearance = useMemo(
-    () =>
-      resolvePhysicalCardAppearance(matchedTemplate.id, physicalTokens, {
-        ...card.theme,
-        cardFinish: "gold-foil",
-        cardMaterialPreset: "matte-black",
-      }),
-    [matchedTemplate.id, physicalTokens, card.theme],
-  );
+  const cardAppearance = useMemo(() => {
+    const base = resolvePhysicalCardAppearance(matchedTemplate.id, physicalTokens, card.theme);
+    const obsidianGold = resolvePhysicalCardAppearance("noir-luxe", physicalTokens, {
+      ...card.theme,
+      cardFinish: "gold-foil",
+      cardMaterialPreset: "matte-black",
+    });
+    return {
+      ...obsidianGold,
+      layoutVariant: base.layoutVariant,
+      badgeTag: base.badgeTag,
+      isDark: true,
+      textColor: "#FFFFFF",
+      mutedTextColor: "#B9C0CC",
+      accentColor: "#E8C66A",
+      innerBorderColor: "rgba(232, 198, 106, 0.42)",
+      edgeColor: "#0B0D12",
+      edgeHighlightColor: "#E5C158",
+      qrPlateBg: "#FFFFFF",
+      qrPlateBorder: "rgba(232, 198, 106, 0.72)",
+      materialConfig: {
+        ...obsidianGold.materialConfig,
+        foilColor: "#E8C66A",
+      },
+    };
+  }, [matchedTemplate.id, physicalTokens, card.theme]);
 
   useEffect(() => {
     let active = true;
@@ -172,6 +191,7 @@ export function FloatingCardScene({
 
   function handleScenePointerMove(e: React.PointerEvent<HTMLDivElement>) {
     if (prefersReducedMotion || dragRef.current.active || e.pointerType === "touch") return;
+    setSpecularActive(true);
     const rect = sceneRef.current?.getBoundingClientRect();
     if (!rect || rect.width === 0) return;
     const nx = (e.clientX - rect.left) / rect.width;
@@ -184,6 +204,7 @@ export function FloatingCardScene({
 
   function handleScenePointerLeave() {
     if (dragRef.current.active) return;
+    setSpecularActive(false);
     parallaxX.set(0);
     parallaxY.set(0);
     glareX.set(34);
@@ -192,6 +213,7 @@ export function FloatingCardScene({
 
   function handleCardPointerDown(e: React.PointerEvent<HTMLDivElement>) {
     if ((e.target as HTMLElement).closest("button, a")) return;
+    setSpecularActive(true);
     dragRef.current = {
       active: true,
       pointerId: e.pointerId,
@@ -258,17 +280,23 @@ export function FloatingCardScene({
       {/* Top scene studio header bar */}
       <div className="mb-4 flex w-full flex-wrap items-center justify-between gap-2 border-b border-border/70 pb-3">
         <div className="min-w-0">
-          <p className="text-[10px] font-semibold tracking-[0.14em] text-muted-foreground uppercase">
-            Live Studio Showcase
-          </p>
-          <p className="truncate text-sm font-semibold text-foreground">{card.name}</p>
+          <div className="flex items-center gap-2">
+            <p className="text-[10px] font-semibold tracking-[0.14em] text-muted-foreground uppercase">
+              Live Studio Showcase
+            </p>
+            <span className="inline-flex items-center gap-1 rounded-full border border-[#C69A43]/40 bg-[#101F3C] px-2.5 py-0.5 text-[9.5px] font-semibold text-[#E8C66A]">
+              <span className="size-1.5 rounded-full bg-emerald-400" aria-hidden />
+              {matchedTemplate.name} · 24K Gold
+            </span>
+          </div>
+          <p className="mt-0.5 truncate text-sm font-semibold text-foreground">{card.name}</p>
         </div>
         <div className="flex items-center gap-1.5">
           <button
             type="button"
             onClick={flipFrontBack}
             aria-label="Flip hero physical card"
-            className="inline-flex items-center gap-1 rounded-full border border-border bg-card px-2.5 py-1 text-[11px] font-medium text-foreground shadow-2xs transition-colors hover:border-gold/70"
+            className="inline-flex items-center gap-1 rounded-full border border-gold/45 bg-card px-2.5 py-1 text-[11px] font-medium text-foreground shadow-2xs transition-colors hover:border-gold hover:bg-ivory dark:hover:bg-secondary"
           >
             <RotateCw className="size-3 text-gold" />
             <span>{isFlipped ? "Front" : "Flip Card"}</span>
@@ -277,7 +305,7 @@ export function FloatingCardScene({
             type="button"
             onClick={resetAngle}
             aria-label="Reset hero 3D card angle"
-            className="inline-flex size-7 items-center justify-center rounded-full border border-border bg-card text-muted-foreground shadow-2xs transition-colors hover:text-foreground"
+            className="inline-flex size-7 items-center justify-center rounded-full border border-border bg-card text-muted-foreground shadow-2xs transition-colors hover:border-gold/60 hover:text-foreground"
           >
             <RotateCcw className="size-3" />
           </button>
@@ -285,10 +313,10 @@ export function FloatingCardScene({
       </div>
 
       {/* Interactive Stage: 3D Cards + Pedestal + Smartphone */}
-      <div className="relative grid w-full items-center gap-6 sm:grid-cols-[1.15fr_0.85fr]">
-        {/* Left: Marble Pedestal + Matte Black & Gold 3D Card Pair */}
-        <div className="relative flex min-h-[290px] min-w-0 flex-col items-center justify-end pb-2 sm:min-h-[340px]">
-          {/* Rear companion back-face physical card (shows QR + NFC emblem + contact details) */}
+      <div className="relative grid w-full items-center gap-6 sm:grid-cols-[1.16fr_0.84fr]">
+        {/* Left: Marble Pedestal + Template Physical 3D Card Pair */}
+        <div className="relative flex min-h-[305px] min-w-0 flex-col items-center justify-end pb-2 sm:min-h-[355px]">
+          {/* Rear companion back-face physical card (positioned cleanly at upper-right to show QR + Phone + WhatsApp) */}
           <motion.div
             aria-hidden
             animate={
@@ -296,22 +324,23 @@ export function FloatingCardScene({
                 ? undefined
                 : { y: [0, -4, 0], transition: { duration: 5.5, repeat: Infinity, ease: "easeInOut" } }
             }
-            className="pointer-events-none absolute top-1 right-1 z-10 aspect-[1.75/1] w-[68%] max-w-[235px] overflow-hidden rounded-[14px] border border-gold/45 shadow-lg sm:right-2"
+            className="pointer-events-none absolute top-0 right-0 z-10 aspect-[1.75/1] w-[66%] max-w-[235px] overflow-hidden rounded-[15px] shadow-[0_18px_36px_-14px_rgba(16,31,60,0.28)]"
             style={{
-              transform: "perspective(1000px) rotateX(10deg) rotateY(14deg) rotateZ(-4deg)",
+              transform: "perspective(1050px) rotateX(8deg) rotateY(15deg) rotateZ(4deg)",
+              border: `1.5px solid ${cardAppearance.edgeHighlightColor}`,
             }}
           >
             <PhysicalCardBackFace
               card={card}
               tokens={physicalTokens}
-              appearance={luxuryAppearance}
+              appearance={cardAppearance}
               interactive={false}
               qrDataUrl={qrDataUrl}
               compactPreview
             />
           </motion.div>
 
-          {/* Foreground interactive matte-black 24K gold foil physical card */}
+          {/* Foreground interactive physical 3D card */}
           <div
             data-testid="hero-physical-card-3d"
             data-flipped={isFlipped ? "true" : "false"}
@@ -322,7 +351,7 @@ export function FloatingCardScene({
               dragRef.current.active = false;
             }}
             style={{ perspective: "1200px", touchAction: "pan-y" }}
-            className="relative z-20 mb-5 aspect-[1.75/1] w-[92%] max-w-[300px] cursor-grab select-none active:cursor-grabbing"
+            className="relative z-20 mt-10 mb-5 aspect-[1.75/1] w-[95%] max-w-[326px] cursor-grab select-none active:cursor-grabbing"
           >
             <motion.div
               animate={
@@ -349,8 +378,8 @@ export function FloatingCardScene({
                       className="pointer-events-none absolute inset-0 rounded-[18px]"
                       style={{
                         transform: `translateZ(${z}px)`,
-                        border: `2.5px solid ${i % 2 === 0 ? "#080A0F" : "#D4AF37"}`,
-                        backgroundColor: "transparent",
+                        border: `2px solid ${i % 2 === 0 ? cardAppearance.edgeColor : cardAppearance.edgeHighlightColor}`,
+                        backgroundColor: i % 2 === 0 ? cardAppearance.edgeColor : cardAppearance.edgeHighlightColor,
                       }}
                     />
                   ))}
@@ -359,21 +388,22 @@ export function FloatingCardScene({
                 <div
                   className="absolute inset-0 overflow-hidden rounded-[18px]"
                   style={{
-                    transform: "translateZ(3px)",
+                    transform: "translateZ(5px)",
                     backfaceVisibility: "hidden",
                     WebkitBackfaceVisibility: "hidden",
-                    boxShadow: "0 22px 38px -12px rgba(16, 31, 60, 0.34)",
+                    boxShadow: "0 24px 44px -14px rgba(16, 31, 60, 0.36)",
                   }}
                 >
                   <PhysicalCardFrontFace
                     card={card}
                     tokens={physicalTokens}
-                    appearance={luxuryAppearance}
+                    appearance={cardAppearance}
                     compactPreview
                   />
                   <CardMaterialRenderer
-                    appearance={luxuryAppearance}
+                    appearance={cardAppearance}
                     specularBg={specularBg}
+                    specularActive={specularActive}
                     reducedMotion={prefersReducedMotion}
                     roundedClass="rounded-[18px]"
                     insetRoundedClass="rounded-[12px]"
@@ -385,23 +415,24 @@ export function FloatingCardScene({
                 <div
                   className="absolute inset-0 overflow-hidden rounded-[18px]"
                   style={{
-                    transform: "rotateY(180deg) translateZ(3px)",
+                    transform: "rotateY(180deg) translateZ(5px)",
                     backfaceVisibility: "hidden",
                     WebkitBackfaceVisibility: "hidden",
-                    boxShadow: "0 22px 38px -12px rgba(16, 31, 60, 0.34)",
+                    boxShadow: "0 24px 44px -14px rgba(16, 31, 60, 0.36)",
                   }}
                 >
                   <PhysicalCardBackFace
                     card={card}
                     tokens={physicalTokens}
-                    appearance={luxuryAppearance}
+                    appearance={cardAppearance}
                     interactive={false}
                     qrDataUrl={qrDataUrl}
                     compactPreview
                   />
                   <CardMaterialRenderer
-                    appearance={luxuryAppearance}
+                    appearance={cardAppearance}
                     specularBg={specularBg}
+                    specularActive={specularActive}
                     reducedMotion={prefersReducedMotion}
                     roundedClass="rounded-[18px]"
                     insetRoundedClass="rounded-[12px]"
@@ -415,26 +446,26 @@ export function FloatingCardScene({
           <CardShadowRenderer variant="card" className="-mt-4 mb-1" />
 
           {/* Luxury Ivory Marble & Champagne Gold Pedestal */}
-          <div aria-hidden className="relative z-10 w-[94%] max-w-[310px]">
+          <div aria-hidden className="relative z-10 w-[94%] max-w-[320px]">
             <div
-              className="h-7 w-full rounded-[100%] border border-white/80 shadow-inner"
+              className="h-7 w-full rounded-[100%] border border-white/85 shadow-[inset_0_2px_8px_rgba(16,31,60,0.08)]"
               style={{
                 background:
-                  "radial-gradient(ellipse at 45% 35%, #FFFFFF 0%, #F4EFE4 55%, #DFD5C2 100%)",
+                  "radial-gradient(ellipse at 42% 32%, #FFFFFF 0%, #F7F2E8 56%, #E2D8C4 100%)",
               }}
             />
             <div
-              className="-mt-3.5 h-5 w-full rounded-b-[100%] border-t border-gold/40 shadow-md"
+              className="-mt-3.5 h-4 w-full rounded-b-[100%] border-t border-gold/55 shadow-md"
               style={{
                 background:
-                  "linear-gradient(90deg, #8B6520 0%, #E4C57A 26%, #C69A43 52%, #8B6520 78%, #DFBE72 100%)",
+                  "linear-gradient(90deg, #8B6520 0%, #E7CA82 26%, #C69A43 52%, #8B6520 78%, #E0C177 100%)",
               }}
             />
             <CardShadowRenderer variant="pedestal" className="-mt-1" />
           </div>
 
-          <p className="mt-1 text-[11px] font-medium text-muted-foreground">
-            Drag to rotate • Click card to flip
+          <p className="mt-1.5 text-[11px] font-medium text-muted-foreground">
+            Drag to rotate · Click card to flip
           </p>
         </div>
 
@@ -444,6 +475,7 @@ export function FloatingCardScene({
           template={matchedTemplate}
           qrDataUrl={qrDataUrl}
           prefersReducedMotion={prefersReducedMotion}
+          ultraPremium
         />
       </div>
     </div>

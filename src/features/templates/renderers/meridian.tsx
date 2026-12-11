@@ -1,6 +1,6 @@
 "use client";
 
-import { Building2 } from "lucide-react";
+import { LuBuilding2 as Building2 } from "react-icons/lu";
 import { CardActionStrip, CardAvatar, CardFooterBar, CardSectionsList } from "../components/card-sections";
 import { headingStyleFromTokens, rootStyleFromTokens, SPACING_GAP } from "../components/token-styles";
 import type { TemplateRendererProps } from "./types";

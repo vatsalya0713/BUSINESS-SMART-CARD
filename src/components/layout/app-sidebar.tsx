@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
-import { ChevronsUpDown, LogOut, Plus, Settings, Sparkles, User as UserIcon } from "lucide-react";
+import { LuChevronsUpDown as ChevronsUpDown, LuCreditCard as CreditCard, LuLogOut as LogOut, LuPlus as Plus, LuSettings as Settings, LuUser as UserIcon } from "react-icons/lu";
 
 import { Logo, LogoMark } from "@/components/shared/logo";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
@@ -166,7 +166,7 @@ export function AppSidebar({
                 </DropdownMenuItem>
                 <DropdownMenuItem asChild>
                   <Link href="/dashboard/billing">
-                    <Sparkles /> Subscription
+                    <CreditCard /> Subscription
                   </Link>
                 </DropdownMenuItem>
                 <DropdownMenuItem asChild>

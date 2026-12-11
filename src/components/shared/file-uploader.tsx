@@ -1,6 +1,6 @@
 "use client";
 
-import { ImageUp, Loader2, Trash2, UploadCloud } from "lucide-react";
+import { LuImageUp as ImageUp, LuLoaderCircle as Loader2, LuTrash2 as Trash2, LuCloudUpload as UploadCloud } from "react-icons/lu";
 import { useCallback, useEffect, useId, useRef, useState } from "react";
 import { toast } from "sonner";
 

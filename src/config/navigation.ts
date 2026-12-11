@@ -1,30 +1,5 @@
-import {
-  BarChart3,
-  Blocks,
-  Building2,
-  CreditCard,
-  FileClock,
-  FolderTree,
-  Gauge,
-  Globe,
-  HelpCircle,
-  Inbox,
-  LayoutDashboard,
-  LayoutTemplate,
-  LifeBuoy,
-  type LucideIcon,
-  Nfc,
-  QrCode,
-  Receipt,
-  Settings,
-  ShieldCheck,
-  Contact,
-  Ticket,
-  Users,
-  WalletCards,
-  IdCard,
-  FileBarChart,
-} from "lucide-react";
+import { LuChartColumn as BarChart3, LuBlocks as Blocks, LuBuilding2 as Building2, LuCreditCard as CreditCard, LuFileClock as FileClock, LuFolderTree as FolderTree, LuGauge as Gauge, LuGlobe as Globe, LuCircleHelp as HelpCircle, LuInbox as Inbox, LuLayoutDashboard as LayoutDashboard, LuLayoutTemplate as LayoutTemplate, LuLifeBuoy as LifeBuoy, LuNfc as Nfc, LuQrCode as QrCode, LuReceipt as Receipt, LuSettings as Settings, LuShieldCheck as ShieldCheck, LuContact as Contact, LuTicket as Ticket, LuUsers as Users, LuWalletCards as WalletCards, LuIdCard as IdCard, LuFileChartColumn as FileBarChart } from "react-icons/lu";
+import type { IconType } from "react-icons";
 
 import { canAccessAdminPath } from "@/lib/platform-roles";
 import type { TeamRole, UserRole } from "@/types";
@@ -32,7 +7,7 @@ import type { TeamRole, UserRole } from "@/types";
 export interface NavItem {
   title: string;
   href: string;
-  icon?: LucideIcon;
+  icon?: IconType;
   description?: string;
   badge?: string;
   /** Team roles allowed to see this item. Omitted = everyone. UI-only in Phase 1. */

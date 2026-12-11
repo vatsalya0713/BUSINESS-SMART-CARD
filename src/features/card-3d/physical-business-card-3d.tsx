@@ -8,20 +8,7 @@ import {
   useSpring,
   useTransform,
 } from "framer-motion";
-import {
-  ArrowDown,
-  FlipHorizontal,
-  Maximize2,
-  Pause,
-  Play,
-  Repeat,
-  RotateCcw,
-  RotateCw,
-  Undo2,
-  X,
-  ZoomIn,
-  ZoomOut,
-} from "lucide-react";
+import { LuArrowDown as ArrowDown, LuFlipHorizontal as FlipHorizontal, LuMaximize2 as Maximize2, LuPause as Pause, LuPlay as Play, LuRepeat as Repeat, LuRotateCcw as RotateCcw, LuRotateCw as RotateCw, LuUndo2 as Undo2, LuX as X, LuZoomIn as ZoomIn, LuZoomOut as ZoomOut } from "react-icons/lu";
 import QRCode from "qrcode";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 

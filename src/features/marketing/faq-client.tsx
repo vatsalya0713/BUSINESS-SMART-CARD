@@ -1,6 +1,6 @@
 "use client";
 
-import { HelpCircle } from "lucide-react";
+import { LuCircleHelp as HelpCircle } from "react-icons/lu";
 import { useMemo, useState } from "react";
 
 import { SearchInput } from "@/components/shared/search-input";

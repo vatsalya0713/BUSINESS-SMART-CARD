@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { CheckCircle2, QrCode } from "lucide-react";
+import { LuCircleCheck as CheckCircle2, LuQrCode as QrCode } from "react-icons/lu";
 
 import { Logo } from "@/components/shared/logo";
 import { ThemeToggle } from "@/components/shared/theme-toggle";

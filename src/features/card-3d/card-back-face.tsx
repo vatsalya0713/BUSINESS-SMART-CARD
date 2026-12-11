@@ -1,9 +1,9 @@
 "use client";
 
-import { Download, Globe, Mail, MapPin, MessageCircle, Phone, QrCode, Wifi } from "lucide-react";
+import { LuDownload as Download, LuGlobe as Globe, LuMail as Mail, LuMapPin as MapPin, LuPhone as Phone, LuQrCode as QrCode, LuWifi as Wifi } from "react-icons/lu";
 import { toast } from "sonner";
 
-import { SocialPlatformIcon } from "@/components/shared/social-icon";
+import { SocialPlatformIcon, WhatsAppIcon } from "@/components/shared/social-icon";
 import { TEMPLATE_FONTS } from "@/config/template-fonts";
 import { usePublicCardUrl } from "@/hooks/use-public-card-url";
 import { directionsHref, mailtoHref, prettyUrl, telHref, toSafeWebUrl, whatsappHref } from "@/lib/safe-url";
@@ -140,30 +140,30 @@ export function PhysicalCardBackFace({
               />
             )}
           </div>
+          <span
+            aria-hidden
+            className={`font-semibold uppercase tracking-[0.18em] ${
+              compactPreview ? "text-[6.5px]" : "text-[8px]"
+            }`}
+            style={{ color: appearance.mutedTextColor }}
+          >
+            Scan to Connect
+          </span>
           {!compactPreview && (
-            <>
-              <span
-                aria-hidden
-                className="text-[8px] font-semibold uppercase tracking-[0.18em]"
-                style={{ color: appearance.mutedTextColor }}
-              >
-                Scan to Connect
-              </span>
-              <button
-                type="button"
-                onPointerDown={stopDrag}
-                onClick={handleSaveVCard}
-                aria-label="Download vCard contact"
-                className="inline-flex w-full items-center justify-center gap-1 rounded-md border px-1.5 py-0.5 text-[9.5px] font-semibold transition-opacity hover:opacity-85 sm:px-2 sm:py-1 sm:text-[10.5px]"
-                style={{
-                  borderColor: appearance.innerBorderColor,
-                  backgroundColor: `${foilOrAccent}1E`,
-                  color: appearance.textColor,
-                }}
-              >
-                <Download className="size-3" style={{ color: foilOrAccent }} /> Save vCard
-              </button>
-            </>
+            <button
+              type="button"
+              onPointerDown={stopDrag}
+              onClick={handleSaveVCard}
+              aria-label="Download vCard contact"
+              className="inline-flex w-full items-center justify-center gap-1 rounded-md border px-1.5 py-0.5 text-[9.5px] font-semibold transition-opacity hover:opacity-85 sm:px-2 sm:py-1 sm:text-[10.5px]"
+              style={{
+                borderColor: appearance.innerBorderColor,
+                backgroundColor: `${foilOrAccent}1E`,
+                color: appearance.textColor,
+              }}
+            >
+              <Download className="size-3" style={{ color: foilOrAccent }} /> Save vCard
+            </button>
           )}
         </div>
 
@@ -185,7 +185,7 @@ export function PhysicalCardBackFace({
             </a>
           )}
 
-          {!compactPreview && wa && (
+          {wa && (
             <a
               href={interactive ? wa : undefined}
               target={interactive ? "_blank" : undefined}
@@ -194,7 +194,7 @@ export function PhysicalCardBackFace({
               onClick={stopDrag}
               className="flex min-w-0 items-center gap-1.5 hover:underline"
             >
-              <MessageCircle className="size-3 shrink-0 text-emerald-500" />
+              <WhatsAppIcon className="size-3 shrink-0 text-emerald-500" />
               <span className="truncate">WhatsApp · {card.contact.whatsapp}</span>
             </a>
           )}

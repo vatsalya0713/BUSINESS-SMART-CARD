@@ -1,6 +1,6 @@
 "use client";
 
-import { GraduationCap } from "lucide-react";
+import { LuGraduationCap as GraduationCap } from "react-icons/lu";
 import { CardActionStrip, CardAvatar, CardFooterBar, CardSectionsList } from "../components/card-sections";
 import { headingStyleFromTokens, rootStyleFromTokens, SPACING_GAP } from "../components/token-styles";
 import type { TemplateRendererProps } from "./types";

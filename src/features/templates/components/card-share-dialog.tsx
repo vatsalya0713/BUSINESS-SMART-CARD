@@ -1,10 +1,11 @@
 "use client";
 
-import { AlertTriangle, Check, Copy, Download, ExternalLink, FileText, Info, QrCode, Share2 } from "lucide-react";
+import { LuTriangleAlert as AlertTriangle, LuCheck as Check, LuCopy as Copy, LuDownload as Download, LuExternalLink as ExternalLink, LuFileText as FileText, LuInfo as Info, LuQrCode as QrCode, LuShare2 as Share2 } from "react-icons/lu";
 import QRCode from "qrcode";
 import { useEffect, useState } from "react";
 import { toast } from "sonner";
 
+import { SocialPlatformIcon, WhatsAppIcon } from "@/components/shared/social-icon";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
@@ -124,7 +125,9 @@ export function CardShareDialog({
           <div className="grid grid-cols-3 gap-2">
             <Button variant="outline" size="sm" asChild>
               <a href={whatsappHref} target="_blank" rel="noopener noreferrer">
-                WhatsApp <ExternalLink className="size-3" />
+                <WhatsAppIcon className="size-3.5 text-emerald-600" />
+                <span>WhatsApp</span>
+                <ExternalLink className="size-3 opacity-70" />
               </a>
             </Button>
             <Button variant="outline" size="sm" asChild>
@@ -133,7 +136,9 @@ export function CardShareDialog({
                 target="_blank"
                 rel="noopener noreferrer"
               >
-                LinkedIn <ExternalLink className="size-3" />
+                <SocialPlatformIcon platform="linkedin" className="size-3.5 text-[#0A66C2]" />
+                <span>LinkedIn</span>
+                <ExternalLink className="size-3 opacity-70" />
               </a>
             </Button>
             <Button variant="outline" size="sm" asChild>
@@ -142,7 +147,9 @@ export function CardShareDialog({
                 target="_blank"
                 rel="noopener noreferrer"
               >
-                X / Twitter <ExternalLink className="size-3" />
+                <SocialPlatformIcon platform="twitter" className="size-3.5" />
+                <span>X / Twitter</span>
+                <ExternalLink className="size-3 opacity-70" />
               </a>
             </Button>
           </div>

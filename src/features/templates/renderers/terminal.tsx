@@ -1,6 +1,6 @@
 "use client";
 
-import { Terminal as TerminalIcon } from "lucide-react";
+import { LuTerminal as TerminalIcon } from "react-icons/lu";
 import { CardActionStrip, CardAvatar, CardFooterBar, CardSectionsList } from "../components/card-sections";
 import { headingStyleFromTokens, rootStyleFromTokens, SPACING_GAP } from "../components/token-styles";
 import type { TemplateRendererProps } from "./types";

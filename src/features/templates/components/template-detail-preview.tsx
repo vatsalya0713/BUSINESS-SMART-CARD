@@ -1,6 +1,6 @@
 "use client";
 
-import { Box, Monitor, Smartphone } from "lucide-react";
+import { LuBox as Box, LuMonitor as Monitor, LuSmartphone as Smartphone } from "react-icons/lu";
 import dynamic from "next/dynamic";
 import { useState } from "react";
 

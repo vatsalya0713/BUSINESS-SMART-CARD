@@ -1,26 +1,6 @@
 "use client";
 
-import {
-  Archive,
-  Box,
-  Copy,
-  Edit3,
-  ExternalLink,
-  Eye,
-  EyeOff,
-  FileText,
-  Globe,
-  IdCard,
-  LayoutGrid,
-  List,
-  MoreHorizontal,
-  Plus,
-  QrCode,
-  Share2,
-  Sliders,
-  Smartphone,
-  Trash2,
-} from "lucide-react";
+import { LuArchive as Archive, LuBox as Box, LuCopy as Copy, LuPencil as Edit3, LuExternalLink as ExternalLink, LuEye as Eye, LuEyeOff as EyeOff, LuFileText as FileText, LuGlobe as Globe, LuIdCard as IdCard, LuLayoutGrid as LayoutGrid, LuList as List, LuEllipsis as MoreHorizontal, LuPlus as Plus, LuQrCode as QrCode, LuShare2 as Share2, LuSlidersVertical as Sliders, LuSmartphone as Smartphone, LuTrash2 as Trash2 } from "react-icons/lu";
 import Link from "next/link";
 import { useMemo, useState } from "react";
 import { toast } from "sonner";

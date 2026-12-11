@@ -1,19 +1,8 @@
 "use client";
 
-import {
-  BadgeCheck,
-  Briefcase,
-  Building2,
-  ChevronRight,
-  Download,
-  Globe,
-  Mail,
-  MessageCircle,
-  Phone,
-  QrCode,
-  Share2,
-  Wifi,
-} from "lucide-react";
+import { LuBadgeCheck as BadgeCheck, LuBriefcase as Briefcase, LuBuilding2 as Building2, LuChevronRight as ChevronRight, LuDownload as Download, LuGlobe as Globe, LuMail as Mail, LuMapPin as MapPin, LuPhone as Phone, LuQrCode as QrCode, LuShare2 as Share2, LuWifi as Wifi } from "react-icons/lu";
+
+import { WhatsAppIcon } from "@/components/shared/social-icon";
 
 import { resolveTokens } from "@/features/templates/tokens";
 import { initials } from "@/lib/format";
@@ -26,6 +15,7 @@ export interface TitaniumSmartphonePreviewProps {
   template: TemplateDefinition;
   qrDataUrl?: string | null;
   prefersReducedMotion?: boolean;
+  ultraPremium?: boolean;
   className?: string;
 }
 
@@ -38,6 +28,7 @@ export function TitaniumSmartphonePreview({
   template,
   qrDataUrl,
   prefersReducedMotion = false,
+  ultraPremium = false,
   className,
 }: TitaniumSmartphonePreviewProps) {
   const tokens = resolveTokens(template, card.theme);
@@ -47,8 +38,9 @@ export function TitaniumSmartphonePreview({
       : undefined;
 
   const firstService = card.services?.[0]?.title ?? card.business.tagline ?? "Featured Services";
-  const bannerGradient =
-    template.id === "noir-luxe"
+  const bannerGradient = ultraPremium
+    ? "linear-gradient(135deg, #090B10 0%, #151A24 58%, #292012 100%)"
+    : template.id === "noir-luxe"
       ? "linear-gradient(135deg, #1E2430 0%, #090C12 100%)"
       : template.id === "estate-prime"
         ? "linear-gradient(135deg, #101F3C 0%, #1F345C 60%, #172747 100%)"
@@ -141,11 +133,11 @@ export function TitaniumSmartphonePreview({
                 </div>
 
                 {/* Live Slug Chip */}
-                <div className="mt-2 flex items-center justify-between text-[8px]">
-                  <span className="rounded-full border border-white/20 bg-white/10 px-2 py-0.5 font-medium text-white/90">
+                <div className="mt-2 flex items-center justify-between gap-2 text-[8px]">
+                  <span className="shrink-0 whitespace-nowrap rounded-full border border-white/20 bg-white/10 px-2 py-0.5 font-medium text-white/90">
                     Smart Identity
                   </span>
-                  <span className="truncate font-mono text-[#E5C158]">/{card.slug}</span>
+                  <span className="min-w-0 truncate font-mono text-[#E5C158]">/{card.slug}</span>
                 </div>
               </div>
 
@@ -183,12 +175,18 @@ export function TitaniumSmartphonePreview({
                 >
                   {card.business.companyName}
                 </p>
+                {card.contact.address && (
+                  <p className="mt-0.5 inline-flex max-w-full items-center justify-center gap-1 truncate text-[8px] text-[#64748B]">
+                    <MapPin className="size-2.5 shrink-0 text-[#C69A43]" />
+                    <span className="truncate">{card.contact.address}</span>
+                  </p>
+                )}
 
                 {/* 4 Balanced Quick-Action Icon Buttons */}
                 <div className="mt-2.5 grid w-full grid-cols-4 gap-1.5">
                   {[
                     { label: "Call", icon: Phone, bg: "bg-[#101F3C] text-white" },
-                    { label: "WhatsApp", icon: MessageCircle, bg: "bg-[#1E6F4E] text-white" },
+                    { label: "WhatsApp", icon: WhatsAppIcon, bg: "bg-[#1E6F4E] text-white" },
                     { label: "Email", icon: Mail, bg: "bg-[#EFE6D6] text-[#101F3C]" },
                     { label: "Website", icon: Globe, bg: "bg-[#EFE6D6] text-[#101F3C]" },
                   ].map((action) => {

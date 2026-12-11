@@ -8,7 +8,7 @@ import {
   useSpring,
   useTransform,
 } from "framer-motion";
-import { FlipHorizontal, RotateCcw } from "lucide-react";
+import { LuFlipHorizontal as FlipHorizontal, LuRotateCcw as RotateCcw } from "react-icons/lu";
 import QRCode from "qrcode";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 

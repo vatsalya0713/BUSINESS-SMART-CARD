@@ -1,21 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import {
-  ArrowRight,
-  BarChart3,
-  Building2,
-  CheckCircle2,
-  Contact,
-  IdCard,
-  Inbox,
-  Nfc,
-  Palette,
-  QrCode,
-  Share2,
-  ShieldCheck,
-  Sparkles,
-  Users,
-} from "lucide-react";
+import { LuArrowRight as ArrowRight, LuAward as Award, LuChartColumn as BarChart3, LuBuilding2 as Building2, LuCircleCheck as CheckCircle2, LuContact as Contact, LuIdCard as IdCard, LuInbox as Inbox, LuNfc as Nfc, LuPalette as Palette, LuQrCode as QrCode, LuShare2 as Share2, LuShieldCheck as ShieldCheck, LuUsers as Users } from "react-icons/lu";
 
 import { AreaChart } from "@/components/charts";
 import { Reveal } from "@/components/shared/motion";
@@ -170,7 +155,7 @@ export default async function HomePage() {
             {/* Left Copy & Conversion Column */}
             <div className="min-w-0 space-y-6 text-center lg:text-left">
               <div className="inline-flex items-center gap-2 rounded-full border border-gold/40 bg-card px-3.5 py-1.5 text-[11px] font-semibold tracking-[0.12em] text-navy uppercase shadow-2xs dark:bg-secondary dark:text-gold-light">
-                <Sparkles className="size-3.5 text-gold" />
+                <Award className="size-3.5 text-gold" />
                 DIGITAL BUSINESS IDENTITY PLATFORM
               </div>
 

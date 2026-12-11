@@ -1,6 +1,6 @@
 "use client";
 
-import { Check, Copy, Download, QrCode, Save } from "lucide-react";
+import { LuCheck as Check, LuCopy as Copy, LuDownload as Download, LuQrCode as QrCode, LuSave as Save } from "react-icons/lu";
 import QRCode from "qrcode";
 import { useEffect, useState } from "react";
 import { toast } from "sonner";

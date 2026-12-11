@@ -1,24 +1,11 @@
 "use client";
 
-import {
-  ArrowLeft,
-  CalendarClock,
-  Check,
-  CheckCircle2,
-  Clock,
-  History,
-  Info,
-  Mail,
-  MessageCircle,
-  Phone,
-  Plus,
-  UserCheck,
-  XCircle,
-} from "lucide-react";
+import { LuArrowLeft as ArrowLeft, LuCalendarClock as CalendarClock, LuCheck as Check, LuCircleCheck as CheckCircle2, LuClock as Clock, LuHistory as History, LuInfo as Info, LuMail as Mail, LuPhone as Phone, LuPlus as Plus, LuUserCheck as UserCheck, LuCircleX as XCircle } from "react-icons/lu";
 import Link from "next/link";
 import { useState } from "react";
 import { toast } from "sonner";
 
+import { WhatsAppIcon } from "@/components/shared/social-icon";
 import { PageHeader, SectionCard } from "@/components/shared/states";
 import { StatusBadge } from "@/components/shared/status-badge";
 import { Badge } from "@/components/ui/badge";
@@ -253,7 +240,7 @@ export function LeadDetailClient({
             {wa && (
               <Button size="sm" variant="outline" asChild>
                 <a href={wa} target="_blank" rel="noopener noreferrer">
-                  <MessageCircle className="text-emerald-600" /> WhatsApp
+                  <WhatsAppIcon className="text-emerald-600" /> WhatsApp
                 </a>
               </Button>
             )}

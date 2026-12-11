@@ -9,7 +9,7 @@ import {
   useSpring,
   useTransform,
 } from "framer-motion";
-import { ArrowRight, Layers, RotateCcw, RotateCw, ShieldCheck, Sparkles } from "lucide-react";
+import { LuArrowRight as ArrowRight, LuAward as Award, LuLayers as Layers, LuRotateCcw as RotateCcw, LuRotateCw as RotateCw, LuShieldCheck as ShieldCheck } from "react-icons/lu";
 import QRCode from "qrcode";
 
 import { Button } from "@/components/ui/button";
@@ -448,7 +448,7 @@ export function FeaturesHero({ templates, sampleCards }: ProductShowcase3DProps)
               10 Integrated Capabilities
             </span>
             <span className="inline-flex items-center gap-1.5">
-              <Sparkles className="size-3.5 text-[#C69A43]" />
+              <Award className="size-3.5 text-[#C69A43]" />
               No App Required for Recipients
             </span>
           </div>

@@ -2,7 +2,7 @@
 
 import { useTheme } from "next-themes"
 import { Toaster as Sonner, type ToasterProps } from "sonner"
-import { CircleCheckIcon, InfoIcon, TriangleAlertIcon, OctagonXIcon, Loader2Icon } from "lucide-react"
+import { LuCircleCheck as CircleCheckIcon, LuInfo as InfoIcon, LuTriangleAlert as TriangleAlertIcon, LuOctagonX as OctagonXIcon, LuLoaderCircle as Loader2Icon } from "react-icons/lu";
 
 const Toaster = ({ ...props }: ToasterProps) => {
   const { theme = "system" } = useTheme()

@@ -1,6 +1,6 @@
 "use client";
 
-import { Box, Eye, Monitor, Smartphone, Sparkles } from "lucide-react";
+import { LuBox as Box, LuEye as Eye, LuLayoutGrid as LayoutGrid, LuMonitor as Monitor, LuSmartphone as Smartphone } from "react-icons/lu";
 import dynamic from "next/dynamic";
 import Link from "next/link";
 import { useEffect, useMemo, useState } from "react";
@@ -175,7 +175,7 @@ export function TemplateMarketplace({
       {/* Results grid */}
       {publishedTemplates.length === 0 ? (
         <EmptyState
-          icon={Sparkles}
+          icon={LayoutGrid}
           title="No templates match your filters"
           description="Try clearing your search query or selecting another category."
           action={

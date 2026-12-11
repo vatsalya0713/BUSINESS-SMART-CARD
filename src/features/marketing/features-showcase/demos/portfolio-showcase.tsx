@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 import { motion, useReducedMotion } from "framer-motion";
-import { Briefcase, Quote, Star } from "lucide-react";
+import { LuBriefcase as Briefcase, LuQuote as Quote, LuStar as Star } from "react-icons/lu";
 
 const PORTFOLIO_ITEMS = [
   {

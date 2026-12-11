@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useReducedMotion } from "framer-motion";
-import { Layers } from "lucide-react";
+import { LuLayers as Layers } from "react-icons/lu";
 
 import { resolveTokens } from "@/features/templates/tokens";
 import type { CardPublicView, TemplateDefinition } from "@/types";

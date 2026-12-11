@@ -2,7 +2,7 @@
 
 import { useRef } from "react";
 import { motion, useReducedMotion } from "framer-motion";
-import { BarChart3 } from "lucide-react";
+import { LuChartColumn as BarChart3 } from "react-icons/lu";
 
 import { useViewportVisibility } from "../motion-utils";
 

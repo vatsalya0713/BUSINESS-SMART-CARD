@@ -1,6 +1,6 @@
 "use client";
 
-import { Check } from "lucide-react";
+import { LuCheck as Check } from "react-icons/lu";
 import Link from "next/link";
 import { useState } from "react";
 

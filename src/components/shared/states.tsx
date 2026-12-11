@@ -1,5 +1,6 @@
 import type { ReactNode } from "react";
-import { AlertTriangle, Loader2, type LucideIcon, RefreshCw } from "lucide-react";
+import type { IconType } from "react-icons";
+import { LuTriangleAlert as AlertTriangle, LuLoaderCircle as Loader2, LuRefreshCw as RefreshCw } from "react-icons/lu";
 
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
@@ -39,7 +40,7 @@ export function EmptyState({
   action,
   className,
 }: {
-  icon?: LucideIcon;
+  icon?: IconType;
   title: string;
   description?: string;
   action?: ReactNode;

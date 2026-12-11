@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 import { motion, useReducedMotion } from "framer-motion";
-import { Building2, ShieldCheck } from "lucide-react";
+import { LuBuilding2 as Building2, LuShieldCheck as ShieldCheck } from "react-icons/lu";
 
 const TEAM_MEMBERS = [
   { id: "m1", name: "Rohan Kapoor", role: "Owner", dept: "Leadership", initials: "RK" },

@@ -1,6 +1,6 @@
 "use client";
 
-import { Sparkles } from "lucide-react";
+import { LuBriefcase as Briefcase } from "react-icons/lu";
 import { CardActionStrip, CardAvatar, CardFooterBar, CardSectionsList } from "../components/card-sections";
 import { headingStyleFromTokens, rootStyleFromTokens, SPACING_GAP } from "../components/token-styles";
 import type { TemplateRendererProps } from "./types";
@@ -18,7 +18,7 @@ export function VerveTemplate({ card, tokens, interactive = true, compact = fals
         >
           <div className="flex items-center justify-between">
             <span className="inline-flex items-center gap-1 rounded-full bg-white/15 px-3 py-1 text-[11px] font-medium backdrop-blur-xs">
-              <Sparkles className="size-3" /> {card.business.companyName}
+              <Briefcase className="size-3" /> {card.business.companyName}
             </span>
           </div>
           <div className="mt-5 flex items-center gap-4">

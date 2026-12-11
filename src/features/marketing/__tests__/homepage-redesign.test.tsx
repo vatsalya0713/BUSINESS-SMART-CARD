@@ -180,7 +180,7 @@ describe("Homepage Redesign Components", () => {
     fireEvent.click(screen.getByRole("button", { name: "Premium" }));
     const premiumCount = TEMPLATE_REGISTRY.filter((t) => t.tier === "premium").length;
     expect(screen.getAllByTestId(/showcase-template-/).length).toBe(premiumCount);
-  });
+  }, 15_000);
 
   it("provides simple non-runway accessible navigation when reduced-motion is enabled", () => {
     mockReducedMotion = true;

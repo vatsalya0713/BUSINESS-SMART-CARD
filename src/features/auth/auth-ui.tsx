@@ -1,6 +1,6 @@
 "use client";
 
-import { Check, Info } from "lucide-react";
+import { LuCheck as Check, LuInfo as Info } from "react-icons/lu";
 import { toast } from "sonner";
 
 import { Alert, AlertDescription } from "@/components/ui/alert";

@@ -1,7 +1,7 @@
 "use client";
 
 import Image from "next/image";
-import { Wifi } from "lucide-react";
+import { LuWifi as Wifi } from "react-icons/lu";
 
 import { CardActionStrip, CardAvatar, CardFooterBar, CardSectionsList } from "../components/card-sections";
 import { cardSurfaceStyle, headingStyleFromTokens, rootStyleFromTokens, SPACING_GAP } from "../components/token-styles";

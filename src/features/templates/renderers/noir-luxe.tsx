@@ -1,7 +1,7 @@
 "use client";
 
 import Image from "next/image";
-import { Sparkles } from "lucide-react";
+import { LuAward as Award } from "react-icons/lu";
 import { CardActionStrip, CardAvatar, CardFooterBar, CardSectionsList } from "../components/card-sections";
 import { headingStyleFromTokens, rootStyleFromTokens, SPACING_GAP } from "../components/token-styles";
 import type { TemplateRendererProps } from "./types";
@@ -21,7 +21,7 @@ export function NoirLuxeTemplate({ card, tokens, interactive = true, compact = f
           }}
         />
         <div className="absolute right-4 top-4 inline-flex items-center gap-1.5 border px-2.5 py-1 text-[10px] tracking-[0.2em] uppercase" style={{ borderColor: tokens.primaryColor, color: tokens.primaryColor }}>
-          <Sparkles className="size-3" /> Atelier
+          <Award className="size-3" /> Atelier
         </div>
       </div>
 

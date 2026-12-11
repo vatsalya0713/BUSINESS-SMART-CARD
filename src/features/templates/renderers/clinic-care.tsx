@@ -1,6 +1,6 @@
 "use client";
 
-import { CalendarCheck2, ShieldCheck } from "lucide-react";
+import { LuCalendarCheck2 as CalendarCheck2, LuShieldCheck as ShieldCheck } from "react-icons/lu";
 import { CardActionStrip, CardAvatar, CardFooterBar, CardSectionsList } from "../components/card-sections";
 import { headingStyleFromTokens, rootStyleFromTokens, SPACING_GAP } from "../components/token-styles";
 import type { TemplateRendererProps } from "./types";
